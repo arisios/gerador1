@@ -1,0 +1,37 @@
+{
+  "query": "SELECT id, hookImageUrl, slide1ImageUrl, slide2ImageUrl, msgSubImageUrl, ctaImageUrl, isFinalized FROM carousels WHERE projectId = 1 AND isFinalized = 1 LIMIT 3;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT id, hookImageUrl, slide1ImageUrl, slide2ImageUrl, msgSubImageUrl, ctaImageUrl, isFinalized FROM carousels WHERE projectId = 1 AND isFinalized = 1 LIMIT 3;",
+  "rows": [
+    {
+      "id": "1",
+      "hookImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301083540-jbwnnr-3_20251209_123844_0002.png",
+      "slide1ImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301152041-m3c2sf-9_20251209_112504_0008.png",
+      "slide2ImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide2/1765301335586-needgt-6_20251209_113824_0005.png",
+      "msgSubImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/msgSub/1765301218462-6tuc70-Screenshot_20251209-115008_Chrome.jpg",
+      "ctaImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/cta/1765301270004-8ocbjp-4_20251209_121314_0003.png",
+      "isFinalized": "1"
+    },
+    {
+      "id": "2",
+      "hookImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301085559-gpa33x-4_20251209_123845_0003.png",
+      "slide1ImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301155205-4185cu-5_20251209_112502_0004.png",
+      "slide2ImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide2/1765301338970-uvzlwi-2_20251209_113823_0001.png",
+      "msgSubImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/msgSub/1765301219586-esj2v6-Screenshot_20251209-114636_Chrome.jpg",
+      "ctaImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/cta/1765301272260-zbyuim-5_20251209_121315_0004.png",
+      "isFinalized": "1"
+    },
+    {
+      "id": "3",
+      "hookImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301087266-rgreit-5_20251209_123845_0004.png",
+      "slide1ImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301158151-nch8kf-6_20251209_112503_0005.png",
+      "slide2ImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide2/1765301341978-g25cw6-3_20251209_113824_0002.png",
+      "msgSubImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/msgSub/1765301220677-4tn7y9-Screenshot_20251209-114521_Chrome.jpg",
+      "ctaImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/cta/1765301273715-0a3oeo-6_20251209_121315_0005.png",
+      "isFinalized": "1"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\thookImageUrl\tslide1ImageUrl\tslide2ImageUrl\tmsgSubImageUrl\tctaImageUrl\tisFinalized\n1\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301083540-jbwnnr-3_20251209_123844_0002.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301152041-m3c2sf-9_20251209_112504_0008.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide2/1765301335586-needgt-6_20251209_113824_0005.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/msgSub/1765301218462-6tuc70-Screenshot_20251209-115008_Chrome.jpg\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/cta/1765301270004-8ocbjp-4_20251209_121314_0003.png\t1\n2\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301085559-gpa33x-4_20251209_123845_0003.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301155205-4185cu-5_20251209_112502_0004.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide2/1765301338970-uvzlwi-2_20251209_113823_0001.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/msgSub/1765301219586-esj2v6-Screenshot_20251209-114636_Chrome.jpg\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/cta/1765301272260-zbyuim-5_20251209_121315_0004.png\t1\n3\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301087266-rgreit-5_20251209_123845_0004.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301158151-nch8kf-6_20251209_112503_0005.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide2/1765301341978-g25cw6-3_20251209_113824_0002.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/msgSub/1765301220677-4tn7y9-Screenshot_20251209-114521_Chrome.jpg\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/cta/1765301273715-0a3oeo-6_20251209_121315_0005.png\t1\n",
+  "stderr": "",
+  "execution_time_ms": 55
+}

@@ -321,77 +321,109 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     return count;
   };
 
-  // Render text on canvas
+  // Render text on canvas - uses fetch to avoid CORS issues
   const renderSlideToCanvas = async (
     imageUrl: string, 
     text: string, 
     style: TextStyle
   ): Promise<Blob | null> => {
-    return new Promise((resolve) => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1080;
-      canvas.height = 1920;
-      const ctx = canvas.getContext("2d");
-      
-      if (!ctx) {
-        resolve(null);
-        return;
+    console.log("[Download] Starting render for:", imageUrl?.substring(0, 60));
+    
+    try {
+      // Fetch the image as blob to avoid CORS issues
+      const response = await fetch(imageUrl);
+      if (!response.ok) {
+        console.error("[Download] Failed to fetch image:", response.status);
+        return null;
       }
-
-      const img = new Image();
-      img.crossOrigin = "anonymous";
       
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, 1080, 1920);
+      const imageBlob = await response.blob();
+      console.log("[Download] Image fetched:", imageBlob.size, "bytes");
+      
+      // Create object URL from blob
+      const objectUrl = URL.createObjectURL(imageBlob);
+      
+      return new Promise((resolve) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext("2d");
         
-        let yPosition = 1920 / 2;
-        if (style.position === "top") yPosition = 200;
-        if (style.position === "bottom") yPosition = 1720;
-        
-        ctx.fillStyle = style.backgroundColor;
-        const bgHeight = 300;
-        ctx.fillRect(0, yPosition - bgHeight / 2, 1080, bgHeight);
-        
-        ctx.fillStyle = style.color;
-        ctx.font = `${style.fontWeight} ${style.fontSize}px Arial`;
-        ctx.textAlign = style.textAlign;
-        ctx.textBaseline = "middle";
-        
-        const xPosition = style.textAlign === "left" ? 50 : 
-                         style.textAlign === "right" ? 1030 : 540;
-        
-        const words = text.split(" ");
-        let line = "";
-        const maxWidth = 980;
-        const lineHeight = style.fontSize * 1.3;
-        const lines: string[] = [];
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(null);
+          return;
+        }
 
-        for (const word of words) {
-          const testLine = line + word + " ";
-          const metrics = ctx.measureText(testLine);
-          if (metrics.width > maxWidth && line !== "") {
-            lines.push(line.trim());
-            line = word + " ";
-          } else {
-            line = testLine;
+        const img = new Image();
+        
+        img.onload = () => {
+          console.log("[Download] Image loaded:", img.width, "x", img.height);
+          ctx.drawImage(img, 0, 0, 1080, 1920);
+          
+          // Draw text background
+          let yPosition = 1920 / 2;
+          if (style.position === "top") yPosition = 200;
+          if (style.position === "bottom") yPosition = 1720;
+          
+          ctx.fillStyle = style.backgroundColor;
+          const bgHeight = 300;
+          ctx.fillRect(0, yPosition - bgHeight / 2, 1080, bgHeight);
+          
+          // Draw text
+          ctx.fillStyle = style.color;
+          ctx.font = `${style.fontWeight} ${style.fontSize}px Arial`;
+          ctx.textAlign = style.textAlign;
+          ctx.textBaseline = "middle";
+          
+          const xPosition = style.textAlign === "left" ? 50 : 
+                           style.textAlign === "right" ? 1030 : 540;
+          
+          const words = text.split(" ");
+          let line = "";
+          const maxWidth = 980;
+          const lineHeight = style.fontSize * 1.3;
+          const lines: string[] = [];
+
+          for (const word of words) {
+            const testLine = line + word + " ";
+            const metrics = ctx.measureText(testLine);
+            if (metrics.width > maxWidth && line !== "") {
+              lines.push(line.trim());
+              line = word + " ";
+            } else {
+              line = testLine;
+            }
           }
-        }
-        lines.push(line.trim());
+          lines.push(line.trim());
 
-        const totalHeight = lines.length * lineHeight;
-        let y = yPosition - totalHeight / 2 + lineHeight / 2;
+          const totalHeight = lines.length * lineHeight;
+          let y = yPosition - totalHeight / 2 + lineHeight / 2;
 
-        for (const l of lines) {
-          ctx.fillText(l, xPosition, y);
-          y += lineHeight;
-        }
+          for (const l of lines) {
+            ctx.fillText(l, xPosition, y);
+            y += lineHeight;
+          }
 
-        canvas.toBlob((blob) => resolve(blob), "image/png");
-      };
+          URL.revokeObjectURL(objectUrl);
+          canvas.toBlob((blob) => {
+            console.log("[Download] Blob created:", blob?.size);
+            resolve(blob);
+          }, "image/png");
+        };
 
-      img.onerror = () => resolve(null);
-      img.src = imageUrl;
-    });
+        img.onerror = (e) => {
+          console.error("[Download] Image load error:", e);
+          URL.revokeObjectURL(objectUrl);
+          resolve(null);
+        };
+        
+        img.src = objectUrl;
+      });
+    } catch (error) {
+      console.error("[Download] Fetch error:", error);
+      return null;
+    }
   };
 
   // Download single slide

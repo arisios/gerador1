@@ -1,0 +1,190 @@
+{
+  "query": "SELECT id, projectId, type, filename, url, fileKey, createdAt FROM images ORDER BY id DESC LIMIT 20;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT id, projectId, type, filename, url, fileKey, createdAt FROM images ORDER BY id DESC LIMIT 20;",
+  "rows": [
+    {
+      "id": "240028",
+      "projectId": "1",
+      "type": "cta",
+      "filename": "ai-cta-1765314929593-4.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314929377.png",
+      "fileKey": "ai-generated/1/cta/1765314929593-4.png",
+      "createdAt": "2025-12-09 21:15:29"
+    },
+    {
+      "id": "240027",
+      "projectId": "1",
+      "type": "cta",
+      "filename": "ai-cta-1765314923073-3.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314922773.png",
+      "fileKey": "ai-generated/1/cta/1765314923073-3.png",
+      "createdAt": "2025-12-09 21:15:23"
+    },
+    {
+      "id": "240026",
+      "projectId": "1",
+      "type": "cta",
+      "filename": "ai-cta-1765314915934-2.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314915719.png",
+      "fileKey": "ai-generated/1/cta/1765314915934-2.png",
+      "createdAt": "2025-12-09 21:15:15"
+    },
+    {
+      "id": "240025",
+      "projectId": "1",
+      "type": "cta",
+      "filename": "ai-cta-1765314908151-1.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314907917.png",
+      "fileKey": "ai-generated/1/cta/1765314908151-1.png",
+      "createdAt": "2025-12-09 21:15:08"
+    },
+    {
+      "id": "240024",
+      "projectId": "1",
+      "type": "cta",
+      "filename": "ai-cta-1765314901851-0.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314901582.png",
+      "fileKey": "ai-generated/1/cta/1765314901851-0.png",
+      "createdAt": "2025-12-09 21:15:01"
+    },
+    {
+      "id": "240023",
+      "projectId": "1",
+      "type": "slide1",
+      "filename": "ai-slide1-1765314873456-4.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314873276.png",
+      "fileKey": "ai-generated/1/slide1/1765314873456-4.png",
+      "createdAt": "2025-12-09 21:14:33"
+    },
+    {
+      "id": "240022",
+      "projectId": "1",
+      "type": "slide1",
+      "filename": "ai-slide1-1765314864939-3.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314864785.png",
+      "fileKey": "ai-generated/1/slide1/1765314864939-3.png",
+      "createdAt": "2025-12-09 21:14:24"
+    },
+    {
+      "id": "240021",
+      "projectId": "1",
+      "type": "slide1",
+      "filename": "ai-slide1-1765314857023-2.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314856817.png",
+      "fileKey": "ai-generated/1/slide1/1765314857023-2.png",
+      "createdAt": "2025-12-09 21:14:17"
+    },
+    {
+      "id": "240020",
+      "projectId": "1",
+      "type": "slide1",
+      "filename": "ai-slide1-1765314849882-1.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314849611.png",
+      "fileKey": "ai-generated/1/slide1/1765314849882-1.png",
+      "createdAt": "2025-12-09 21:14:09"
+    },
+    {
+      "id": "240019",
+      "projectId": "1",
+      "type": "slide1",
+      "filename": "ai-slide1-1765314842465-0.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314842201.png",
+      "fileKey": "ai-generated/1/slide1/1765314842465-0.png",
+      "createdAt": "2025-12-09 21:14:02"
+    },
+    {
+      "id": "240018",
+      "projectId": "1",
+      "type": "hook",
+      "filename": "ai-hook-1765314804727-4.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314804429.png",
+      "fileKey": "ai-generated/1/hook/1765314804727-4.png",
+      "createdAt": "2025-12-09 21:13:24"
+    },
+    {
+      "id": "240017",
+      "projectId": "1",
+      "type": "hook",
+      "filename": "ai-hook-1765314798625-3.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314798342.png",
+      "fileKey": "ai-generated/1/hook/1765314798625-3.png",
+      "createdAt": "2025-12-09 21:13:18"
+    },
+    {
+      "id": "240016",
+      "projectId": "1",
+      "type": "hook",
+      "filename": "ai-hook-1765314790940-2.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314790710.png",
+      "fileKey": "ai-generated/1/hook/1765314790940-2.png",
+      "createdAt": "2025-12-09 21:13:10"
+    },
+    {
+      "id": "240015",
+      "projectId": "1",
+      "type": "hook",
+      "filename": "ai-hook-1765314783700-1.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314783498.png",
+      "fileKey": "ai-generated/1/hook/1765314783700-1.png",
+      "createdAt": "2025-12-09 21:13:03"
+    },
+    {
+      "id": "240014",
+      "projectId": "1",
+      "type": "hook",
+      "filename": "ai-hook-1765314776657-0.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314776451.png",
+      "fileKey": "ai-generated/1/hook/1765314776657-0.png",
+      "createdAt": "2025-12-09 21:12:56"
+    },
+    {
+      "id": "240013",
+      "projectId": "1",
+      "type": "slide2",
+      "filename": "ai-slide2-1765314678117-7.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314677926.png",
+      "fileKey": "ai-generated/1/slide2/1765314678117-7.png",
+      "createdAt": "2025-12-09 21:11:18"
+    },
+    {
+      "id": "240012",
+      "projectId": "1",
+      "type": "slide2",
+      "filename": "ai-slide2-1765314670563-6.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314670327.png",
+      "fileKey": "ai-generated/1/slide2/1765314670563-6.png",
+      "createdAt": "2025-12-09 21:11:10"
+    },
+    {
+      "id": "240011",
+      "projectId": "1",
+      "type": "slide2",
+      "filename": "ai-slide2-1765314663152-5.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314662940.png",
+      "fileKey": "ai-generated/1/slide2/1765314663152-5.png",
+      "createdAt": "2025-12-09 21:11:03"
+    },
+    {
+      "id": "240010",
+      "projectId": "1",
+      "type": "slide2",
+      "filename": "ai-slide2-1765314654610-4.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314654258.png",
+      "fileKey": "ai-generated/1/slide2/1765314654610-4.png",
+      "createdAt": "2025-12-09 21:10:54"
+    },
+    {
+      "id": "240009",
+      "projectId": "1",
+      "type": "slide2",
+      "filename": "ai-slide2-1765314646084-3.png",
+      "url": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314645923.png",
+      "fileKey": "ai-generated/1/slide2/1765314646084-3.png",
+      "createdAt": "2025-12-09 21:10:46"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tprojectId\ttype\tfilename\turl\tfileKey\tcreatedAt\n240028\t1\tcta\tai-cta-1765314929593-4.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314929377.png\tai-generated/1/cta/1765314929593-4.png\t2025-12-09 21:15:29\n240027\t1\tcta\tai-cta-1765314923073-3.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314922773.png\tai-generated/1/cta/1765314923073-3.png\t2025-12-09 21:15:23\n240026\t1\tcta\tai-cta-1765314915934-2.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314915719.png\tai-generated/1/cta/1765314915934-2.png\t2025-12-09 21:15:15\n240025\t1\tcta\tai-cta-1765314908151-1.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314907917.png\tai-generated/1/cta/1765314908151-1.png\t2025-12-09 21:15:08\n240024\t1\tcta\tai-cta-1765314901851-0.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314901582.png\tai-generated/1/cta/1765314901851-0.png\t2025-12-09 21:15:01\n240023\t1\tslide1\tai-slide1-1765314873456-4.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314873276.png\tai-generated/1/slide1/1765314873456-4.png\t2025-12-09 21:14:33\n240022\t1\tslide1\tai-slide1-1765314864939-3.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314864785.png\tai-generated/1/slide1/1765314864939-3.png\t2025-12-09 21:14:24\n240021\t1\tslide1\tai-slide1-1765314857023-2.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314856817.png\tai-generated/1/slide1/1765314857023-2.png\t2025-12-09 21:14:17\n240020\t1\tslide1\tai-slide1-1765314849882-1.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314849611.png\tai-generated/1/slide1/1765314849882-1.png\t2025-12-09 21:14:09\n240019\t1\tslide1\tai-slide1-1765314842465-0.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314842201.png\tai-generated/1/slide1/1765314842465-0.png\t2025-12-09 21:14:02\n240018\t1\thook\tai-hook-1765314804727-4.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314804429.png\tai-generated/1/hook/1765314804727-4.png\t2025-12-09 21:13:24\n240017\t1\thook\tai-hook-1765314798625-3.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314798342.png\tai-generated/1/hook/1765314798625-3.png\t2025-12-09 21:13:18\n240016\t1\thook\tai-hook-1765314790940-2.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314790710.png\tai-generated/1/hook/1765314790940-2.png\t2025-12-09 21:13:10\n240015\t1\thook\tai-hook-1765314783700-1.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314783498.png\tai-generated/1/hook/1765314783700-1.png\t2025-12-09 21:13:03\n240014\t1\thook\tai-hook-1765314776657-0.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314776451.png\tai-generated/1/hook/1765314776657-0.png\t2025-12-09 21:12:56\n240013\t1\tslide2\tai-slide2-1765314678117-7.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314677926.png\tai-generated/1/slide2/1765314678117-7.png\t2025-12-09 21:11:18\n240012\t1\tslide2\tai-slide2-1765314670563-6.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314670327.png\tai-generated/1/slide2/1765314670563-6.png\t2025-12-09 21:11:10\n240011\t1\tslide2\tai-slide2-1765314663152-5.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314662940.png\tai-generated/1/slide2/1765314663152-5.png\t2025-12-09 21:11:03\n240010\t1\tslide2\tai-slide2-1765314654610-4.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314654258.png\tai-generated/1/slide2/1765314654610-4.png\t2025-12-09 21:10:54\n240009\t1\tslide2\tai-slide2-1765314646084-3.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/generated/1765314645923.png\tai-generated/1/slide2/1765314646084-3.png\t2025-12-09 21:10:46\n",
+  "stderr": "",
+  "execution_time_ms": 112
+}

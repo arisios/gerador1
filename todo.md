@@ -111,3 +111,6 @@
 - [x] BUG CRÍTICO: Geração automática não está funcionando (corrigido: simplificado para atribuir imagens existentes)
 - [x] BUG CRÍTICO: Download diz "nenhuma imagem disponível" (corrigido: verificação por slide + feedback claro)
 - [x] MELHORIA: Dashboard de prontos deve mostrar cada slide com imagem e texto, com opção de editar
+
+## Bugs Críticos (Sessão Atual - Imagens)
+- [x] BUG CRÍTICO: Imagens ESTÃO sendo salvas no banco (104 imagens, 37 carrosséis). Problema era CORS no download - corrigido usando fetch para baixar imagem antes de renderizar no canvas
