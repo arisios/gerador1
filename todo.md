@@ -78,3 +78,5 @@
 - [x] BUG: Imagem de referência não está sendo usada corretamente pela API - precisa enviar a imagem real, não apenas modificar o prompt (corrigido: conversão para base64 + prompt melhorado)
 - [ ] Integrar API especializada em consistência facial/face-swapping para manter a mesma pessoa nas imagens geradas
 - [x] Implementar integração com Gemini 3 Pro para geração de imagens com consistência de personagem
+
+- [ ] BUG: Geração com Gemini retorna 0 imagens geradas
