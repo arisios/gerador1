@@ -87,4 +87,60 @@ describe("project routes", () => {
     // Verify the procedure exists
     expect(caller.image.upload).toBeDefined();
   });
+
+  it("should have aiImage.generate procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.aiImage.generate).toBeDefined();
+  });
+
+  it("should have aiImage.generatePrompt procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.aiImage.generatePrompt).toBeDefined();
+  });
+
+  it("should have imageLibrary.list procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.imageLibrary.list).toBeDefined();
+  });
+
+  it("should have referenceImage.list procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.referenceImage.list).toBeDefined();
+  });
+
+  it("should have referenceImage.create procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.referenceImage.create).toBeDefined();
+  });
+
+  it("should have screenshot.capture procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.screenshot.capture).toBeDefined();
+  });
+
+  it("should have screenshot.generateMockup procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.screenshot.generateMockup).toBeDefined();
+  });
 });

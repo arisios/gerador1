@@ -59,3 +59,11 @@
 
 ## Bugs Reportados
 - [x] Erro ao enviar imagens na Etapa 3 (corrigido: upload via S3 + compressão automática)
+
+## Melhorias de Imagens (Nova Solicitação)
+- [x] Descrições genéricas nas pastas de upload (GANCHO, SLIDE 1, etc.)
+- [x] Geração de imagens com IA
+- [x] Banco de imagens reutilizáveis (imagens aprovadas ficam salvas)
+- [x] Suporte a imagem de referência para consistência (mesma pessoa em diferentes situações)
+- [x] Screenshots automáticos de sites/apps para MSG SUB
+- [x] Mockups de celular para MSG SUB

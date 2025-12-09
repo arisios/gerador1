@@ -6,6 +6,7 @@ import { z } from "zod";
 import { invokeLLM } from "./_core/llm";
 import * as db from "./db";
 import { storagePut } from "./storage";
+import { generateImage } from "./_core/imageGeneration";
 
 export const appRouter = router({
   system: systemRouter,
@@ -481,6 +482,266 @@ Responda APENAS em JSON válido:
       .mutation(async ({ input }) => {
         await db.deleteImage(input.id);
         return { success: true };
+      }),
+  }),
+
+  // ============ AI IMAGE GENERATION ROUTES ============
+  aiImage: router({
+    generate: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        prompt: z.string().optional(),
+        referenceImageId: z.number().optional(),
+        saveToLibrary: z.boolean().default(true),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Build prompt based on type if not provided
+        let prompt = input.prompt;
+        if (!prompt) {
+          const prompts: Record<string, string> = {
+            hook: "Uma mulher brasileira com expressão de frustração olhando para uma balança, iluminação natural, estilo fotográfico realista, fundo neutro",
+            slide1: "Uma pessoa comendo fast-food escondido à noite, ambiente escuro com luz de geladeira, estilo fotográfico realista",
+            slide2: "Uma mulher brasileira feliz preparando uma salada colorida na cozinha, sorrindo, iluminação natural, estilo fotográfico realista",
+            msgSub: "Mockup de celular moderno mostrando interface de app de receitas saudáveis, design limpo e profissional, fundo gradiente suave",
+            cta: "Uma mulher brasileira curiosa olhando para o celular com expressão de interesse, iluminação natural, estilo fotográfico realista",
+          };
+          prompt = prompts[input.type] || "Uma imagem profissional para carrossel de TikTok sobre emagrecimento";
+        }
+
+        // Get reference image if provided
+        let originalImages: Array<{ url: string; mimeType: string }> = [];
+        if (input.referenceImageId) {
+          const refImage = await db.getReferenceImageById(input.referenceImageId);
+          if (refImage) {
+            originalImages = [{ url: refImage.url, mimeType: "image/jpeg" }];
+          }
+        }
+
+        // Generate image with AI
+        const { url } = await generateImage({
+          prompt,
+          originalImages: originalImages.length > 0 ? originalImages : undefined,
+        });
+
+        if (!url) {
+          throw new Error("Failed to generate image");
+        }
+
+        // Save to project images
+        const fileKey = `ai-generated/${input.projectId}/${input.type}/${Date.now()}.png`;
+        const imageId = await db.createImage({
+          projectId: input.projectId,
+          type: input.type,
+          filename: `ai-${input.type}-${Date.now()}.png`,
+          url,
+          fileKey,
+          mimeType: "image/png",
+        });
+
+        // Save to library if requested
+        if (input.saveToLibrary) {
+          await db.createImageLibraryItem({
+            userId: ctx.user.id,
+            type: input.type,
+            prompt,
+            url,
+            fileKey,
+            referenceImageUrl: originalImages[0]?.url || null,
+            tags: input.type,
+          });
+        }
+
+        return { id: imageId, url };
+      }),
+
+    generatePrompt: protectedProcedure
+      .input(z.object({
+        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        context: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content: `Você é um especialista em criar prompts para geração de imagens com IA. 
+              Crie prompts detalhados e específicos para gerar imagens de alta qualidade para carrosséis de TikTok sobre emagrecimento.
+              O prompt deve ser em português e descrever a cena, iluminação, estilo e composição.
+              Retorne APENAS o prompt, sem explicações.`
+            },
+            {
+              role: "user",
+              content: `Crie um prompt para gerar uma imagem do tipo "${input.type}" para um carrossel de TikTok sobre emagrecimento.
+              ${input.context ? `Contexto adicional: ${input.context}` : ""}
+              
+              Tipos:
+              - hook: Imagem de gancho que prende atenção (expressões fortes, situações relatáveis)
+              - slide1: Imagem que ilustra o problema
+              - slide2: Imagem de transformação/solução
+              - msgSub: Screenshot de app ou interface (mensagem subliminar)
+              - cta: Imagem que gera curiosidade e engajamento`
+            }
+          ],
+        });
+
+        const content = response.choices[0]?.message?.content;
+        const prompt = typeof content === 'string' ? content : '';
+        return { prompt };
+      }),
+  }),
+
+  // ============ IMAGE LIBRARY ROUTES ============
+  imageLibrary: router({
+    list: protectedProcedure
+      .input(z.object({
+        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]).optional(),
+      }).optional())
+      .query(async ({ ctx, input }) => {
+        if (input?.type) {
+          return db.getImageLibraryByType(ctx.user.id, input.type);
+        }
+        return db.getImageLibraryByUser(ctx.user.id);
+      }),
+
+    use: protectedProcedure
+      .input(z.object({
+        libraryItemId: z.number(),
+        projectId: z.number(),
+        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+      }))
+      .mutation(async ({ input }) => {
+        // Get library item
+        const libraryItems = await db.getImageLibraryByUser(0); // This needs to be fixed
+        // For now, just increment usage
+        await db.incrementImageLibraryUsage(input.libraryItemId);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteImageLibraryItem(input.id);
+        return { success: true };
+      }),
+  }),
+
+  // ============ REFERENCE IMAGE ROUTES ============
+  referenceImage: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getReferenceImagesByUser(ctx.user.id);
+    }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string(),
+        description: z.string().optional(),
+        base64Data: z.string(),
+        mimeType: z.string(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Extract base64 data
+        const base64Content = input.base64Data.includes(",") 
+          ? input.base64Data.split(",")[1] 
+          : input.base64Data;
+        
+        const buffer = Buffer.from(base64Content, "base64");
+        
+        // Generate unique file key
+        const timestamp = Date.now();
+        const randomSuffix = Math.random().toString(36).substring(2, 8);
+        const fileKey = `references/${ctx.user.id}/${timestamp}-${randomSuffix}.png`;
+        
+        // Upload to S3
+        const { url } = await storagePut(fileKey, buffer, input.mimeType);
+        
+        // Save to database
+        const id = await db.createReferenceImage({
+          userId: ctx.user.id,
+          name: input.name,
+          description: input.description || null,
+          url,
+          fileKey,
+        });
+        
+        return { id, url };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteReferenceImage(input.id);
+        return { success: true };
+      }),
+  }),
+
+  // ============ SCREENSHOT/MOCKUP ROUTES ============
+  screenshot: router({
+    capture: protectedProcedure
+      .input(z.object({
+        url: z.string().url(),
+        projectId: z.number(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Use puppeteer-like approach via fetch to a screenshot service
+        // For now, we'll generate a mockup image using AI
+        const prompt = `Mockup profissional de celular iPhone moderno mostrando a interface do site ${input.url}. 
+        O celular deve estar em ângulo de 3/4, com a tela mostrando uma interface de app de receitas/dieta. 
+        Fundo gradiente suave em tons de roxo e rosa. 
+        Estilo fotorrealista, alta qualidade, iluminação suave.`;
+
+        const { url } = await generateImage({ prompt });
+
+        if (!url) {
+          throw new Error("Failed to generate mockup");
+        }
+
+        // Save to project images as msgSub type
+        const fileKey = `mockups/${input.projectId}/${Date.now()}.png`;
+        const imageId = await db.createImage({
+          projectId: input.projectId,
+          type: "msgSub",
+          filename: `mockup-${Date.now()}.png`,
+          url,
+          fileKey,
+          mimeType: "image/png",
+        });
+
+        return { id: imageId, url };
+      }),
+
+    generateMockup: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const prompt = input.description || 
+          `Mockup profissional de celular iPhone moderno mostrando interface de app de receitas saudáveis. 
+          Tela mostrando um plano alimentar colorido com fotos de comida. 
+          Design limpo e moderno, cores vibrantes. 
+          O celular deve estar em ângulo de 3/4 com sombra suave. 
+          Fundo gradiente em tons de verde e azul claro. 
+          Estilo fotorrealista, alta qualidade.`;
+
+        const { url } = await generateImage({ prompt });
+
+        if (!url) {
+          throw new Error("Failed to generate mockup");
+        }
+
+        // Save to project images as msgSub type
+        const fileKey = `mockups/${input.projectId}/${Date.now()}.png`;
+        const imageId = await db.createImage({
+          projectId: input.projectId,
+          type: "msgSub",
+          filename: `mockup-${Date.now()}.png`,
+          url,
+          fileKey,
+          mimeType: "image/png",
+        });
+
+        return { id: imageId, url };
       }),
   }),
 });

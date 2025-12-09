@@ -5,7 +5,9 @@ import {
   projects, InsertProject, Project,
   pains, InsertPain, Pain,
   carousels, InsertCarousel, Carousel,
-  images, InsertImage, Image
+  images, InsertImage, Image,
+  imageLibrary, InsertImageLibraryItem, ImageLibraryItem,
+  referenceImages, InsertReferenceImage, ReferenceImage
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -271,4 +273,79 @@ export async function deleteImagesByProject(projectId: number): Promise<void> {
   if (!db) throw new Error("Database not available");
   
   await db.delete(images).where(eq(images.projectId, projectId));
+}
+
+// ============ IMAGE LIBRARY FUNCTIONS ============
+
+export async function createImageLibraryItem(item: InsertImageLibraryItem): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(imageLibrary).values(item);
+  return result[0].insertId;
+}
+
+export async function getImageLibraryByUser(userId: number): Promise<ImageLibraryItem[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(imageLibrary).where(eq(imageLibrary.userId, userId)).orderBy(desc(imageLibrary.createdAt));
+}
+
+export async function getImageLibraryByType(userId: number, type: ImageLibraryItem["type"]): Promise<ImageLibraryItem[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(imageLibrary).where(
+    and(eq(imageLibrary.userId, userId), eq(imageLibrary.type, type))
+  ).orderBy(desc(imageLibrary.createdAt));
+}
+
+export async function incrementImageLibraryUsage(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const item = await db.select().from(imageLibrary).where(eq(imageLibrary.id, id)).limit(1);
+  if (item[0]) {
+    await db.update(imageLibrary).set({ usageCount: item[0].usageCount + 1 }).where(eq(imageLibrary.id, id));
+  }
+}
+
+export async function deleteImageLibraryItem(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(imageLibrary).where(eq(imageLibrary.id, id));
+}
+
+// ============ REFERENCE IMAGE FUNCTIONS ============
+
+export async function createReferenceImage(ref: InsertReferenceImage): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(referenceImages).values(ref);
+  return result[0].insertId;
+}
+
+export async function getReferenceImagesByUser(userId: number): Promise<ReferenceImage[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(referenceImages).where(eq(referenceImages.userId, userId)).orderBy(desc(referenceImages.createdAt));
+}
+
+export async function getReferenceImageById(id: number): Promise<ReferenceImage | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(referenceImages).where(eq(referenceImages.id, id)).limit(1);
+  return result[0];
+}
+
+export async function deleteReferenceImage(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(referenceImages).where(eq(referenceImages.id, id));
 }

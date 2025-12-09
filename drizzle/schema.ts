@@ -97,3 +97,38 @@ export const images = mysqlTable("images", {
 
 export type Image = typeof images.$inferSelect;
 export type InsertImage = typeof images.$inferInsert;
+
+/**
+ * Image Library - stores reusable AI-generated images across projects
+ */
+export const imageLibrary = mysqlTable("imageLibrary", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  type: mysqlEnum("type", ["hook", "slide1", "slide2", "msgSub", "cta"]).notNull(),
+  prompt: text("prompt").notNull(),
+  url: text("url").notNull(),
+  fileKey: varchar("fileKey", { length: 512 }).notNull(),
+  referenceImageUrl: text("referenceImageUrl"),
+  tags: text("tags"),
+  usageCount: int("usageCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ImageLibraryItem = typeof imageLibrary.$inferSelect;
+export type InsertImageLibraryItem = typeof imageLibrary.$inferInsert;
+
+/**
+ * Reference Images - stores reference images for consistent AI generation
+ */
+export const referenceImages = mysqlTable("referenceImages", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  url: text("url").notNull(),
+  fileKey: varchar("fileKey", { length: 512 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ReferenceImage = typeof referenceImages.$inferSelect;
+export type InsertReferenceImage = typeof referenceImages.$inferInsert;

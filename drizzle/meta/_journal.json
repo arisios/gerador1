@@ -15,6 +15,13 @@
       "when": 1765298143676,
       "tag": "0001_sharp_rattler",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1765302280486,
+      "tag": "0002_puzzling_cardiac",
+      "breakpoints": true
     }
   ]
 }
