@@ -92,3 +92,9 @@
 - [x] Redesenhar layout do Banco de Imagens para mobile (seções clicáveis, layout limpo)
 - [x] Implementar download funcional que salva no álbum local com nome do projeto
 - [x] Tornar cada seção de upload clicável para abrir dialog
+
+## Novas Funcionalidades (Solicitadas pelo usuário)
+- [x] Adicionar botão de IA padrão ao lado do Gemini
+- [x] Download funcionando para todos os 5 slides do carrossel
+- [x] Edição do texto disponível antes de baixar
+- [x] Diagramação do texto na página (posição, tamanho, cor, fundo)
