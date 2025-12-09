@@ -224,8 +224,87 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     }
   };
 
-  const handleAutoGenerate = () => {
-    autoAssign.mutate({ projectId });
+  const [autoGenerating, setAutoGenerating] = useState(false);
+  const [autoProgress, setAutoProgress] = useState(0);
+
+  const handleAutoGenerate = async () => {
+    if (!pendingCarousels || pendingCarousels.length === 0) {
+      toast.error("Nenhum carrossel pendente!");
+      return;
+    }
+
+    setAutoGenerating(true);
+    setAutoProgress(0);
+
+    try {
+      // First, check if we have enough images for each type
+      const neededImages: Record<string, number> = {
+        hook: 0,
+        slide1: 0,
+        slide2: 0,
+        msgSub: 0,
+        cta: 0,
+      };
+
+      // Count how many images we need for each type
+      for (const carousel of pendingCarousels) {
+        if (!carousel.hookImageUrl) neededImages.hook++;
+        if (!carousel.slide1ImageUrl) neededImages.slide1++;
+        if (!carousel.slide2ImageUrl) neededImages.slide2++;
+        if (!carousel.msgSubImageUrl) neededImages.msgSub++;
+        if (!carousel.ctaImageUrl) neededImages.cta++;
+      }
+
+      // Check what we already have
+      const existingImages = {
+        hook: getImagesForType("hook").length,
+        slide1: getImagesForType("slide1").length,
+        slide2: getImagesForType("slide2").length,
+        msgSub: getImagesForType("msgSub").length,
+        cta: getImagesForType("cta").length,
+      };
+
+      // Generate missing images for each type
+      const types = ["hook", "slide1", "slide2", "msgSub", "cta"] as const;
+      let progressStep = 0;
+      const totalSteps = types.length + 1; // +1 for auto assign
+
+      for (const type of types) {
+        const needed = Math.max(0, neededImages[type] - existingImages[type]);
+        if (needed > 0) {
+          toast.info(`Gerando ${needed} imagens para ${SLIDE_LABELS[type]}...`);
+          
+          try {
+            await geminiGenerateBatch.mutateAsync({
+              projectId,
+              type,
+              count: Math.min(needed, 10),
+              referenceImageIds: selectedReferenceId ? [selectedReferenceId] : [],
+            });
+          } catch (error) {
+            console.error(`Erro ao gerar ${type}:`, error);
+            // Continue with other types
+          }
+        }
+        progressStep++;
+        setAutoProgress((progressStep / totalSteps) * 100);
+      }
+
+      // Now auto-assign images to carousels
+      toast.info("Atribuindo imagens aos carrosséis...");
+      await autoAssign.mutateAsync({ projectId });
+      setAutoProgress(100);
+
+      toast.success("Geração automática concluída!");
+    } catch (error) {
+      console.error("Erro na geração automática:", error);
+      toast.error("Erro na geração automática");
+    } finally {
+      setAutoGenerating(false);
+      setAutoProgress(0);
+      refetchImages();
+      refetchPending();
+    }
   };
 
   const handleFinalizeCarousel = () => {
@@ -352,61 +431,150 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
     const files: { blob: Blob; name: string }[] = [];
 
+    toast.info("Preparando imagens...");
+
     for (let i = 0; i < SLIDE_TYPES.length; i++) {
       const type = SLIDE_TYPES[i];
       const imageUrl = getSlideImageUrl(editingCarousel, type);
       const text = editedTexts[type] || "";
 
-      setDownloadProgress((i / SLIDE_TYPES.length) * 100);
+      setDownloadProgress(((i + 1) / SLIDE_TYPES.length) * 50);
 
       if (imageUrl) {
-        const blob = await renderSlideToCanvas(imageUrl, text, textStyle);
-        if (blob) {
-          files.push({
-            blob,
-            name: `${projectName}_${editingCarousel.id}_${i + 1}_${type}.png`,
-          });
+        try {
+          const blob = await renderSlideToCanvas(imageUrl, text, textStyle);
+          if (blob) {
+            files.push({
+              blob,
+              name: `${projectName}_${editingCarousel.id}_${i + 1}_${SLIDE_LABELS[type]}.png`,
+            });
+          }
+        } catch (error) {
+          console.error(`Erro ao renderizar ${type}:`, error);
         }
       }
     }
 
-    setDownloadProgress(100);
+    if (files.length === 0) {
+      toast.error("Nenhuma imagem para baixar. Adicione imagens primeiro!");
+      setDownloadingId(null);
+      return;
+    }
 
-    // Download files
+    setDownloadProgress(60);
+    toast.info(`Baixando ${files.length} imagens...`);
+
+    // Try to share all files at once on mobile
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    
+    if (isMobile && navigator.share && navigator.canShare) {
+      try {
+        const shareFiles = files.map(f => new File([f.blob], f.name, { type: "image/png" }));
+        const shareData = { files: shareFiles };
+        
+        if (navigator.canShare(shareData)) {
+          setDownloadProgress(80);
+          await navigator.share(shareData);
+          setDownloadProgress(100);
+          incrementDownload.mutate({ id: editingCarousel.id });
+          toast.success(`${files.length} imagens compartilhadas!`);
+          setDownloadingId(null);
+          setShowDownloadDialog(false);
+          return;
+        }
+      } catch (err: any) {
+        if (err.name !== "AbortError") {
+          console.error("Share failed:", err);
+        }
+      }
+    }
+
+    // Fallback: download each file individually
+    let downloadedCount = 0;
     for (const file of files) {
-      // Try Web Share API first (mobile)
+      try {
+        const url = URL.createObjectURL(file.blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = file.name;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        
+        // Wait for download to start
+        await new Promise(r => setTimeout(r, 500));
+        
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        downloadedCount++;
+        setDownloadProgress(60 + (downloadedCount / files.length) * 40);
+      } catch (error) {
+        console.error(`Erro ao baixar ${file.name}:`, error);
+      }
+    }
+
+    setDownloadProgress(100);
+    incrementDownload.mutate({ id: editingCarousel.id });
+    toast.success(`${downloadedCount} imagens baixadas! Verifique sua pasta de Downloads.`);
+    setDownloadingId(null);
+    setShowDownloadDialog(false);
+  };
+
+  // Download single slide
+  const handleDownloadSingle = async (slideIndex: number) => {
+    if (!editingCarousel) return;
+    
+    const type = SLIDE_TYPES[slideIndex];
+    const imageUrl = getSlideImageUrl(editingCarousel, type);
+    const text = editedTexts[type] || "";
+    const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
+
+    if (!imageUrl) {
+      toast.error("Nenhuma imagem para este slide!");
+      return;
+    }
+
+    toast.info("Preparando imagem...");
+
+    try {
+      const blob = await renderSlideToCanvas(imageUrl, text, textStyle);
+      if (!blob) {
+        toast.error("Erro ao preparar imagem");
+        return;
+      }
+
+      const fileName = `${projectName}_${editingCarousel.id}_${slideIndex + 1}_${SLIDE_LABELS[type]}.png`;
+      
+      // Try share on mobile
       if (navigator.share && navigator.canShare) {
-        const shareFile = new File([file.blob], file.name, { type: "image/png" });
+        const shareFile = new File([blob], fileName, { type: "image/png" });
         const shareData = { files: [shareFile] };
         
         if (navigator.canShare(shareData)) {
           try {
             await navigator.share(shareData);
-            continue;
-          } catch (err) {
-            // Fall through to regular download
+            toast.success("Imagem compartilhada!");
+            return;
+          } catch (err: any) {
+            if (err.name === "AbortError") return;
           }
         }
       }
 
-      // Regular download
-      const url = URL.createObjectURL(file.blob);
+      // Fallback download
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = file.name;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      
-      // Small delay between downloads
-      await new Promise(r => setTimeout(r, 300));
+      toast.success("Imagem baixada!");
+    } catch (error) {
+      console.error("Erro ao baixar:", error);
+      toast.error("Erro ao baixar imagem");
     }
-
-    incrementDownload.mutate({ id: editingCarousel.id });
-    toast.success(`${files.length} imagens baixadas!`);
-    setDownloadingId(null);
-    setShowDownloadDialog(false);
   };
 
   const getPainName = (painId: number) => pains?.find(p => p.id === painId)?.name || "";
@@ -499,15 +667,18 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
               size="sm"
               variant="outline"
               onClick={handleAutoGenerate}
-              disabled={autoAssign.isPending}
+              disabled={autoGenerating || autoAssign.isPending}
               className="border-green-500/50 text-green-400 hover:bg-green-500/20"
             >
-              {autoAssign.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+              {autoGenerating ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                  {Math.round(autoProgress)}%
+                </>
               ) : (
                 <>
                   <Wand2 className="h-4 w-4 mr-1" />
-                  Auto
+                  Gerar Tudo
                 </>
               )}
             </Button>
@@ -960,24 +1131,35 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                 </div>
               </div>
 
-              {/* Download button */}
-              <Button
-                onClick={handleDownloadAll}
-                disabled={downloadingId !== null}
-                className="w-full bg-green-500 hover:bg-green-400 text-black font-bold py-4"
-              >
-                {downloadingId !== null ? (
-                  <>
-                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                    Baixando... {Math.round(downloadProgress)}%
-                  </>
-                ) : (
-                  <>
-                    <Download className="h-5 w-5 mr-2" />
-                    Baixar 5 Slides
-                  </>
-                )}
-              </Button>
+              {/* Download buttons */}
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  onClick={() => handleDownloadSingle(currentSlideIndex)}
+                  disabled={downloadingId !== null}
+                  variant="outline"
+                  className="border-green-500/50 text-green-400 hover:bg-green-500/20"
+                >
+                  <Download className="h-4 w-4 mr-1" />
+                  Este Slide
+                </Button>
+                <Button
+                  onClick={handleDownloadAll}
+                  disabled={downloadingId !== null}
+                  className="bg-green-500 hover:bg-green-400 text-black font-bold"
+                >
+                  {downloadingId !== null ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                      {Math.round(downloadProgress)}%
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-4 w-4 mr-1" />
+                      Todos (5)
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           )}
         </DialogContent>

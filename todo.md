@@ -102,3 +102,7 @@
 ## Melhorias de Geração de Imagens
 - [x] Seletor de quantidade de imagens a gerar (1-10)
 - [x] Prompts variados baseados nos ganchos/textos de cada carrossel (menos repetitivos)
+
+## Bugs a Corrigir
+- [x] BUG: Geração automática não está gerando imagens para todos os carrosséis
+- [x] BUG: Download não está funcionando corretamente no dispositivo
