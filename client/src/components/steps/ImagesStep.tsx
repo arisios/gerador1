@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Image as ImageIcon, Upload, Trash2, ChevronRight, Check } from "lucide-react";
+import { Loader2, Image as ImageIcon, Upload, Trash2, ChevronRight, Check, AlertCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
@@ -19,16 +19,24 @@ const IMAGE_TYPES = [
   { id: "cta", label: "CTA", description: "Imagens para call-to-action" },
 ] as const;
 
+// Max file size: 5MB (to avoid payload too large errors)
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
 export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
   const [activeTab, setActiveTab] = useState<string>("hook");
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string>("");
 
   const { data: images, refetch } = trpc.image.list.useQuery({ projectId });
   const { data: carousels } = trpc.carousel.list.useQuery({ projectId });
   
-  const createImage = trpc.image.create.useMutation({
+  const uploadImage = trpc.image.upload.useMutation({
     onSuccess: () => {
       refetch();
+    },
+    onError: (error) => {
+      console.error("Upload error:", error);
+      toast.error("Erro no upload: " + error.message);
     },
   });
 
@@ -49,44 +57,111 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
     return images?.filter(img => img.type === type) || [];
   };
 
+  const compressImage = async (file: File, maxWidth: number = 1080): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      
+      img.onload = () => {
+        // Calculate new dimensions (maintain aspect ratio)
+        let width = img.width;
+        let height = img.height;
+        
+        if (width > maxWidth) {
+          height = (height * maxWidth) / width;
+          width = maxWidth;
+        }
+        
+        canvas.width = width;
+        canvas.height = height;
+        
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          // Compress to JPEG with 80% quality
+          const compressedBase64 = canvas.toDataURL("image/jpeg", 0.8);
+          resolve(compressedBase64);
+        } else {
+          reject(new Error("Canvas context not available"));
+        }
+      };
+      
+      img.onerror = () => reject(new Error("Failed to load image"));
+      
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        img.src = e.target?.result as string;
+      };
+      reader.onerror = () => reject(new Error("Failed to read file"));
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: string) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     setUploading(true);
+    const fileArray = Array.from(files);
+    let successCount = 0;
+    let errorCount = 0;
     
-    for (const file of Array.from(files)) {
+    for (let i = 0; i < fileArray.length; i++) {
+      const file = fileArray[i];
+      setUploadProgress(`Enviando ${i + 1} de ${fileArray.length}: ${file.name}`);
+      
       try {
         // Validate file type
-        const validTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp", "video/mp4", "video/webm"];
+        const validTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
         if (!validTypes.includes(file.type)) {
-          toast.error(`Formato inválido: ${file.name}`);
+          toast.error(`Formato inválido: ${file.name}. Use PNG, JPG ou WebP.`);
+          errorCount++;
           continue;
         }
 
-        // Convert to base64 for upload
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const base64 = reader.result as string;
-          
-          // For now, store as data URL (in production, upload to S3)
-          await createImage.mutateAsync({
-            projectId,
-            type: type as "hook" | "slide1" | "slide2" | "msgSub" | "cta",
-            filename: file.name,
-            url: base64,
-            fileKey: `${projectId}/${type}/${Date.now()}-${file.name}`,
-            mimeType: file.type,
+        // Check file size and compress if needed
+        let base64Data: string;
+        
+        if (file.size > MAX_FILE_SIZE) {
+          toast.info(`Comprimindo ${file.name}...`);
+          base64Data = await compressImage(file, 1080);
+        } else {
+          // Read file as base64
+          base64Data = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = () => reject(new Error("Failed to read file"));
+            reader.readAsDataURL(file);
           });
-        };
-        reader.readAsDataURL(file);
+        }
+
+        // Upload to S3 via backend
+        await uploadImage.mutateAsync({
+          projectId,
+          type: type as "hook" | "slide1" | "slide2" | "msgSub" | "cta",
+          filename: file.name,
+          base64Data,
+          mimeType: file.type,
+        });
+        
+        successCount++;
       } catch (error) {
+        console.error(`Error uploading ${file.name}:`, error);
         toast.error(`Erro ao enviar: ${file.name}`);
+        errorCount++;
       }
     }
 
     setUploading(false);
-    toast.success("Imagens enviadas!");
+    setUploadProgress("");
+    
+    if (successCount > 0) {
+      toast.success(`${successCount} imagem(ns) enviada(s) com sucesso!`);
+    }
+    if (errorCount > 0) {
+      toast.error(`${errorCount} imagem(ns) falharam no upload.`);
+    }
+    
     e.target.value = "";
   };
 
@@ -140,6 +215,22 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
           </div>
         </CardHeader>
         <CardContent>
+          {/* Upload Progress */}
+          {uploading && (
+            <div className="mb-4 p-3 bg-yellow-500/20 border border-yellow-500/30 rounded-lg flex items-center gap-3">
+              <Loader2 className="h-5 w-5 animate-spin text-yellow-400" />
+              <span className="text-yellow-200">{uploadProgress || "Enviando..."}</span>
+            </div>
+          )}
+
+          {/* File size warning */}
+          <div className="mb-4 p-3 bg-blue-500/20 border border-blue-500/30 rounded-lg flex items-center gap-3">
+            <AlertCircle className="h-5 w-5 text-blue-400" />
+            <span className="text-blue-200 text-sm">
+              Imagens maiores que 5MB serão automaticamente comprimidas. Formatos aceitos: PNG, JPG, WebP.
+            </span>
+          </div>
+
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid grid-cols-5 bg-white/10">
               {IMAGE_TYPES.map((type) => {
@@ -170,7 +261,7 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                       <input
                         type="file"
                         multiple
-                        accept="image/png,image/jpeg,image/jpg,image/webp,video/mp4,video/webm"
+                        accept="image/png,image/jpeg,image/jpg,image/webp"
                         onChange={(e) => handleFileUpload(e, type.id)}
                         className="hidden"
                         disabled={uploading}
@@ -199,19 +290,11 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                         key={image.id}
                         className="relative group aspect-[9/16] bg-white/5 rounded-lg overflow-hidden border border-white/10"
                       >
-                        {image.mimeType.startsWith("video/") ? (
-                          <video
-                            src={image.url}
-                            className="w-full h-full object-cover"
-                            muted
-                          />
-                        ) : (
-                          <img
-                            src={image.url}
-                            alt={image.filename}
-                            className="w-full h-full object-cover"
-                          />
-                        )}
+                        <img
+                          src={image.url}
+                          alt={image.filename}
+                          className="w-full h-full object-cover"
+                        />
                         <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                           <Button
                             size="icon"
@@ -233,7 +316,7 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                       <input
                         type="file"
                         multiple
-                        accept="image/png,image/jpeg,image/jpg,image/webp,video/mp4,video/webm"
+                        accept="image/png,image/jpeg,image/jpg,image/webp"
                         onChange={(e) => handleFileUpload(e, type.id)}
                         className="hidden"
                         disabled={uploading}
@@ -249,7 +332,7 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                     <div className="text-center py-8 text-purple-300">
                       <ImageIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                       <p>Nenhuma imagem enviada para {type.label}</p>
-                      <p className="text-sm">Arraste ou clique para enviar</p>
+                      <p className="text-sm">Clique para enviar (máx 5MB por imagem)</p>
                     </div>
                   )}
                 </div>

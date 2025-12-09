@@ -5,6 +5,7 @@ import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { invokeLLM } from "./_core/llm";
 import * as db from "./db";
+import { storagePut } from "./storage";
 
 export const appRouter = router({
   system: systemRouter,
@@ -435,6 +436,44 @@ Responda APENAS em JSON válido:
       .mutation(async ({ input }) => {
         const id = await db.createImage(input);
         return { id };
+      }),
+
+    upload: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        filename: z.string(),
+        base64Data: z.string(),
+        mimeType: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        // Extract base64 data (remove data:image/png;base64, prefix)
+        const base64Content = input.base64Data.includes(",") 
+          ? input.base64Data.split(",")[1] 
+          : input.base64Data;
+        
+        // Convert base64 to buffer
+        const buffer = Buffer.from(base64Content, "base64");
+        
+        // Generate unique file key
+        const timestamp = Date.now();
+        const randomSuffix = Math.random().toString(36).substring(2, 8);
+        const fileKey = `carrossel/${input.projectId}/${input.type}/${timestamp}-${randomSuffix}-${input.filename}`;
+        
+        // Upload to S3
+        const { url } = await storagePut(fileKey, buffer, input.mimeType);
+        
+        // Save to database
+        const id = await db.createImage({
+          projectId: input.projectId,
+          type: input.type,
+          filename: input.filename,
+          url,
+          fileKey,
+          mimeType: input.mimeType,
+        });
+        
+        return { id, url };
       }),
 
     delete: protectedProcedure

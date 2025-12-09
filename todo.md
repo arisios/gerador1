@@ -56,3 +56,6 @@
 - [ ] Sobrepor textos nas imagens com Pillow
 - [ ] Gerar vídeo MP4 com FFmpeg
 - [ ] Transições suaves entre slides
+
+## Bugs Reportados
+- [x] Erro ao enviar imagens na Etapa 3 (corrigido: upload via S3 + compressão automática)

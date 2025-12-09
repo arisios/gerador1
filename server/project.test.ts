@@ -79,4 +79,12 @@ describe("project routes", () => {
     // Verify the procedure exists
     expect(caller.image.create).toBeDefined();
   });
+
+  it("should have image.upload procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.image.upload).toBeDefined();
+  });
 });
