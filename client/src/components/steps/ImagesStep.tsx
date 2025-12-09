@@ -169,6 +169,25 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
     },
   });
 
+  // Gemini API
+  const { data: geminiConfig } = trpc.gemini.isConfigured.useQuery();
+  const geminiGenerateBatch = trpc.gemini.generateBatch.useMutation({
+    onSuccess: (data) => {
+      toast.success(`${data.generated} imagens geradas com Gemini!`);
+      refetch();
+      refetchLibrary();
+      setGeneratingAI(false);
+      setGenerationProgress(0);
+      setGenerationStatus("");
+    },
+    onError: (error) => {
+      toast.error("Erro ao gerar com Gemini: " + error.message);
+      setGeneratingAI(false);
+      setGenerationProgress(0);
+      setGenerationStatus("");
+    },
+  });
+
   const generateMockup = trpc.screenshot.generateMockup.useMutation({
     onSuccess: () => {
       toast.success("Mockup gerado com sucesso!");
@@ -212,7 +231,49 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
     };
   };
 
-  // Handle automatic batch generation
+  // Handle automatic batch generation with Gemini (character consistency)
+  const handleGenerateWithGemini = async (type: string) => {
+    const needed = calculateNeededImages(type);
+    
+    if (needed.imagesToGenerate === 0) {
+      toast.info("Você já tem imagens suficientes para este tipo!");
+      return;
+    }
+
+    if (!geminiConfig?.configured) {
+      toast.error("API do Gemini não configurada. Adicione GEMINI_API_KEY nas configurações.");
+      return;
+    }
+
+    // Limit to 5 images at a time (Gemini is slower)
+    const count = Math.min(needed.imagesToGenerate, 5);
+    
+    setGeneratingAI(true);
+    setGenerationStatus(`Gerando ${count} imagens com Gemini (consistência de personagem)...`);
+    setGenerationProgress(10);
+
+    // Simulate progress while generating
+    const progressInterval = setInterval(() => {
+      setGenerationProgress(prev => Math.min(prev + 3, 90));
+    }, 3000);
+
+    try {
+      // Get selected reference image IDs
+      const referenceImageIds = selectedReferenceId ? [selectedReferenceId] : [];
+      
+      await geminiGenerateBatch.mutateAsync({
+        projectId,
+        type: type as any,
+        count,
+        referenceImageIds,
+      });
+      setGenerationProgress(100);
+    } finally {
+      clearInterval(progressInterval);
+    }
+  };
+
+  // Handle automatic batch generation (standard)
   const handleGenerateBatch = async (type: string) => {
     const needed = calculateNeededImages(type);
     
@@ -524,7 +585,29 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                         <p className="text-purple-300 text-sm italic">💡 {type.examples}</p>
                       </div>
                       <div className="flex gap-2">
-                        {/* Botão Gerar com IA - Automático */}
+                        {/* Botão Gerar com Gemini - Consistência de Personagem */}
+                        {geminiConfig?.configured && (
+                          <Button
+                            variant="outline"
+                            className="border-indigo-500/50 text-indigo-400 hover:bg-indigo-500/20"
+                            disabled={generatingAI || hasEnough}
+                            onClick={() => handleGenerateWithGemini(type.id)}
+                          >
+                            {generatingAI && activeTab === type.id ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Gerando...
+                              </>
+                            ) : (
+                              <>
+                                <Wand2 className="h-4 w-4 mr-2" />
+                                {hasEnough ? "Completo ✓" : `Gemini (${needed.imagesToGenerate})`}
+                              </>
+                            )}
+                          </Button>
+                        )}
+
+                        {/* Botão Gerar com IA Padrão */}
                         <Button
                           variant="outline"
                           className="border-purple-500/50 text-purple-400 hover:bg-purple-500/20"
@@ -539,7 +622,7 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                           ) : (
                             <>
                               <Sparkles className="h-4 w-4 mr-2" />
-                              {hasEnough ? "Completo ✓" : `Gerar ${needed.imagesToGenerate} com IA`}
+                              {hasEnough ? "Completo ✓" : `IA Padrão (${needed.imagesToGenerate})`}
                             </>
                           )}
                         </Button>
