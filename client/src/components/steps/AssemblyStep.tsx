@@ -577,19 +577,55 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
           img.src = proxyResult.data!;
         });
 
-        // Draw image
-        ctx.drawImage(img, 0, 0, 1080, 1920);
+        // Draw image with cover (maintain aspect ratio, crop to fit)
+        const imgAspect = img.width / img.height;
+        const canvasAspect = 1080 / 1920;
+        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        
+        if (imgAspect > canvasAspect) {
+          // Image is wider - crop sides
+          sw = img.height * canvasAspect;
+          sx = (img.width - sw) / 2;
+        } else {
+          // Image is taller - crop top/bottom
+          sh = img.width / canvasAspect;
+          sy = (img.height - sh) / 2;
+        }
+        
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1080, 1920);
 
-        // Draw text background
+        // Draw text background - always draw if not transparent
         let yPosition = 1920 / 2;
         if (textStyle.position === "top") yPosition = 300;
         if (textStyle.position === "bottom") yPosition = 1620;
 
-        if (textStyle.backgroundColor !== "transparent") {
-          ctx.fillStyle = textStyle.backgroundColor;
-          const bgHeight = 350;
-          ctx.fillRect(0, yPosition - bgHeight / 2, 1080, bgHeight);
+        // Calculate background height based on text lines
+        const tempFont = `${textStyle.fontWeight} ${textStyle.fontSize * 2}px "Noto Sans", Arial, sans-serif`;
+        ctx.font = tempFont;
+        const words = (slide.text || "").split(" ");
+        let tempLine = "";
+        const maxWidth = 960;
+        const lineHeight = textStyle.fontSize * 2.6;
+        let lineCount = 0;
+        
+        for (const word of words) {
+          const testLine = tempLine + word + " ";
+          const metrics = ctx.measureText(testLine);
+          if (metrics.width > maxWidth && tempLine !== "") {
+            lineCount++;
+            tempLine = word + " ";
+          } else {
+            tempLine = testLine;
+          }
         }
+        if (tempLine.trim()) lineCount++;
+        
+        const bgHeight = Math.max(350, lineCount * lineHeight + 80);
+        
+        // Always draw background (default to dark if not set)
+        const bgColor = textStyle.backgroundColor === "transparent" ? "rgba(0,0,0,0.6)" : textStyle.backgroundColor;
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, yPosition - bgHeight / 2, 1080, bgHeight);
 
         // Draw text
         if (slide.text) {

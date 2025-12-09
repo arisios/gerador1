@@ -148,3 +148,7 @@
 - [x] BUG: Erro "oklch" - CORRIGIDO: mudou download de todos para usar canvas nativo ao invés de html2canvas
 - [x] BUG: Imagem não carrega no preview - CORRIGIDO: usando proxy do servidor para baixar imagem
 - [x] Implementar download de todos os slides usando screenshot (sem ZIP) - CORRIGIDO: agora baixa cada imagem individualmente
+
+## Bugs de Renderização de Download (Sessão Atual)
+- [x] BUG: Imagens horizontais ficam distorcidas - CORRIGIDO: usando cover com crop para manter proporção
+- [x] BUG: Fundo do texto não aparece - CORRIGIDO: sempre desenha fundo (default escuro se transparent)
