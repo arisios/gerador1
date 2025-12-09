@@ -62,6 +62,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const [selectedReferenceId, setSelectedReferenceId] = useState<number | null>(null);
   const [generatingAI, setGeneratingAI] = useState(false);
   const [generatingDefault, setGeneratingDefault] = useState(false);
+  const [imageCount, setImageCount] = useState(3);
   const [generationProgress, setGenerationProgress] = useState(0);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
@@ -195,7 +196,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     await generateDefaultAI.mutateAsync({
       projectId,
       type: selectedType as any,
-      count: 1,
+      count: imageCount,
       referenceImageId: selectedReferenceId || undefined,
     });
   };
@@ -214,7 +215,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
       await geminiGenerateBatch.mutateAsync({
         projectId,
         type: selectedType as any,
-        count: 3,
+        count: imageCount,
         referenceImageIds: selectedReferenceId ? [selectedReferenceId] : [],
       });
       setGenerationProgress(100);
@@ -672,6 +673,26 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                 ))}
               </div>
             )}
+
+            {/* Quantity selector */}
+            <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg">
+              <span className="text-sm text-purple-200">Quantidade:</span>
+              <div className="flex items-center gap-2">
+                {[1, 3, 5, 10].map((num) => (
+                  <button
+                    key={num}
+                    onClick={() => setImageCount(num)}
+                    className={`w-8 h-8 rounded-full text-sm font-medium transition-colors ${
+                      imageCount === num 
+                        ? "bg-yellow-500 text-black" 
+                        : "bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    {num}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {/* Actions */}
             <div className="space-y-2">

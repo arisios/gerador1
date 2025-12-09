@@ -98,3 +98,7 @@
 - [x] Download funcionando para todos os 5 slides do carrossel
 - [x] Edição do texto disponível antes de baixar
 - [x] Diagramação do texto na página (posição, tamanho, cor, fundo)
+
+## Melhorias de Geração de Imagens
+- [x] Seletor de quantidade de imagens a gerar (1-10)
+- [x] Prompts variados baseados nos ganchos/textos de cada carrossel (menos repetitivos)

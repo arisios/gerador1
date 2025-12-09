@@ -925,46 +925,156 @@ Responda APENAS em JSON válido:
           }
         }
 
-        // Prompts for variety
-        const promptVariations: Record<string, string[]> = {
-          hook: [
-            "Uma mulher brasileira com expressão de frustração olhando para uma balança, iluminação natural, estilo fotográfico realista",
-            "Close-up de uma pessoa com expressão de choque ao ver a balança, iluminação dramática",
-            "Uma mulher brasileira cansada acordando de manhã, expressão de desanimo, iluminação suave",
-            "Uma pessoa frustrada olhando para roupas que não servem mais, expressão triste",
-            "Uma mulher brasileira com expressão de surpresa negativa, close-up do rosto",
-          ],
-          slide1: [
-            "Uma pessoa comendo fast-food escondido à noite, ambiente escuro com luz de geladeira",
-            "Geladeira aberta à noite com mão pegando comida, iluminação dramática",
-            "Uma pessoa estressada comendo doces no trabalho, ambiente de escritório",
-            "Mesa cheia de embalagens de fast-food vazias, ambiente bagunçado",
-            "Uma pessoa ansiosa olhando para comida, expressão de conflito interno",
-          ],
-          slide2: [
-            "Uma mulher brasileira feliz preparando uma salada colorida na cozinha, sorrindo",
-            "Uma pessoa satisfeita comendo uma refeição saudável, expressão de prazer",
-            "Cozinha organizada com frutas e legumes coloridos, ambiente acolhedor",
-            "Uma mulher brasileira sorrindo enquanto cozinha, ambiente de cozinha moderna",
-            "Prato colorido com comida saudável, apresentação bonita",
-          ],
-          msgSub: [
-            "Mockup de celular moderno mostrando interface de app de receitas saudáveis, design limpo",
-            "Mockup de iPhone mostrando plano alimentar semanal colorido, design moderno",
-            "Mockup de smartphone com app de dieta mostrando gráficos de progresso",
-            "Mockup de celular com lista de receitas saudáveis, fotos de comida",
-            "Mockup de iPhone com dashboard de nutrição, cores vibrantes",
-          ],
-          cta: [
-            "Uma mulher brasileira curiosa olhando para o celular com expressão de interesse",
-            "Uma pessoa sorrindo enquanto digita no celular, expressão de entusiasmo",
-            "Uma mulher brasileira com expressão de descoberta olhando para o celular",
-            "Close-up de mãos segurando celular com expressão de interesse no rosto ao fundo",
-            "Uma pessoa animada mostrando algo no celular, expressão de empolgação",
-          ],
+        // Get carousels to use their texts for varied prompts
+        const carousels = await db.getCarouselsByProject(input.projectId);
+        const approvedCarousels = carousels.filter(c => c.status === "approved");
+        
+        // Build prompts based on actual carousel texts for variety
+        const generatePromptFromText = (text: string | null, type: string): string => {
+          if (!text) return getDefaultPrompt(type);
+          
+          // Extract key themes from the text
+          const textLower = text.toLowerCase();
+          
+          // Determine emotion/scene based on text content
+          let emotion = "neutra";
+          let scene = "";
+          
+          if (textLower.includes("cansad") || textLower.includes("exaust")) {
+            emotion = "cansada e exausta";
+            scene = "acordando de manhã ou após um longo dia";
+          } else if (textLower.includes("frustrad") || textLower.includes("raiva")) {
+            emotion = "frustrada";
+            scene = "olhando para a balança ou espelho";
+          } else if (textLower.includes("triste") || textLower.includes("chora")) {
+            emotion = "triste";
+            scene = "sozinha em casa";
+          } else if (textLower.includes("ansios") || textLower.includes("nervos")) {
+            emotion = "ansiosa";
+            scene = "olhando para comida ou celular";
+          } else if (textLower.includes("feliz") || textLower.includes("alegr")) {
+            emotion = "feliz e radiante";
+            scene = "sorrindo em ambiente iluminado";
+          } else if (textLower.includes("surpres") || textLower.includes("chocad")) {
+            emotion = "surpresa";
+            scene = "olhando para algo com expressão de choque";
+          } else if (textLower.includes("curios") || textLower.includes("interes")) {
+            emotion = "curiosa e interessada";
+            scene = "olhando para o celular";
+          } else if (textLower.includes("confus") || textLower.includes("perdid")) {
+            emotion = "confusa";
+            scene = "pensativa";
+          } else if (textLower.includes("motiv") || textLower.includes("determin")) {
+            emotion = "motivada e determinada";
+            scene = "em ação, fazendo algo";
+          } else if (textLower.includes("medo") || textLower.includes("preocup")) {
+            emotion = "preocupada";
+            scene = "pensativa olhando para baixo";
+          }
+          
+          // Determine context based on keywords
+          let context = "";
+          if (textLower.includes("comida") || textLower.includes("comer") || textLower.includes("dieta")) {
+            context = "em contexto de alimentação";
+          } else if (textLower.includes("exercício") || textLower.includes("treino") || textLower.includes("academia")) {
+            context = "em ambiente de exercícios";
+          } else if (textLower.includes("roupa") || textLower.includes("vestir") || textLower.includes("espelho")) {
+            context = "se olhando no espelho ou experimentando roupas";
+          } else if (textLower.includes("noite") || textLower.includes("madrugada")) {
+            context = "à noite, iluminação baixa";
+          } else if (textLower.includes("manhã") || textLower.includes("acordar")) {
+            context = "de manhã, luz natural suave";
+          }
+          
+          return `Uma mulher brasileira com expressão ${emotion}, ${scene}${context ? ", " + context : ""}. Estilo fotográfico realista, iluminação natural. Contexto do texto: ${text.substring(0, 100)}`;
         };
-
-        const prompts = promptVariations[input.type] || [];
+        
+        const getDefaultPrompt = (type: string): string => {
+          const defaults: Record<string, string[]> = {
+            hook: [
+              "Uma mulher brasileira com expressão de frustração olhando para uma balança, iluminação natural",
+              "Close-up de uma pessoa com expressão de choque, iluminação dramática",
+              "Uma mulher brasileira cansada acordando de manhã, expressão de desanimo",
+              "Uma pessoa frustrada olhando para roupas que não servem mais",
+              "Uma mulher brasileira com expressão de surpresa negativa, close-up",
+              "Uma pessoa ansiosa olhando para a balança com medo",
+              "Uma mulher brasileira estressada no trabalho, expressão de cansaço",
+              "Close-up de rosto com expressão de desespero, lágrimas nos olhos",
+              "Uma pessoa confusa olhando para o espelho, expressão de dúvida",
+              "Uma mulher brasileira sozinha à noite, expressão melancólica",
+            ],
+            slide1: [
+              "Uma pessoa comendo fast-food escondido à noite, luz de geladeira",
+              "Geladeira aberta à noite com mão pegando comida",
+              "Uma pessoa estressada comendo doces no trabalho",
+              "Mesa cheia de embalagens de fast-food vazias",
+              "Uma pessoa ansiosa olhando para comida, conflito interno",
+              "Uma mulher brasileira comendo compulsivamente, expressão de culpa",
+              "Pessoa deitada no sofá comendo salgadinhos, expressão de tédio",
+              "Uma mulher brasileira escondendo comida, expressão de vergonha",
+              "Pessoa olhando para o prato vazio com expressão de arrependimento",
+              "Uma mulher brasileira estressada na cozinha, ambiente caótico",
+            ],
+            slide2: [
+              "Uma mulher brasileira feliz preparando salada colorida, sorrindo",
+              "Uma pessoa satisfeita comendo refeição saudável",
+              "Cozinha organizada com frutas e legumes coloridos",
+              "Uma mulher brasileira sorrindo enquanto cozinha",
+              "Prato colorido com comida saudável, apresentação bonita",
+              "Uma pessoa radiante tomando café da manhã saudável",
+              "Uma mulher brasileira se exercitando com expressão de alegria",
+              "Pessoa sorridente olhando para o espelho satisfeita",
+              "Uma mulher brasileira experimentando roupa que coube",
+              "Pessoa feliz na balança com expressão de vitória",
+            ],
+            msgSub: [
+              "Mockup de celular com app de receitas saudáveis, design limpo",
+              "Mockup de iPhone com plano alimentar semanal colorido",
+              "Mockup de smartphone com app de dieta e gráficos de progresso",
+              "Mockup de celular com lista de receitas saudáveis",
+              "Mockup de iPhone com dashboard de nutrição, cores vibrantes",
+              "Mockup de celular com chat de suporte nutricional",
+              "Mockup de smartphone com calendário de refeições",
+              "Mockup de iPhone com fotos de antes e depois",
+              "Mockup de celular com notificação de lembrete de água",
+              "Mockup de smartphone com comunidade de apoio",
+            ],
+            cta: [
+              "Uma mulher brasileira curiosa olhando para o celular",
+              "Uma pessoa sorrindo enquanto digita no celular",
+              "Uma mulher brasileira com expressão de descoberta",
+              "Close-up de mãos segurando celular com interesse",
+              "Uma pessoa animada mostrando algo no celular",
+              "Uma mulher brasileira empolgada lendo mensagem",
+              "Pessoa com expressão de esperança olhando para tela",
+              "Uma mulher brasileira motivada após ler algo",
+              "Pessoa sorridente compartilhando conteúdo no celular",
+              "Uma mulher brasileira confiante segurando celular",
+            ],
+          };
+          const prompts = defaults[type] || defaults.hook;
+          return prompts[Math.floor(Math.random() * prompts.length)];
+        };
+        
+        // Build prompts - use carousel texts when available for variety
+        const prompts: string[] = [];
+        const textField = input.type === "hook" ? "hookText" : 
+                          input.type === "slide1" ? "slide1Text" :
+                          input.type === "slide2" ? "slide2Text" :
+                          input.type === "msgSub" ? "msgSubText" : "ctaText";
+        
+        for (let i = 0; i < input.count; i++) {
+          if (i < approvedCarousels.length) {
+            // Use carousel text for variety
+            const carousel = approvedCarousels[i];
+            const text = (carousel as any)[textField] as string | null;
+            prompts.push(generatePromptFromText(text, input.type));
+          } else {
+            // Use default prompts with variety
+            prompts.push(getDefaultPrompt(input.type));
+          }
+        }
+        
         const results: Array<{ id: number; url: string }> = [];
 
         for (let i = 0; i < input.count; i++) {
