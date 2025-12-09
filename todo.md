@@ -79,4 +79,5 @@
 - [ ] Integrar API especializada em consistência facial/face-swapping para manter a mesma pessoa nas imagens geradas
 - [x] Implementar integração com Gemini 3 Pro para geração de imagens com consistência de personagem
 
-- [ ] BUG: Geração com Gemini retorna 0 imagens geradas
+- [x] BUG: Geração com Gemini retorna 0 imagens geradas (corrigido: nova API key com quota)
+- [x] BUG: Gemini não mantém fidelidade das características físicas da pessoa de referência (corrigido: mudou para modelo gemini-3-pro-image-preview + prompt melhorado + ordem correta das partes)
