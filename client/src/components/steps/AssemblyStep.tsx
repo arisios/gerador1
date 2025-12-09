@@ -600,12 +600,13 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         if (textStyle.position === "bottom") yPosition = 1620;
 
         // Calculate background height based on text lines
-        const tempFont = `${textStyle.fontWeight} ${textStyle.fontSize * 2}px "Noto Sans", Arial, sans-serif`;
+        // Using same reduced multipliers: fontSize * 1.5, lineHeight * 1.8
+        const tempFont = `${textStyle.fontWeight} ${textStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
         ctx.font = tempFont;
         const words = (slide.text || "").split(" ");
         let tempLine = "";
         const maxWidth = 960;
-        const lineHeight = textStyle.fontSize * 2.6;
+        const lineHeight = textStyle.fontSize * 1.8;
         let lineCount = 0;
         
         for (const word of words) {
@@ -620,7 +621,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         }
         if (tempLine.trim()) lineCount++;
         
-        const bgHeight = Math.max(350, lineCount * lineHeight + 80);
+        // Reduced minimum height and padding
+        const bgHeight = Math.max(200, lineCount * lineHeight + 60);
         
         // Always draw background (default to dark if not set)
         const bgColor = textStyle.backgroundColor === "transparent" ? "rgba(0,0,0,0.6)" : textStyle.backgroundColor;
@@ -630,7 +632,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         // Draw text
         if (slide.text) {
           ctx.fillStyle = textStyle.color;
-          ctx.font = `${textStyle.fontWeight} ${textStyle.fontSize * 2}px "Noto Sans", Arial, sans-serif`;
+          // Reduced font size multiplier from 2 to 1.5
+          ctx.font = `${textStyle.fontWeight} ${textStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
           ctx.textAlign = textStyle.textAlign;
           ctx.textBaseline = "middle";
 
@@ -641,7 +644,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
           const words = slide.text.split(" ");
           let line = "";
           const maxWidth = 960;
-          const lineHeight = textStyle.fontSize * 2.6;
+          // Reduced line height multiplier from 2.6 to 1.8
+          const lineHeight = textStyle.fontSize * 1.8;
           const lines: string[] = [];
 
           for (const word of words) {

@@ -152,3 +152,7 @@
 ## Bugs de Renderização de Download (Sessão Atual)
 - [x] BUG: Imagens horizontais ficam distorcidas - CORRIGIDO: usando cover com crop para manter proporção
 - [x] BUG: Fundo do texto não aparece - CORRIGIDO: sempre desenha fundo (default escuro se transparent)
+
+## Ajustes de Texto (Sessão Atual)
+- [x] Reduzir tamanho do texto no download - CORRIGIDO: multiplicador de 2x para 1.5x
+- [x] Reduzir espaçamento entre linhas - CORRIGIDO: lineHeight de 2.6x para 1.8x
