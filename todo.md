@@ -138,3 +138,8 @@
 ## Bugs de Renderização (Sessão Atual)
 - [x] BUG: Texto aparece como quadradinhos - CORRIGIDO: usando fonte Noto Sans que suporta UTF-8
 - [x] BUG: Formato errado - CORRIGIDO: imagens agora são redimensionadas para 9:16 (1080x1920)
+
+## Nova Abordagem de Download
+- [x] Implementar download via screenshot usando html2canvas
+- [x] Criar preview em tela cheia (9:16) para captura
+- [x] Baixar PNG diretamente do screenshot

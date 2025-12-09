@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import html2canvas from "html2canvas";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -80,6 +81,9 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const [previewSlideIndex, setPreviewSlideIndex] = useState(0);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const captureRef = useRef<HTMLDivElement>(null);
+  const [showCaptureDialog, setShowCaptureDialog] = useState(false);
+  const [captureSlideData, setCaptureSlideData] = useState<{ imageUrl: string; text: string; type: string; carouselId: number } | null>(null);
 
   // Queries
   const { data: project } = trpc.project.get.useQuery({ id: projectId });
@@ -432,47 +436,55 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const renderSlideMutation = trpc.download.renderSlide.useMutation();
   const renderZipMutation = trpc.download.renderCarouselZip.useMutation();
 
-  // Download single slide - uses server-side rendering
+  // Download single slide - uses screenshot capture
   const handleDownloadSingle = async (slideIndex: number) => {
     if (!editingCarousel) return;
     
     const type = SLIDE_TYPES[slideIndex];
     const imageUrl = getSlideImageUrl(editingCarousel, type);
     const text = editedTexts[type] || "";
-    const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
 
     if (!imageUrl) {
       toast.error(`Nenhuma imagem para ${SLIDE_LABELS[type]}. Adicione uma imagem primeiro!`);
       return;
     }
 
-    toast.info("Gerando imagem com texto...");
+    // Open capture dialog with the slide data
+    setCaptureSlideData({
+      imageUrl,
+      text,
+      type,
+      carouselId: editingCarousel.id,
+    });
+    setShowCaptureDialog(true);
+  };
+
+  // Capture screenshot and download
+  const handleCaptureAndDownload = async () => {
+    if (!captureRef.current || !captureSlideData) return;
+    
+    const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
+    const fileName = `${projectName}_${captureSlideData.carouselId}_${captureSlideData.type}.png`;
+
+    toast.info("Capturando imagem...");
 
     try {
-      // Use server-side rendering
-      const result = await renderSlideMutation.mutateAsync({
-        imageUrl,
-        text,
-        style: {
-          color: textStyle.color,
-          position: textStyle.position,
-          fontSize: textStyle.fontSize,
-          background: textStyle.backgroundColor.includes("0.8") ? "darker" : 
-                      textStyle.backgroundColor.includes("0.6") ? "dark" : 
-                      textStyle.backgroundColor.includes("255") ? "light" : "none",
-        },
-      });
-
-      if (!result.success || !result.data) {
-        toast.error("Erro ao gerar imagem: " + (result.error || "Erro desconhecido"));
-        return;
-      }
-
-      const fileName = `${projectName}_${editingCarousel.id}_${slideIndex + 1}_${SLIDE_LABELS[type]}.png`;
+      // Wait for image to load
+      await new Promise(resolve => setTimeout(resolve, 500));
       
-      // Convert base64 to blob
-      const response = await fetch(result.data);
-      const blob = await response.blob();
+      // Capture the element
+      const canvas = await html2canvas(captureRef.current, {
+        useCORS: true,
+        allowTaint: true,
+        scale: 2, // Higher quality
+        backgroundColor: null,
+        logging: false,
+      });
+      
+      // Convert to blob
+      const blob = await new Promise<Blob>((resolve) => {
+        canvas.toBlob((b) => resolve(b!), "image/png", 1.0);
+      });
       
       // Try Web Share API first (best for mobile)
       if (navigator.share && navigator.canShare) {
@@ -500,9 +512,13 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       toast.success("Imagem baixada!");
+      
+      // Close capture dialog
+      setShowCaptureDialog(false);
+      setCaptureSlideData(null);
     } catch (error: any) {
-      console.error("Erro ao baixar:", error);
-      toast.error("Erro ao baixar imagem: " + error.message);
+      console.error("Erro ao capturar:", error);
+      toast.error("Erro ao capturar imagem: " + error.message);
     }
   };
 
@@ -1292,6 +1308,100 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Capture Dialog - Full screen preview for screenshot */}
+      <Dialog open={showCaptureDialog} onOpenChange={setShowCaptureDialog}>
+        <DialogContent className="max-w-none w-screen h-screen p-0 bg-black border-none">
+          <div className="relative w-full h-full flex flex-col">
+            {/* Header with close and download buttons */}
+            <div className="absolute top-0 left-0 right-0 z-20 flex justify-between items-center p-4 bg-gradient-to-b from-black/80 to-transparent">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  setShowCaptureDialog(false);
+                  setCaptureSlideData(null);
+                }}
+                className="text-white hover:bg-white/20"
+              >
+                <X className="h-6 w-6" />
+              </Button>
+              <Button
+                onClick={handleCaptureAndDownload}
+                className="bg-green-500 hover:bg-green-400 text-black font-bold"
+              >
+                <Download className="h-5 w-5 mr-2" />
+                Baixar PNG
+              </Button>
+            </div>
+
+            {/* Full screen preview - this is what gets captured */}
+            <div className="flex-1 flex items-center justify-center p-4 pt-20">
+              <div
+                ref={captureRef}
+                className="relative bg-black"
+                style={{
+                  width: "min(100vw - 32px, 360px)",
+                  aspectRatio: "9/16",
+                  maxHeight: "calc(100vh - 120px)",
+                }}
+              >
+                {captureSlideData && (
+                  <>
+                    <img
+                      src={captureSlideData.imageUrl}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover"
+                      crossOrigin="anonymous"
+                    />
+                    <div
+                      className="absolute inset-0 flex p-4"
+                      style={{
+                        alignItems:
+                          textStyle.position === "top"
+                            ? "flex-start"
+                            : textStyle.position === "bottom"
+                            ? "flex-end"
+                            : "center",
+                        paddingTop: textStyle.position === "top" ? "40px" : "16px",
+                        paddingBottom: textStyle.position === "bottom" ? "40px" : "16px",
+                      }}
+                    >
+                      <div
+                        className="w-full rounded-xl"
+                        style={{
+                          backgroundColor: textStyle.backgroundColor,
+                          padding: `${textStyle.padding}px`,
+                        }}
+                      >
+                        <p
+                          style={{
+                            color: textStyle.color,
+                            fontSize: `${textStyle.fontSize}px`,
+                            fontWeight: textStyle.fontWeight,
+                            textAlign: textStyle.textAlign,
+                            lineHeight: 1.3,
+                            fontFamily: "'Noto Sans', Arial, sans-serif",
+                          }}
+                        >
+                          {captureSlideData.text || ""}
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+
+            {/* Instructions */}
+            <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-center">
+              <p className="text-white/70 text-sm">
+                Clique em "Baixar PNG" para salvar a imagem
+              </p>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
