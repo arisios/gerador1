@@ -584,7 +584,7 @@ Responda APENAS em JSON válido:
           
           // If we have a reference image, modify the prompt to maintain physical characteristics
           if (originalImages.length > 0) {
-            prompt = `IMPORTANTE: Mantenha EXATAMENTE as mesmas características físicas da pessoa na imagem de referência (rosto, corpo, cabelo, tom de pele). Apenas mude a expressão, situação e cenário. ${referenceDescription ? `Descrição da pessoa: ${referenceDescription}. ` : ""}Nova cena: ${prompt}`;
+            prompt = `Use a pessoa da imagem fornecida como base. Mantenha o mesmo rosto, corpo, cabelo e tom de pele. ${referenceDescription ? `Pessoa: ${referenceDescription}. ` : ""}Recrie esta pessoa em uma nova cena: ${prompt}. A pessoa deve ser IDENTICA à da imagem de referência, apenas em uma situação diferente.`;
           }
 
           try {
@@ -666,7 +666,7 @@ Responda APENAS em JSON válido:
             referenceDescription = refImage.description || "";
             
             // Modify prompt to maintain physical characteristics when using reference
-            prompt = `IMPORTANTE: Mantenha EXATAMENTE as mesmas características físicas da pessoa na imagem de referência (rosto, corpo, cabelo, tom de pele). Apenas mude a expressão, situação e cenário. ${referenceDescription ? `Descrição da pessoa: ${referenceDescription}. ` : ""}Nova cena: ${prompt}`;
+            prompt = `Use a pessoa da imagem fornecida como base. Mantenha o mesmo rosto, corpo, cabelo e tom de pele. ${referenceDescription ? `Pessoa: ${referenceDescription}. ` : ""}Recrie esta pessoa em uma nova cena: ${prompt}. A pessoa deve ser IDENTICA à da imagem de referência, apenas em uma situação diferente.`;
           }
         }
 

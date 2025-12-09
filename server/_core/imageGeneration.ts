@@ -27,6 +27,21 @@ export type GenerateImageOptions = {
   }>;
 };
 
+// Helper function to convert URL to base64
+async function urlToBase64(url: string): Promise<string> {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch image: ${response.status}`);
+    }
+    const buffer = await response.arrayBuffer();
+    return Buffer.from(buffer).toString('base64');
+  } catch (error) {
+    console.error('Error converting URL to base64:', error);
+    throw error;
+  }
+}
+
 export type GenerateImageResponse = {
   url?: string;
 };
@@ -50,6 +65,41 @@ export async function generateImage(
     baseUrl
   ).toString();
 
+  // Convert URL-based images to base64 for better API compatibility
+  let processedImages: Array<{ url?: string; b64_json?: string; mime_type?: string }> = [];
+  
+  if (options.originalImages && options.originalImages.length > 0) {
+    for (const img of options.originalImages) {
+      if (img.url && !img.b64Json) {
+        // Convert URL to base64
+        try {
+          const base64 = await urlToBase64(img.url);
+          processedImages.push({
+            b64_json: base64,
+            mime_type: img.mimeType || 'image/jpeg',
+          });
+        } catch (error) {
+          console.error('Failed to convert image URL to base64:', error);
+          // Fallback to URL if conversion fails
+          processedImages.push({
+            url: img.url,
+            mime_type: img.mimeType || 'image/jpeg',
+          });
+        }
+      } else if (img.b64Json) {
+        processedImages.push({
+          b64_json: img.b64Json,
+          mime_type: img.mimeType || 'image/jpeg',
+        });
+      } else if (img.url) {
+        processedImages.push({
+          url: img.url,
+          mime_type: img.mimeType || 'image/jpeg',
+        });
+      }
+    }
+  }
+
   const response = await fetch(fullUrl, {
     method: "POST",
     headers: {
@@ -60,7 +110,7 @@ export async function generateImage(
     },
     body: JSON.stringify({
       prompt: options.prompt,
-      original_images: options.originalImages || [],
+      original_images: processedImages,
     }),
   });
 

@@ -75,3 +75,4 @@
 - [x] Remover dialog de prompt manual
 
 - [x] BUG: Imagem de referência não está sendo usada na geração com IA - deve manter características físicas da pessoa (corrigido: prompt modificado para instruir IA a manter características)
+- [x] BUG: Imagem de referência não está sendo usada corretamente pela API - precisa enviar a imagem real, não apenas modificar o prompt (corrigido: conversão para base64 + prompt melhorado)
