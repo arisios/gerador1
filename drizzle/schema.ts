@@ -72,6 +72,8 @@ export const carousels = mysqlTable("carousels", {
   msgSubImageUrl: text("msgSubImageUrl"),
   ctaImageUrl: text("ctaImageUrl"),
   textStyle: json("textStyle"),
+  isFinalized: int("isFinalized").default(0).notNull(),
+  downloadCount: int("downloadCount").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

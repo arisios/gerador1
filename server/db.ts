@@ -349,3 +349,104 @@ export async function deleteReferenceImage(id: number): Promise<void> {
   
   await db.delete(referenceImages).where(eq(referenceImages.id, id));
 }
+
+
+// ============ FINALIZED CAROUSEL FUNCTIONS ============
+
+export async function getFinalizedCarouselsByProject(projectId: number): Promise<Carousel[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(carousels).where(
+    and(eq(carousels.projectId, projectId), eq(carousels.isFinalized, 1))
+  ).orderBy(desc(carousels.updatedAt));
+}
+
+export async function getPendingCarouselsByProject(projectId: number): Promise<Carousel[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(carousels).where(
+    and(
+      eq(carousels.projectId, projectId), 
+      eq(carousels.isFinalized, 0),
+      eq(carousels.status, "approved")
+    )
+  ).orderBy(carousels.number);
+}
+
+export async function finalizeCarousel(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(carousels).set({ isFinalized: 1 }).where(eq(carousels.id, id));
+}
+
+export async function incrementCarouselDownloadCount(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const carousel = await db.select().from(carousels).where(eq(carousels.id, id)).limit(1);
+  if (carousel[0]) {
+    await db.update(carousels).set({ 
+      downloadCount: carousel[0].downloadCount + 1 
+    }).where(eq(carousels.id, id));
+  }
+}
+
+export async function autoAssignImagesToCarousels(projectId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Get all approved carousels without images
+  const pendingCarousels = await db.select().from(carousels).where(
+    and(
+      eq(carousels.projectId, projectId),
+      eq(carousels.status, "approved"),
+      eq(carousels.isFinalized, 0)
+    )
+  );
+  
+  // Get all images for this project
+  const projectImages = await db.select().from(images).where(eq(images.projectId, projectId));
+  
+  // Group images by type
+  const imagesByType: Record<string, typeof projectImages> = {
+    hook: projectImages.filter(img => img.type === "hook"),
+    slide1: projectImages.filter(img => img.type === "slide1"),
+    slide2: projectImages.filter(img => img.type === "slide2"),
+    msgSub: projectImages.filter(img => img.type === "msgSub"),
+    cta: projectImages.filter(img => img.type === "cta"),
+  };
+  
+  let assignedCount = 0;
+  
+  for (let i = 0; i < pendingCarousels.length; i++) {
+    const carousel = pendingCarousels[i];
+    const updateData: Partial<InsertCarousel> = {};
+    
+    // Assign images using round-robin
+    if (imagesByType.hook.length > 0 && !carousel.hookImageUrl) {
+      updateData.hookImageUrl = imagesByType.hook[i % imagesByType.hook.length].url;
+    }
+    if (imagesByType.slide1.length > 0 && !carousel.slide1ImageUrl) {
+      updateData.slide1ImageUrl = imagesByType.slide1[i % imagesByType.slide1.length].url;
+    }
+    if (imagesByType.slide2.length > 0 && !carousel.slide2ImageUrl) {
+      updateData.slide2ImageUrl = imagesByType.slide2[i % imagesByType.slide2.length].url;
+    }
+    if (imagesByType.msgSub.length > 0 && !carousel.msgSubImageUrl) {
+      updateData.msgSubImageUrl = imagesByType.msgSub[i % imagesByType.msgSub.length].url;
+    }
+    if (imagesByType.cta.length > 0 && !carousel.ctaImageUrl) {
+      updateData.ctaImageUrl = imagesByType.cta[i % imagesByType.cta.length].url;
+    }
+    
+    if (Object.keys(updateData).length > 0) {
+      await db.update(carousels).set(updateData).where(eq(carousels.id, carousel.id));
+      assignedCount++;
+    }
+  }
+  
+  return assignedCount;
+}

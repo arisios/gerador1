@@ -1023,6 +1023,47 @@ Responda APENAS em JSON válido:
       }),
   }),
 
+  // ============ ASSEMBLY AUTOMATION ROUTES ============
+  assembly: router({
+    // Auto-assign images to carousels
+    autoAssign: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .mutation(async ({ input }) => {
+        const count = await db.autoAssignImagesToCarousels(input.projectId);
+        return { assigned: count };
+      }),
+
+    // Finalize a carousel (mark as complete)
+    finalize: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.finalizeCarousel(input.id);
+        return { success: true };
+      }),
+
+    // Get finalized carousels
+    listFinalized: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getFinalizedCarouselsByProject(input.projectId);
+      }),
+
+    // Get pending (not finalized) carousels
+    listPending: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getPendingCarouselsByProject(input.projectId);
+      }),
+
+    // Increment download count
+    incrementDownload: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.incrementCarouselDownloadCount(input.id);
+        return { success: true };
+      }),
+  }),
+
   // ============ SCREENSHOT/MOCKUP ROUTES ============
   screenshot: router({
     capture: protectedProcedure

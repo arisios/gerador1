@@ -3,20 +3,19 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, ArrowLeft, Sparkles, Search, FileText, Image, Layers, Download, Check, ChevronRight } from "lucide-react";
+import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useParams, Link } from "wouter";
 import { toast } from "sonner";
 import { DiscoveryStep } from "@/components/steps/DiscoveryStep";
 import { TextsStep } from "@/components/steps/TextsStep";
-import { ImagesStep } from "@/components/steps/ImagesStep";
 import { AssemblyStep } from "@/components/steps/AssemblyStep";
 
+// Simplified steps - Images are now part of Assembly
 const STEPS = [
   { id: "discovery", label: "Descoberta", icon: Search, description: "Identificar dores do nicho" },
   { id: "texts", label: "Textos", icon: FileText, description: "Gerar conteúdo com IA" },
-  { id: "images", label: "Imagens", icon: Image, description: "Upload de imagens" },
-  { id: "assembly", label: "Montagem", icon: Layers, description: "Montar carrosséis" },
+  { id: "assembly", label: "Montagem", icon: Layers, description: "Imagens e montagem" },
   { id: "complete", label: "Download", icon: Download, description: "Baixar carrosséis" },
 ];
 
@@ -30,7 +29,16 @@ export default function Project() {
     { enabled: projectId > 0 }
   );
 
-  const currentStepIndex = STEPS.findIndex(s => s.id === project?.status) || 0;
+  // Map old status to new simplified steps
+  const getStepIndex = (status: string) => {
+    if (status === "discovery") return 0;
+    if (status === "texts") return 1;
+    if (status === "images" || status === "assembly") return 2;
+    if (status === "complete") return 3;
+    return 0;
+  };
+
+  const currentStepIndex = project ? getStepIndex(project.status) : 0;
   const progressPercent = ((currentStepIndex + 1) / STEPS.length) * 100;
 
   if (!isAuthenticated) {
@@ -129,13 +137,8 @@ export default function Project() {
             onComplete={() => refetch()}
           />
         )}
-        {project.status === "images" && (
-          <ImagesStep 
-            projectId={projectId}
-            onComplete={() => refetch()}
-          />
-        )}
-        {(project.status === "assembly" || project.status === "complete") && (
+        {/* Images and Assembly are now combined */}
+        {(project.status === "images" || project.status === "assembly" || project.status === "complete") && (
           <AssemblyStep 
             projectId={projectId}
             onComplete={() => refetch()}
