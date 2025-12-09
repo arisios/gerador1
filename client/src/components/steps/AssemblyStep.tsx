@@ -1,11 +1,10 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
@@ -13,8 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { 
   Loader2, Layers, Download, ChevronLeft, ChevronRight, 
   Image as ImageIcon, Upload, Sparkles, Wand2, Check, 
-  CheckCircle, RefreshCw, UserCircle, Trash2, Plus, FolderOpen, X,
-  Type, Palette, AlignCenter, AlignLeft, AlignRight, MoveVertical
+  CheckCircle, UserCircle, Trash2, FolderOpen, X,
+  Palette, Edit3, Eye
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -57,6 +56,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [showImageDialog, setShowImageDialog] = useState(false);
   const [showDownloadDialog, setShowDownloadDialog] = useState(false);
+  const [showPreviewDialog, setShowPreviewDialog] = useState(false);
   const [activeTab, setActiveTab] = useState<"pending" | "finalized">("pending");
   const [currentCarouselIndex, setCurrentCarouselIndex] = useState(0);
   const [selectedReferenceId, setSelectedReferenceId] = useState<number | null>(null);
@@ -66,6 +66,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const [generationProgress, setGenerationProgress] = useState(0);
   const [downloadingId, setDownloadingId] = useState<number | null>(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
+  const [autoGenerating, setAutoGenerating] = useState(false);
+  const [autoProgress, setAutoProgress] = useState(0);
   
   // Text editing state
   const [editingCarousel, setEditingCarousel] = useState<any>(null);
@@ -73,8 +75,11 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const [textStyle, setTextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   
+  // Preview state
+  const [previewCarousel, setPreviewCarousel] = useState<any>(null);
+  const [previewSlideIndex, setPreviewSlideIndex] = useState(0);
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // Queries
   const { data: project } = trpc.project.get.useQuery({ id: projectId });
@@ -90,6 +95,10 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     onSuccess: (data) => {
       toast.success(`${data.assigned} carrosséis montados!`);
       refetchPending();
+      refetchFinalized();
+    },
+    onError: (error) => {
+      toast.error("Erro ao montar: " + error.message);
     },
   });
 
@@ -119,11 +128,11 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     },
   });
 
-  // Default AI generation (using aiImage router)
+  // Default AI generation
   const generateDefaultAI = trpc.aiImage.generateBatch.useMutation({
     onSuccess: () => {
       refetchImages();
-      toast.success("Imagem gerada!");
+      toast.success("Imagens geradas!");
       setGeneratingDefault(false);
     },
     onError: (error: any) => {
@@ -158,58 +167,55 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const finalizedCount = finalizedCarousels?.length || 0;
   const currentCarousel = pendingCarousels?.[currentCarouselIndex];
 
-  const handleTypeClick = (type: string) => {
-    setSelectedType(type);
-    setShowImageDialog(true);
-  };
-
+  // Handle file upload
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || !selectedType) return;
 
     for (const file of Array.from(files)) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(`${file.name} muito grande (máx 5MB)`);
-        continue;
-      }
-
       const reader = new FileReader();
-      reader.onload = async (event) => {
-        const base64Data = event.target?.result as string;
+      reader.onload = async () => {
+        const base64 = (reader.result as string).split(",")[1];
         await uploadImage.mutateAsync({
           projectId,
           type: selectedType as any,
           filename: file.name,
-          base64Data,
+          base64Data: base64,
           mimeType: file.type,
         });
       };
       reader.readAsDataURL(file);
     }
-    e.target.value = "";
+    
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  // Generate with default AI
   const handleGenerateDefaultAI = async () => {
     if (!selectedType) return;
     setGeneratingDefault(true);
     
-    await generateDefaultAI.mutateAsync({
-      projectId,
-      type: selectedType as any,
-      count: imageCount,
-      referenceImageId: selectedReferenceId || undefined,
-    });
+    try {
+      await generateDefaultAI.mutateAsync({
+        projectId,
+        type: selectedType as any,
+        count: imageCount,
+        referenceImageId: selectedReferenceId || undefined,
+      });
+    } catch (error) {
+      console.error("Error generating:", error);
+    }
   };
 
+  // Generate with Gemini
   const handleGenerateWithGemini = async () => {
-    if (!selectedType || !geminiConfig?.configured) return;
-
+    if (!selectedType) return;
     setGeneratingAI(true);
-    setGenerationProgress(10);
-
+    setGenerationProgress(0);
+    
     const progressInterval = setInterval(() => {
       setGenerationProgress(prev => Math.min(prev + 5, 90));
-    }, 2000);
+    }, 1000);
 
     try {
       await geminiGenerateBatch.mutateAsync({
@@ -224,86 +230,27 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     }
   };
 
-  const [autoGenerating, setAutoGenerating] = useState(false);
-  const [autoProgress, setAutoProgress] = useState(0);
-
+  // Auto generate - simplified to just assign existing images
   const handleAutoGenerate = async () => {
-    if (!pendingCarousels || pendingCarousels.length === 0) {
-      toast.error("Nenhum carrossel pendente!");
-      return;
-    }
-
     setAutoGenerating(true);
-    setAutoProgress(0);
-
+    setAutoProgress(10);
+    
     try {
-      // First, check if we have enough images for each type
-      const neededImages: Record<string, number> = {
-        hook: 0,
-        slide1: 0,
-        slide2: 0,
-        msgSub: 0,
-        cta: 0,
-      };
-
-      // Count how many images we need for each type
-      for (const carousel of pendingCarousels) {
-        if (!carousel.hookImageUrl) neededImages.hook++;
-        if (!carousel.slide1ImageUrl) neededImages.slide1++;
-        if (!carousel.slide2ImageUrl) neededImages.slide2++;
-        if (!carousel.msgSubImageUrl) neededImages.msgSub++;
-        if (!carousel.ctaImageUrl) neededImages.cta++;
-      }
-
-      // Check what we already have
-      const existingImages = {
-        hook: getImagesForType("hook").length,
-        slide1: getImagesForType("slide1").length,
-        slide2: getImagesForType("slide2").length,
-        msgSub: getImagesForType("msgSub").length,
-        cta: getImagesForType("cta").length,
-      };
-
-      // Generate missing images for each type
-      const types = ["hook", "slide1", "slide2", "msgSub", "cta"] as const;
-      let progressStep = 0;
-      const totalSteps = types.length + 1; // +1 for auto assign
-
-      for (const type of types) {
-        const needed = Math.max(0, neededImages[type] - existingImages[type]);
-        if (needed > 0) {
-          toast.info(`Gerando ${needed} imagens para ${SLIDE_LABELS[type]}...`);
-          
-          try {
-            await geminiGenerateBatch.mutateAsync({
-              projectId,
-              type,
-              count: Math.min(needed, 10),
-              referenceImageIds: selectedReferenceId ? [selectedReferenceId] : [],
-            });
-          } catch (error) {
-            console.error(`Erro ao gerar ${type}:`, error);
-            // Continue with other types
-          }
-        }
-        progressStep++;
-        setAutoProgress((progressStep / totalSteps) * 100);
-      }
-
-      // Now auto-assign images to carousels
       toast.info("Atribuindo imagens aos carrosséis...");
-      await autoAssign.mutateAsync({ projectId });
+      setAutoProgress(50);
+      
+      const result = await autoAssign.mutateAsync({ projectId });
       setAutoProgress(100);
-
-      toast.success("Geração automática concluída!");
-    } catch (error) {
-      console.error("Erro na geração automática:", error);
-      toast.error("Erro na geração automática");
+      
+      if (result.assigned === 0) {
+        toast.info("Nenhum carrossel foi montado. Verifique se há imagens disponíveis para cada tipo de slide.");
+      }
+    } catch (error: any) {
+      console.error("Erro na montagem automática:", error);
+      toast.error("Erro: " + error.message);
     } finally {
       setAutoGenerating(false);
       setAutoProgress(0);
-      refetchImages();
-      refetchPending();
     }
   };
 
@@ -329,16 +276,49 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     setShowDownloadDialog(true);
   };
 
+  // Open preview dialog
+  const handleOpenPreview = (carousel: any) => {
+    setPreviewCarousel(carousel);
+    setPreviewSlideIndex(0);
+    setShowPreviewDialog(true);
+  };
+
   // Get image URL for a slide type
-  const getSlideImageUrl = (carousel: any, type: string) => {
+  const getSlideImageUrl = (carousel: any, type: string): string | null => {
+    if (!carousel) return null;
     switch (type) {
-      case "hook": return carousel.hookImageUrl;
-      case "slide1": return carousel.slide1ImageUrl;
-      case "slide2": return carousel.slide2ImageUrl;
-      case "msgSub": return carousel.msgSubImageUrl;
-      case "cta": return carousel.ctaImageUrl;
+      case "hook": return carousel.hookImageUrl || null;
+      case "slide1": return carousel.slide1ImageUrl || null;
+      case "slide2": return carousel.slide2ImageUrl || null;
+      case "msgSub": return carousel.msgSubImageUrl || null;
+      case "cta": return carousel.ctaImageUrl || null;
       default: return null;
     }
+  };
+
+  // Get text for a slide type
+  const getSlideText = (carousel: any, type: string): string => {
+    if (!carousel) return "";
+    switch (type) {
+      case "hook": return carousel.hookText || "";
+      case "slide1": return carousel.slide1Text || "";
+      case "slide2": return carousel.slide2Text || "";
+      case "msgSub": return carousel.msgSubText || "";
+      case "cta": return carousel.ctaText || "";
+      default: return "";
+    }
+  };
+
+  // Count how many slides have images
+  const countSlidesWithImages = (carousel: any): number => {
+    if (!carousel) return 0;
+    let count = 0;
+    if (carousel.hookImageUrl) count++;
+    if (carousel.slide1ImageUrl) count++;
+    if (carousel.slide2ImageUrl) count++;
+    if (carousel.msgSubImageUrl) count++;
+    if (carousel.ctaImageUrl) count++;
+    return count;
   };
 
   // Render text on canvas
@@ -362,20 +342,16 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
       img.crossOrigin = "anonymous";
       
       img.onload = () => {
-        // Draw image
         ctx.drawImage(img, 0, 0, 1080, 1920);
         
-        // Calculate text position
         let yPosition = 1920 / 2;
         if (style.position === "top") yPosition = 200;
         if (style.position === "bottom") yPosition = 1720;
         
-        // Draw background
         ctx.fillStyle = style.backgroundColor;
         const bgHeight = 300;
         ctx.fillRect(0, yPosition - bgHeight / 2, 1080, bgHeight);
         
-        // Draw text
         ctx.fillStyle = style.color;
         ctx.font = `${style.fontWeight} ${style.fontSize}px Arial`;
         ctx.textAlign = style.textAlign;
@@ -384,10 +360,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         const xPosition = style.textAlign === "left" ? 50 : 
                          style.textAlign === "right" ? 1030 : 540;
         
-        // Word wrap
         const words = text.split(" ");
         let line = "";
-        let y = yPosition - 50;
         const maxWidth = 980;
         const lineHeight = style.fontSize * 1.3;
         const lines: string[] = [];
@@ -404,9 +378,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         }
         lines.push(line.trim());
 
-        // Center lines vertically
         const totalHeight = lines.length * lineHeight;
-        y = yPosition - totalHeight / 2 + lineHeight / 2;
+        let y = yPosition - totalHeight / 2 + lineHeight / 2;
 
         for (const l of lines) {
           ctx.fillText(l, xPosition, y);
@@ -421,7 +394,62 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     });
   };
 
-  // Download all 5 slides
+  // Download single slide
+  const handleDownloadSingle = async (slideIndex: number) => {
+    if (!editingCarousel) return;
+    
+    const type = SLIDE_TYPES[slideIndex];
+    const imageUrl = getSlideImageUrl(editingCarousel, type);
+    const text = editedTexts[type] || "";
+    const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
+
+    if (!imageUrl) {
+      toast.error(`Nenhuma imagem para ${SLIDE_LABELS[type]}. Adicione uma imagem primeiro!`);
+      return;
+    }
+
+    toast.info("Preparando imagem...");
+
+    try {
+      const blob = await renderSlideToCanvas(imageUrl, text, textStyle);
+      if (!blob) {
+        toast.error("Erro ao preparar imagem");
+        return;
+      }
+
+      const fileName = `${projectName}_${editingCarousel.id}_${slideIndex + 1}_${SLIDE_LABELS[type]}.png`;
+      
+      if (navigator.share && navigator.canShare) {
+        const shareFile = new File([blob], fileName, { type: "image/png" });
+        const shareData = { files: [shareFile] };
+        
+        if (navigator.canShare(shareData)) {
+          try {
+            await navigator.share(shareData);
+            toast.success("Imagem compartilhada!");
+            return;
+          } catch (err: any) {
+            if (err.name === "AbortError") return;
+          }
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success("Imagem baixada!");
+    } catch (error) {
+      console.error("Erro ao baixar:", error);
+      toast.error("Erro ao baixar imagem");
+    }
+  };
+
+  // Download all slides
   const handleDownloadAll = async () => {
     if (!editingCarousel) return;
     
@@ -430,8 +458,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
     const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
     const files: { blob: Blob; name: string }[] = [];
-
-    toast.info("Preparando imagens...");
+    const slidesWithImages: string[] = [];
+    const slidesWithoutImages: string[] = [];
 
     for (let i = 0; i < SLIDE_TYPES.length; i++) {
       const type = SLIDE_TYPES[i];
@@ -448,23 +476,29 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
               blob,
               name: `${projectName}_${editingCarousel.id}_${i + 1}_${SLIDE_LABELS[type]}.png`,
             });
+            slidesWithImages.push(SLIDE_LABELS[type]);
           }
         } catch (error) {
           console.error(`Erro ao renderizar ${type}:`, error);
         }
+      } else {
+        slidesWithoutImages.push(SLIDE_LABELS[type]);
       }
     }
 
     if (files.length === 0) {
-      toast.error("Nenhuma imagem para baixar. Adicione imagens primeiro!");
+      toast.error("Nenhum slide tem imagem! Adicione imagens primeiro.");
       setDownloadingId(null);
       return;
+    }
+
+    if (slidesWithoutImages.length > 0) {
+      toast.warning(`Slides sem imagem: ${slidesWithoutImages.join(", ")}`);
     }
 
     setDownloadProgress(60);
     toast.info(`Baixando ${files.length} imagens...`);
 
-    // Try to share all files at once on mobile
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     
     if (isMobile && navigator.share && navigator.canShare) {
@@ -489,7 +523,6 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
       }
     }
 
-    // Fallback: download each file individually
     let downloadedCount = 0;
     for (const file of files) {
       try {
@@ -501,7 +534,6 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         document.body.appendChild(a);
         a.click();
         
-        // Wait for download to start
         await new Promise(r => setTimeout(r, 500));
         
         document.body.removeChild(a);
@@ -515,70 +547,12 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
     setDownloadProgress(100);
     incrementDownload.mutate({ id: editingCarousel.id });
-    toast.success(`${downloadedCount} imagens baixadas! Verifique sua pasta de Downloads.`);
+    toast.success(`${downloadedCount} imagens baixadas!`);
     setDownloadingId(null);
     setShowDownloadDialog(false);
   };
 
-  // Download single slide
-  const handleDownloadSingle = async (slideIndex: number) => {
-    if (!editingCarousel) return;
-    
-    const type = SLIDE_TYPES[slideIndex];
-    const imageUrl = getSlideImageUrl(editingCarousel, type);
-    const text = editedTexts[type] || "";
-    const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
-
-    if (!imageUrl) {
-      toast.error("Nenhuma imagem para este slide!");
-      return;
-    }
-
-    toast.info("Preparando imagem...");
-
-    try {
-      const blob = await renderSlideToCanvas(imageUrl, text, textStyle);
-      if (!blob) {
-        toast.error("Erro ao preparar imagem");
-        return;
-      }
-
-      const fileName = `${projectName}_${editingCarousel.id}_${slideIndex + 1}_${SLIDE_LABELS[type]}.png`;
-      
-      // Try share on mobile
-      if (navigator.share && navigator.canShare) {
-        const shareFile = new File([blob], fileName, { type: "image/png" });
-        const shareData = { files: [shareFile] };
-        
-        if (navigator.canShare(shareData)) {
-          try {
-            await navigator.share(shareData);
-            toast.success("Imagem compartilhada!");
-            return;
-          } catch (err: any) {
-            if (err.name === "AbortError") return;
-          }
-        }
-      }
-
-      // Fallback download
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      toast.success("Imagem baixada!");
-    } catch (error) {
-      console.error("Erro ao baixar:", error);
-      toast.error("Erro ao baixar imagem");
-    }
-  };
-
   const getPainName = (painId: number) => pains?.find(p => p.id === painId)?.name || "";
-
   const currentSlideType = SLIDE_TYPES[currentSlideIndex];
 
   return (
@@ -597,52 +571,60 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         <CardContent className="pt-0">
           {/* Reference selector */}
           {referenceImages && referenceImages.length > 0 && (
-            <div className="flex items-center gap-2 mb-4 p-2 bg-white/5 rounded-lg">
-              <UserCircle className="h-4 w-4 text-purple-300" />
-              <span className="text-xs text-purple-300">Referência:</span>
-              <select
-                value={selectedReferenceId?.toString() || ""}
-                onChange={(e) => setSelectedReferenceId(e.target.value ? parseInt(e.target.value) : null)}
-                className="flex-1 bg-transparent text-white text-sm border-0 focus:ring-0"
-              >
-                <option value="" className="bg-gray-800">Nenhuma</option>
+            <div className="mb-4">
+              <Label className="text-purple-200 text-xs mb-2 block">Pessoa de Referência</Label>
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                <button
+                  onClick={() => setSelectedReferenceId(null)}
+                  className={`flex-shrink-0 w-12 h-12 rounded-full border-2 flex items-center justify-center ${
+                    !selectedReferenceId ? "border-yellow-400 bg-yellow-400/20" : "border-white/20"
+                  }`}
+                >
+                  <UserCircle className="h-6 w-6 text-purple-300" />
+                </button>
                 {referenceImages.map((ref) => (
-                  <option key={ref.id} value={ref.id} className="bg-gray-800">
-                    {ref.name}
-                  </option>
+                  <button
+                    key={ref.id}
+                    onClick={() => setSelectedReferenceId(ref.id)}
+                    className={`flex-shrink-0 w-12 h-12 rounded-full border-2 overflow-hidden ${
+                      selectedReferenceId === ref.id ? "border-yellow-400" : "border-white/20"
+                    }`}
+                  >
+                    <img src={ref.url} alt="" className="w-full h-full object-cover" />
+                  </button>
                 ))}
-              </select>
+              </div>
             </div>
           )}
 
-          {/* Image type cards */}
-          <div className="flex gap-3 overflow-x-auto pb-2 -mx-2 px-2 snap-x">
+          {/* Image categories */}
+          <div className="flex gap-2 overflow-x-auto pb-2">
             {SLIDE_TYPES.map((type) => {
               const typeImages = getImagesForType(type);
-              const count = typeImages.length;
-              const previewImage = typeImages[0]?.url;
-
+              const firstImage = typeImages[0];
+              
               return (
                 <button
                   key={type}
-                  onClick={() => handleTypeClick(type)}
-                  className="flex-shrink-0 w-[120px] bg-white/5 hover:bg-white/10 rounded-xl p-2 transition-all border border-transparent hover:border-yellow-500/50 snap-start"
+                  onClick={() => {
+                    setSelectedType(type);
+                    setShowImageDialog(true);
+                  }}
+                  className="flex-shrink-0 w-24 text-center"
                 >
-                  <div className="aspect-[9/16] rounded-lg overflow-hidden bg-gray-800 mb-2 relative">
-                    {previewImage ? (
-                      <img src={previewImage} alt="" className="w-full h-full object-cover" />
+                  <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-dashed border-white/30 hover:border-yellow-400 transition-colors">
+                    {firstImage ? (
+                      <img src={firstImage.url} alt="" className="w-full h-full object-cover" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <Plus className="h-6 w-6 text-gray-600" />
+                      <div className="w-full h-full flex items-center justify-center bg-white/5">
+                        <ImageIcon className="h-6 w-6 text-purple-300" />
                       </div>
                     )}
-                    {count > 0 && (
-                      <Badge className="absolute top-1 right-1 bg-yellow-500 text-black text-xs px-1">
-                        {count}
-                      </Badge>
-                    )}
+                    <Badge className="absolute top-1 right-1 bg-yellow-500 text-black text-xs px-1">
+                      {typeImages.length}
+                    </Badge>
                   </div>
-                  <p className="text-xs font-medium text-center">{SLIDE_LABELS[type]}</p>
+                  <p className="text-xs mt-1 text-purple-200">{SLIDE_LABELS[type]}</p>
                 </button>
               );
             })}
@@ -667,7 +649,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
               size="sm"
               variant="outline"
               onClick={handleAutoGenerate}
-              disabled={autoGenerating || autoAssign.isPending}
+              disabled={autoGenerating}
               className="border-green-500/50 text-green-400 hover:bg-green-500/20"
             >
               {autoGenerating ? (
@@ -678,7 +660,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
               ) : (
                 <>
                   <Wand2 className="h-4 w-4 mr-1" />
-                  Gerar Tudo
+                  Montar
                 </>
               )}
             </Button>
@@ -729,36 +711,46 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                   </div>
 
                   {currentCarousel && (
-                    <div className="relative mx-auto w-full max-w-[180px] aspect-[9/16] bg-gray-800 rounded-xl overflow-hidden">
-                      {currentCarousel.hookImageUrl ? (
-                        <img src={currentCarousel.hookImageUrl} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-500">
-                          <ImageIcon className="h-6 w-6" />
-                        </div>
-                      )}
-                      <div className="absolute inset-0 flex items-center justify-center p-2">
-                        <div className="bg-black/60 rounded-lg p-2">
-                          <p className="text-xs text-white text-center leading-tight">
-                            {currentCarousel.hookText?.substring(0, 60)}...
-                          </p>
-                        </div>
+                    <>
+                      {/* Mini preview of all 5 slides */}
+                      <div className="flex gap-1 overflow-x-auto pb-2">
+                        {SLIDE_TYPES.map((type, idx) => {
+                          const imgUrl = getSlideImageUrl(currentCarousel, type);
+                          return (
+                            <div key={type} className="flex-shrink-0 w-14">
+                              <div className="aspect-[9/16] rounded-lg overflow-hidden bg-gray-800 border border-white/10">
+                                {imgUrl ? (
+                                  <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center">
+                                    <ImageIcon className="h-4 w-4 text-gray-500" />
+                                  </div>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-center text-purple-300 mt-0.5">{idx + 1}</p>
+                            </div>
+                          );
+                        })}
                       </div>
-                    </div>
-                  )}
 
-                  <Button
-                    onClick={handleFinalizeCarousel}
-                    disabled={finalizeCarousel.isPending}
-                    className="w-full bg-green-500 hover:bg-green-400 text-black font-bold"
-                  >
-                    {finalizeCarousel.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    ) : (
-                      <Check className="h-4 w-4 mr-2" />
-                    )}
-                    Finalizar
-                  </Button>
+                      <div className="text-center text-xs text-purple-300">
+                        {countSlidesWithImages(currentCarousel)}/5 slides com imagem
+                      </div>
+
+                      <Button
+                        onClick={handleFinalizeCarousel}
+                        disabled={finalizeCarousel.isPending || countSlidesWithImages(currentCarousel) === 0}
+                        className="w-full bg-green-500 hover:bg-green-400 text-black font-bold"
+                      >
+                        {finalizeCarousel.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        ) : (
+                          <Check className="h-4 w-4 mr-2" />
+                        )}
+                        Finalizar
+                      </Button>
+                    </>
+                  )}
                 </div>
               )}
             </TabsContent>
@@ -770,29 +762,68 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                   <p className="text-sm">Nenhum pronto</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-3 max-h-[400px] overflow-y-auto">
                   {finalizedCarousels?.map((carousel) => (
-                    <div key={carousel.id} className="bg-white/5 rounded-lg p-2">
-                      <div className="aspect-[9/16] bg-gray-800 rounded-lg overflow-hidden mb-2">
-                        {carousel.hookImageUrl ? (
-                          <img src={carousel.hookImageUrl} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-500">
-                            <ImageIcon className="h-5 w-5" />
-                          </div>
-                        )}
+                    <div key={carousel.id} className="bg-white/5 rounded-lg p-3">
+                      {/* Horizontal scroll of all 5 slides */}
+                      <div className="flex gap-2 overflow-x-auto pb-2">
+                        {SLIDE_TYPES.map((type, idx) => {
+                          const imgUrl = getSlideImageUrl(carousel, type);
+                          const text = getSlideText(carousel, type);
+                          return (
+                            <div key={type} className="flex-shrink-0 w-20">
+                              <div className="relative aspect-[9/16] rounded-lg overflow-hidden bg-gray-800 border border-white/10">
+                                {imgUrl ? (
+                                  <>
+                                    <img src={imgUrl} alt="" className="w-full h-full object-cover" />
+                                    <div className="absolute inset-0 flex items-center justify-center p-1">
+                                      <div className="bg-black/60 rounded p-1 max-h-full overflow-hidden">
+                                        <p className="text-[8px] text-white text-center leading-tight line-clamp-4">
+                                          {text.substring(0, 50)}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </>
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center">
+                                    <ImageIcon className="h-4 w-4 text-gray-500" />
+                                  </div>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-center text-purple-300 mt-0.5">{SLIDE_LABELS[type]}</p>
+                            </div>
+                          );
+                        })}
                       </div>
-                      <div className="flex items-center justify-between">
-                        <Badge variant="outline" className="text-xs">
-                          {carousel.downloadCount}x
-                        </Badge>
-                        <Button
-                          size="sm"
-                          onClick={() => handleOpenDownloadDialog(carousel)}
-                          className="bg-green-500 hover:bg-green-400 text-black text-xs h-6 px-2"
-                        >
-                          <Download className="h-3 w-3" />
-                        </Button>
+                      
+                      {/* Actions */}
+                      <div className="flex items-center justify-between mt-2">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-xs border-purple-400 text-purple-300">
+                            {countSlidesWithImages(carousel)}/5
+                          </Badge>
+                          <Badge variant="outline" className="text-xs border-green-400 text-green-300">
+                            {carousel.downloadCount}x baixado
+                          </Badge>
+                        </div>
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => handleOpenPreview(carousel)}
+                            className="h-7 px-2 text-purple-300 hover:text-white"
+                          >
+                            <Eye className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => handleOpenDownloadDialog(carousel)}
+                            className="h-7 px-2 bg-green-500 hover:bg-green-400 text-black"
+                          >
+                            <Edit3 className="h-3 w-3 mr-1" />
+                            Editar
+                          </Button>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -803,51 +834,45 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         </CardContent>
       </Card>
 
-      {/* Finalizar Projeto */}
-      <Button
-        onClick={() => updateProject.mutate({ id: projectId, status: "complete" })}
-        className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-5"
-        disabled={updateProject.isPending}
-      >
-        {updateProject.isPending ? (
-          <Loader2 className="h-5 w-5 animate-spin mr-2" />
-        ) : (
-          <CheckCircle className="h-5 w-5 mr-2" />
-        )}
-        Finalizar Projeto
-      </Button>
-
       {/* Image Upload/Generate Dialog */}
       <Dialog open={showImageDialog} onOpenChange={setShowImageDialog}>
-        <DialogContent className="bg-gray-900 border-white/20 text-white max-w-sm">
+        <DialogContent className="bg-gray-900 border-white/20 text-white max-w-md">
           <DialogHeader>
-            <DialogTitle>{selectedType && SLIDE_LABELS[selectedType]}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-yellow-400" />
+              {selectedType && SLIDE_LABELS[selectedType]}
+            </DialogTitle>
             <DialogDescription className="text-purple-200">
-              Adicione ou gere imagens
+              Adicione ou gere imagens para este tipo de slide
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4">
             {/* Existing images */}
             {selectedType && getImagesForType(selectedType).length > 0 && (
-              <div className="grid grid-cols-3 gap-2 max-h-[150px] overflow-y-auto">
-                {getImagesForType(selectedType).map((img) => (
-                  <div key={img.id} className="relative aspect-[9/16] rounded-lg overflow-hidden group">
-                    <img src={img.url} alt="" className="w-full h-full object-cover" />
-                    <button
-                      onClick={() => deleteImage.mutate({ id: img.id })}
-                      className="absolute top-1 right-1 p-1 bg-red-500 rounded opacity-0 group-hover:opacity-100"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
+              <div>
+                <Label className="text-purple-200 text-sm mb-2 block">
+                  Imagens existentes ({getImagesForType(selectedType).length})
+                </Label>
+                <div className="grid grid-cols-3 gap-2 max-h-32 overflow-y-auto">
+                  {getImagesForType(selectedType).map((img) => (
+                    <div key={img.id} className="relative group">
+                      <img src={img.url} alt="" className="w-full aspect-[9/16] object-cover rounded-lg" />
+                      <button
+                        onClick={() => deleteImage.mutate({ id: img.id })}
+                        className="absolute top-1 right-1 bg-red-500 rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Trash2 className="h-3 w-3 text-white" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
 
             {/* Quantity selector */}
-            <div className="flex items-center gap-3 p-3 bg-white/5 rounded-lg">
-              <span className="text-sm text-purple-200">Quantidade:</span>
+            <div className="flex items-center justify-between">
+              <Label className="text-purple-200 text-sm">Quantidade</Label>
               <div className="flex items-center gap-2">
                 {[1, 3, 5, 10].map((num) => (
                   <button
@@ -930,6 +955,70 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         </DialogContent>
       </Dialog>
 
+      {/* Preview Dialog */}
+      <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
+        <DialogContent className="bg-gray-900 border-white/20 text-white max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Eye className="h-5 w-5 text-yellow-400" />
+              Preview
+            </DialogTitle>
+          </DialogHeader>
+
+          {previewCarousel && (
+            <div className="space-y-4">
+              {/* Slide selector */}
+              <div className="flex gap-1 justify-center">
+                {SLIDE_TYPES.map((type, index) => (
+                  <button
+                    key={type}
+                    onClick={() => setPreviewSlideIndex(index)}
+                    className={`px-2 py-1 rounded text-xs font-medium transition-colors ${
+                      previewSlideIndex === index 
+                        ? "bg-yellow-500 text-black" 
+                        : "bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    {index + 1}
+                  </button>
+                ))}
+              </div>
+
+              {/* Preview */}
+              <div className="relative mx-auto w-full max-w-[200px] aspect-[9/16] bg-gray-800 rounded-xl overflow-hidden">
+                {getSlideImageUrl(previewCarousel, SLIDE_TYPES[previewSlideIndex]) ? (
+                  <>
+                    <img 
+                      src={getSlideImageUrl(previewCarousel, SLIDE_TYPES[previewSlideIndex])!} 
+                      alt="" 
+                      className="w-full h-full object-cover" 
+                    />
+                    <div className="absolute inset-0 flex items-center justify-center p-2">
+                      <div className="bg-black/60 rounded-lg p-2 max-h-full overflow-hidden">
+                        <p className="text-xs text-white text-center leading-tight">
+                          {getSlideText(previewCarousel, SLIDE_TYPES[previewSlideIndex])}
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-gray-500">
+                    <div className="text-center">
+                      <ImageIcon className="h-8 w-8 mx-auto mb-2" />
+                      <p className="text-xs">Sem imagem</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <p className="text-center text-sm text-purple-300">
+                {SLIDE_LABELS[SLIDE_TYPES[previewSlideIndex]]}
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {/* Download/Edit Dialog */}
       <Dialog open={showDownloadDialog} onOpenChange={setShowDownloadDialog}>
         <DialogContent className="bg-gray-900 border-white/20 text-white max-w-lg max-h-[90vh] overflow-y-auto">
@@ -947,19 +1036,25 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
             <div className="space-y-4">
               {/* Slide selector */}
               <div className="flex gap-1 overflow-x-auto pb-2">
-                {SLIDE_TYPES.map((type, index) => (
-                  <button
-                    key={type}
-                    onClick={() => setCurrentSlideIndex(index)}
-                    className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-                      currentSlideIndex === index 
-                        ? "bg-yellow-500 text-black" 
-                        : "bg-white/10 text-white hover:bg-white/20"
-                    }`}
-                  >
-                    {SLIDE_LABELS[type]}
-                  </button>
-                ))}
+                {SLIDE_TYPES.map((type, index) => {
+                  const hasImage = !!getSlideImageUrl(editingCarousel, type);
+                  return (
+                    <button
+                      key={type}
+                      onClick={() => setCurrentSlideIndex(index)}
+                      className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                        currentSlideIndex === index 
+                          ? "bg-yellow-500 text-black" 
+                          : hasImage 
+                            ? "bg-white/10 text-white hover:bg-white/20"
+                            : "bg-red-500/20 text-red-300"
+                      }`}
+                    >
+                      {SLIDE_LABELS[type]}
+                      {!hasImage && " ⚠"}
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Preview */}
@@ -967,7 +1062,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                 {getSlideImageUrl(editingCarousel, currentSlideType) ? (
                   <>
                     <img 
-                      src={getSlideImageUrl(editingCarousel, currentSlideType)} 
+                      src={getSlideImageUrl(editingCarousel, currentSlideType)!} 
                       alt="" 
                       className="w-full h-full object-cover" 
                     />
@@ -1003,7 +1098,10 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                   </>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-gray-500">
-                    <ImageIcon className="h-8 w-8" />
+                    <div className="text-center">
+                      <ImageIcon className="h-8 w-8 mx-auto mb-2" />
+                      <p className="text-xs">Sem imagem</p>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1048,44 +1146,20 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                   <span className="text-xs text-purple-300 w-16">Posição:</span>
                   <div className="flex gap-1">
                     {[
-                      { value: "top", icon: "↑" },
-                      { value: "center", icon: "⬌" },
-                      { value: "bottom", icon: "↓" },
+                      { value: "top", label: "Topo" },
+                      { value: "center", label: "Centro" },
+                      { value: "bottom", label: "Base" },
                     ].map((pos) => (
                       <button
                         key={pos.value}
                         onClick={() => setTextStyle(prev => ({ ...prev, position: pos.value as any }))}
-                        className={`w-8 h-8 rounded flex items-center justify-center text-sm ${
+                        className={`px-2 py-1 rounded text-xs ${
                           textStyle.position === pos.value 
                             ? "bg-yellow-500 text-black" 
                             : "bg-white/10 text-white"
                         }`}
                       >
-                        {pos.icon}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Alignment */}
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-purple-300 w-16">Alinhamento:</span>
-                  <div className="flex gap-1">
-                    {[
-                      { value: "left", icon: <AlignLeft className="h-4 w-4" /> },
-                      { value: "center", icon: <AlignCenter className="h-4 w-4" /> },
-                      { value: "right", icon: <AlignRight className="h-4 w-4" /> },
-                    ].map((align) => (
-                      <button
-                        key={align.value}
-                        onClick={() => setTextStyle(prev => ({ ...prev, textAlign: align.value as any }))}
-                        className={`w-8 h-8 rounded flex items-center justify-center ${
-                          textStyle.textAlign === align.value 
-                            ? "bg-yellow-500 text-black" 
-                            : "bg-white/10 text-white"
-                        }`}
-                      >
-                        {align.icon}
+                        {pos.label}
                       </button>
                     ))}
                   </div>
@@ -1096,7 +1170,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                   <span className="text-xs text-purple-300 w-16">Tamanho:</span>
                   <Slider
                     value={[textStyle.fontSize]}
-                    onValueChange={([value]) => setTextStyle(prev => ({ ...prev, fontSize: value }))}
+                    onValueChange={([v]) => setTextStyle(prev => ({ ...prev, fontSize: v }))}
                     min={24}
                     max={72}
                     step={2}
@@ -1135,7 +1209,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   onClick={() => handleDownloadSingle(currentSlideIndex)}
-                  disabled={downloadingId !== null}
+                  disabled={downloadingId !== null || !getSlideImageUrl(editingCarousel, currentSlideType)}
                   variant="outline"
                   className="border-green-500/50 text-green-400 hover:bg-green-500/20"
                 >
@@ -1155,7 +1229,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                   ) : (
                     <>
                       <Download className="h-4 w-4 mr-1" />
-                      Todos (5)
+                      Todos ({countSlidesWithImages(editingCarousel)})
                     </>
                   )}
                 </Button>

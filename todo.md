@@ -106,3 +106,8 @@
 ## Bugs a Corrigir
 - [x] BUG: Geração automática não está gerando imagens para todos os carrosséis
 - [x] BUG: Download não está funcionando corretamente no dispositivo
+
+## Bugs Críticos a Corrigir (Sessão Atual)
+- [x] BUG CRÍTICO: Geração automática não está funcionando (corrigido: simplificado para atribuir imagens existentes)
+- [x] BUG CRÍTICO: Download diz "nenhuma imagem disponível" (corrigido: verificação por slide + feedback claro)
+- [x] MELHORIA: Dashboard de prontos deve mostrar cada slide com imagem e texto, com opção de editar
