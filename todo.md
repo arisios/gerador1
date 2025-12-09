@@ -81,3 +81,4 @@
 
 - [x] BUG: Geração com Gemini retorna 0 imagens geradas (corrigido: nova API key com quota)
 - [x] BUG: Gemini não mantém fidelidade das características físicas da pessoa de referência (corrigido: mudou para modelo gemini-3-pro-image-preview + prompt melhorado + ordem correta das partes)
+- [x] Ajustar formato do prompt Gemini: imagem primeiro, depois instrução de manter características, depois prompt da cena

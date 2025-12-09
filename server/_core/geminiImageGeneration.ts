@@ -4,11 +4,10 @@
  * Uses Gemini 3 Pro Image Preview to generate images while maintaining character consistency
  * by using reference images of the same person.
  * 
- * Key points for character consistency:
- * - Use gemini-3-pro-image-preview model (NOT gemini-2.0-flash-exp)
- * - Send text prompt FIRST, then reference images
- * - Up to 5 human reference images for character consistency
- * - Include imageConfig with aspectRatio and imageSize
+ * Format for character consistency (as requested by user):
+ * 1. Reference image FIRST
+ * 2. Instruction to maintain physical characteristics
+ * 3. Scene prompt
  */
 
 import { storagePut } from "server/storage";
@@ -56,40 +55,22 @@ export async function generateImageWithGemini(
   }
 
   try {
-    // Build the parts array - TEXT FIRST, then reference images
+    // Build the parts array
     const parts: any[] = [];
     
     // Determine if we have reference images for character consistency
     const hasReferenceImages = options.referenceImages && options.referenceImages.length > 0;
     
-    // Build the prompt with character consistency instructions
-    let finalPrompt = options.prompt;
     if (hasReferenceImages) {
-      finalPrompt = `CRITICAL INSTRUCTION: You MUST use the EXACT same person shown in the reference images I'm providing. 
+      // FORMAT REQUESTED BY USER:
+      // 1. Reference image FIRST
+      // 2. Instruction to maintain characteristics
+      // 3. Scene prompt
       
-The person in the generated image must have:
-- The SAME face (exact facial features, face shape, eyes, nose, mouth)
-- The SAME body type
-- The SAME hair color and style
-- The SAME skin tone
-- The SAME age appearance
-
-DO NOT create a different person. DO NOT change any physical characteristics.
-Only change the pose, expression, clothing, and scene/background as described below.
-
-Scene to generate: ${options.prompt}
-
-Remember: The person MUST be identical to the reference images. This is the most important requirement.`;
-    }
-    
-    // Add text prompt FIRST (important for character consistency)
-    parts.push({ text: finalPrompt });
-    
-    // Add reference images AFTER the prompt (up to 5 for character consistency)
-    if (hasReferenceImages) {
       const imagesToUse = options.referenceImages!.slice(0, 5);
       console.log(`Processing ${imagesToUse.length} reference images for character consistency...`);
       
+      // Step 1: Add reference images FIRST
       for (const imageUrl of imagesToUse) {
         try {
           console.log(`Converting reference image to base64: ${imageUrl.substring(0, 50)}...`);
@@ -106,9 +87,20 @@ Remember: The person MUST be identical to the reference images. This is the most
           console.error(`Failed to process reference image: ${imageUrl}`, error);
         }
       }
+      
+      // Step 2: Add instruction to maintain characteristics + scene prompt
+      const instructionAndPrompt = `Mantenha as características físicas da pessoa da imagem acima. Mantenha o rosto e cor do cabelo idênticos, alterando apenas as situações e expressões expressas abaixo:
+
+${options.prompt}`;
+      
+      parts.push({ text: instructionAndPrompt });
+      
+    } else {
+      // No reference images - just add the prompt
+      parts.push({ text: options.prompt });
     }
 
-    // Determine which model to use based on whether we need character consistency
+    // Determine which model to use
     // gemini-3-pro-image-preview is required for character consistency with reference images
     const model = hasReferenceImages ? "gemini-3-pro-image-preview" : "gemini-2.0-flash-exp";
     console.log(`Using model: ${model} (hasReferenceImages: ${hasReferenceImages})`);
@@ -130,6 +122,7 @@ Remember: The person MUST be identical to the reference images. This is the most
     }
 
     console.log(`Calling Gemini API with ${parts.length} parts...`);
+    console.log(`Parts structure: ${parts.map(p => p.inlineData ? 'IMAGE' : 'TEXT').join(' -> ')}`);
     
     // Call Gemini API
     const response = await fetch(
