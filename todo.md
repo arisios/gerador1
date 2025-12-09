@@ -114,3 +114,8 @@
 
 ## Bugs Críticos (Sessão Atual - Imagens)
 - [x] BUG CRÍTICO: Imagens ESTÃO sendo salvas no banco (104 imagens, 37 carrosséis). Problema era CORS no download - corrigido usando fetch para baixar imagem antes de renderizar no canvas
+
+## Bugs Críticos (Sessão Atual - Montagem)
+- [x] BUG: Montagem automática não está atribuindo imagens aos carrosséis - RESOLVIDO: imagens ESTÃO atribuídas (47 carrosséis finalizados com todas as 5 URLs preenchidas)
+- [x] BUG: Download diz "Nenhum slide tem imagem" - RESOLVIDO: problema era CORS, adicionado proxy no servidor para baixar imagem como base64
+- [ ] FEATURE: Adicionar funcionalidade de deletar imagens do banco de imagens

@@ -321,7 +321,10 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     return count;
   };
 
-  // Render text on canvas - uses fetch to avoid CORS issues
+  // Proxy mutation for fetching images via server (avoids CORS)
+  const proxyMutation = trpc.proxy.imageToBase64.useMutation();
+
+  // Render text on canvas - uses server proxy to avoid CORS issues
   const renderSlideToCanvas = async (
     imageUrl: string, 
     text: string, 
@@ -330,18 +333,17 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     console.log("[Download] Starting render for:", imageUrl?.substring(0, 60));
     
     try {
-      // Fetch the image as blob to avoid CORS issues
-      const response = await fetch(imageUrl);
-      if (!response.ok) {
-        console.error("[Download] Failed to fetch image:", response.status);
+      // Use server proxy to fetch image as base64 (avoids CORS)
+      toast.info("Baixando imagem via servidor...");
+      const result = await proxyMutation.mutateAsync({ url: imageUrl });
+      
+      if (!result.success || !result.data) {
+        console.error("[Download] Proxy failed:", result.error);
+        toast.error("Erro ao baixar imagem: " + (result.error || "Falha desconhecida"));
         return null;
       }
       
-      const imageBlob = await response.blob();
-      console.log("[Download] Image fetched:", imageBlob.size, "bytes");
-      
-      // Create object URL from blob
-      const objectUrl = URL.createObjectURL(imageBlob);
+      console.log("[Download] Image fetched via proxy:", result.size, "bytes");
       
       return new Promise((resolve) => {
         const canvas = document.createElement("canvas");
@@ -350,7 +352,6 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         const ctx = canvas.getContext("2d");
         
         if (!ctx) {
-          URL.revokeObjectURL(objectUrl);
           resolve(null);
           return;
         }
@@ -405,7 +406,6 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
             y += lineHeight;
           }
 
-          URL.revokeObjectURL(objectUrl);
           canvas.toBlob((blob) => {
             console.log("[Download] Blob created:", blob?.size);
             resolve(blob);
@@ -414,28 +414,37 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
         img.onerror = (e) => {
           console.error("[Download] Image load error:", e);
-          URL.revokeObjectURL(objectUrl);
+          toast.error("Erro ao carregar imagem no canvas");
           resolve(null);
         };
         
-        img.src = objectUrl;
+        // Use base64 data URL directly
+        img.src = result.data;
       });
-    } catch (error) {
-      console.error("[Download] Fetch error:", error);
+    } catch (error: any) {
+      console.error("[Download] Error:", error);
+      toast.error("Erro ao processar imagem: " + error.message);
       return null;
     }
   };
 
   // Download single slide
   const handleDownloadSingle = async (slideIndex: number) => {
-    if (!editingCarousel) return;
+    console.log("[Download] handleDownloadSingle called", slideIndex);
+    if (!editingCarousel) {
+      console.log("[Download] No editingCarousel");
+      return;
+    }
     
     const type = SLIDE_TYPES[slideIndex];
     const imageUrl = getSlideImageUrl(editingCarousel, type);
     const text = editedTexts[type] || "";
     const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
 
+    console.log("[Download] Type:", type, "URL:", imageUrl?.substring(0, 60));
+
     if (!imageUrl) {
+      console.log("[Download] No image URL for", type);
       toast.error(`Nenhuma imagem para ${SLIDE_LABELS[type]}. Adicione uma imagem primeiro!`);
       return;
     }

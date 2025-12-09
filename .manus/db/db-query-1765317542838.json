@@ -1,0 +1,25 @@
+{
+  "query": "SELECT id, hookImageUrl, slide1ImageUrl FROM carousels WHERE projectId = 1 AND isFinalized = 1 LIMIT 3",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT id, hookImageUrl, slide1ImageUrl FROM carousels WHERE projectId = 1 AND isFinalized = 1 LIMIT 3",
+  "rows": [
+    {
+      "id": "1",
+      "hookImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301083540-jbwnnr-3_20251209_123844_0002.png",
+      "slide1ImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301152041-m3c2sf-9_20251209_112504_0008.png"
+    },
+    {
+      "id": "2",
+      "hookImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301085559-gpa33x-4_20251209_123845_0003.png",
+      "slide1ImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301155205-4185cu-5_20251209_112502_0004.png"
+    },
+    {
+      "id": "3",
+      "hookImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301087266-rgreit-5_20251209_123845_0004.png",
+      "slide1ImageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301158151-nch8kf-6_20251209_112503_0005.png"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\thookImageUrl\tslide1ImageUrl\n1\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301083540-jbwnnr-3_20251209_123844_0002.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301152041-m3c2sf-9_20251209_112504_0008.png\n2\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301085559-gpa33x-4_20251209_123845_0003.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301155205-4185cu-5_20251209_112502_0004.png\n3\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/hook/1765301087266-rgreit-5_20251209_123845_0004.png\thttps://d2xsxph8kpxj0f.cloudfront.net/310519663235737862/9SHnwxagEPqcxrM6kg3e3p/carrossel/1/slide1/1765301158151-nch8kf-6_20251209_112503_0005.png\n",
+  "stderr": "",
+  "execution_time_ms": 54
+}

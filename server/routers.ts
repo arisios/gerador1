@@ -1243,6 +1243,32 @@ Responda APENAS em JSON válido:
         return { id: imageId, url };
       }),
   }),
+
+  // ============ PROXY ROUTES ============
+  proxy: router({
+    // Proxy to download image and return as base64 (avoids CORS)
+    imageToBase64: publicProcedure
+      .input(z.object({ url: z.string() }))
+      .mutation(async ({ input }) => {
+        try {
+          const response = await fetch(input.url);
+          if (!response.ok) {
+            throw new Error(`Failed to fetch image: ${response.status}`);
+          }
+          const buffer = await response.arrayBuffer();
+          const base64 = Buffer.from(buffer).toString('base64');
+          const contentType = response.headers.get('content-type') || 'image/png';
+          return { 
+            success: true, 
+            data: `data:${contentType};base64,${base64}`,
+            size: buffer.byteLength
+          };
+        } catch (error: any) {
+          console.error('[Proxy] Error fetching image:', error.message);
+          return { success: false, error: error.message };
+        }
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
