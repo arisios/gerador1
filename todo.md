@@ -87,3 +87,8 @@
 - [x] Botão para gerar automaticamente os carrosséis (montagem automática)
 - [x] Página de carrosséis finalizados com opção de download e contador de downloads
 - [x] Unificar etapa de adicionar/gerar imagens com o dashboard de montagem dos carrosséis
+
+## Correções de UX (Solicitadas pelo usuário)
+- [x] Redesenhar layout do Banco de Imagens para mobile (seções clicáveis, layout limpo)
+- [x] Implementar download funcional que salva no álbum local com nome do projeto
+- [x] Tornar cada seção de upload clicável para abrir dialog
