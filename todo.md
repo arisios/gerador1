@@ -1,0 +1,58 @@
+# Carrossel Generator - TODO
+
+## Etapa 1: Descoberta de Dores
+- [x] Interface para entrada de nicho/tema
+- [x] Integração com IA para descobrir 5-10 dores principais
+- [x] Exibição de dores com recomendação de quantidade de carrosséis
+- [x] Seleção de dores para explorar
+- [x] Definição de quantidade de carrosséis por dor
+
+## Etapa 2: Geração de Textos
+- [x] Geração automática de textos com IA (gancho, slide1, slide2, msg_sub, CTA)
+- [x] Interface de revisão em cards/tabela
+- [x] Edição individual de carrosséis
+- [x] Regeneração de carrosséis individuais
+- [x] Aprovação em lote
+- [ ] Salvar rascunho para continuar depois
+
+## Etapa 3: Upload de Imagens
+- [x] Sistema de upload com 5 pastas (GANCHO, SLIDE_1, SLIDE_2, MSG_SUB, CTA)
+- [x] Validação de formato (PNG, JPG, MP4, WebM)
+- [ ] Validação de tamanho de imagens
+- [ ] Drag-and-drop para upload
+- [x] Reutilização automática de imagens entre carrosséis
+- [x] Preview de imagens enviadas
+
+## Etapa 4: Montagem e Preview
+- [x] Montagem automática de carrosséis (imagem + texto)
+- [x] Preview em tempo real (formato TikTok 1080x1920)
+- [x] Visualização de como ficará no TikTok
+
+## Editor Visual
+- [x] Customização de texto (cor, tamanho, posição, fonte)
+- [x] Trocar imagens em cada slide
+- [ ] Ajustar duração de cada slide
+- [x] Estilo Clara Ozempro (fontes grandes, cores vibrantes)
+
+## Download
+- [ ] Download em PNG (imagens individuais por slide)
+- [ ] Download em MP4 (vídeo pronto para TikTok)
+- [ ] Download de todos os carrosséis em ZIP
+
+## Banco de Dados
+- [x] Schema para projetos
+- [x] Schema para carrosséis
+- [x] Schema para imagens
+- [x] Salvar projetos para editar depois
+- [x] Histórico de carrosséis criados
+
+## Interface
+- [x] Barra de progresso mostrando etapas (descoberta → textos → imagens → montagem → download)
+- [x] Dashboard com projetos salvos
+- [x] Design responsivo
+
+## Processamento
+- [ ] Redimensionar imagens para 1080x1920 com Pillow
+- [ ] Sobrepor textos nas imagens com Pillow
+- [ ] Gerar vídeo MP4 com FFmpeg
+- [ ] Transições suaves entre slides

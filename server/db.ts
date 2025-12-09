@@ -1,11 +1,16 @@
-import { eq } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { 
+  InsertUser, users, 
+  projects, InsertProject, Project,
+  pains, InsertPain, Pain,
+  carousels, InsertCarousel, Carousel,
+  images, InsertImage, Image
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -17,6 +22,8 @@ export async function getDb() {
   }
   return _db;
 }
+
+// ============ USER FUNCTIONS ============
 
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) {
@@ -89,4 +96,179 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ============ PROJECT FUNCTIONS ============
+
+export async function createProject(project: InsertProject): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(projects).values(project);
+  return result[0].insertId;
+}
+
+export async function getProjectsByUser(userId: number): Promise<Project[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.updatedAt));
+}
+
+export async function getProjectById(id: number): Promise<Project | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(projects).where(eq(projects.id, id)).limit(1);
+  return result[0];
+}
+
+export async function updateProject(id: number, data: Partial<InsertProject>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(projects).set(data).where(eq(projects.id, id));
+}
+
+export async function deleteProject(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(carousels).where(eq(carousels.projectId, id));
+  await db.delete(pains).where(eq(pains.projectId, id));
+  await db.delete(images).where(eq(images.projectId, id));
+  await db.delete(projects).where(eq(projects.id, id));
+}
+
+// ============ PAIN FUNCTIONS ============
+
+export async function createPains(painsList: InsertPain[]): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  if (painsList.length > 0) {
+    await db.insert(pains).values(painsList);
+  }
+}
+
+export async function getPainsByProject(projectId: number): Promise<Pain[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(pains).where(eq(pains.projectId, projectId));
+}
+
+export async function updatePain(id: number, data: Partial<InsertPain>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(pains).set(data).where(eq(pains.id, id));
+}
+
+export async function deletePainsByProject(projectId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(pains).where(eq(pains.projectId, projectId));
+}
+
+// ============ CAROUSEL FUNCTIONS ============
+
+export async function createCarousels(carouselsList: InsertCarousel[]): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  if (carouselsList.length > 0) {
+    await db.insert(carousels).values(carouselsList);
+  }
+}
+
+export async function getCarouselsByProject(projectId: number): Promise<Carousel[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(carousels).where(eq(carousels.projectId, projectId));
+}
+
+export async function getCarouselsByPain(painId: number): Promise<Carousel[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(carousels).where(eq(carousels.painId, painId));
+}
+
+export async function getCarouselById(id: number): Promise<Carousel | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(carousels).where(eq(carousels.id, id)).limit(1);
+  return result[0];
+}
+
+export async function updateCarousel(id: number, data: Partial<InsertCarousel>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(carousels).set(data).where(eq(carousels.id, id));
+}
+
+export async function updateCarouselsBatch(ids: number[], data: Partial<InsertCarousel>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  for (const id of ids) {
+    await db.update(carousels).set(data).where(eq(carousels.id, id));
+  }
+}
+
+export async function deleteCarouselsByProject(projectId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(carousels).where(eq(carousels.projectId, projectId));
+}
+
+export async function deleteCarouselsByPain(painId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(carousels).where(eq(carousels.painId, painId));
+}
+
+// ============ IMAGE FUNCTIONS ============
+
+export async function createImage(image: InsertImage): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(images).values(image);
+  return result[0].insertId;
+}
+
+export async function getImagesByProject(projectId: number): Promise<Image[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(images).where(eq(images.projectId, projectId));
+}
+
+export async function getImagesByType(projectId: number, type: Image["type"]): Promise<Image[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(images).where(
+    and(eq(images.projectId, projectId), eq(images.type, type))
+  );
+}
+
+export async function deleteImage(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(images).where(eq(images.id, id));
+}
+
+export async function deleteImagesByProject(projectId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(images).where(eq(images.projectId, projectId));
+}

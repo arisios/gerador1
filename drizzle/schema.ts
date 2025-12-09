@@ -1,17 +1,10 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, json } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
  */
 export const users = mysqlTable("users", {
-  /**
-   * Surrogate primary key. Auto-incremented numeric value managed by the database.
-   * Use this for relations between tables.
-   */
   id: int("id").autoincrement().primaryKey(),
-  /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
   openId: varchar("openId", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
@@ -25,4 +18,82 @@ export const users = mysqlTable("users", {
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-// TODO: Add your tables here
+/**
+ * Projects table - stores carousel generation projects
+ */
+export const projects = mysqlTable("projects", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  niche: varchar("niche", { length: 255 }).notNull(),
+  status: mysqlEnum("status", ["discovery", "texts", "images", "assembly", "complete"]).default("discovery").notNull(),
+  totalCarousels: int("totalCarousels").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Project = typeof projects.$inferSelect;
+export type InsertProject = typeof projects.$inferInsert;
+
+/**
+ * Pains table - stores discovered pains for a project
+ */
+export const pains = mysqlTable("pains", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  recommendedCount: int("recommendedCount").default(20).notNull(),
+  selectedCount: int("selectedCount").default(0).notNull(),
+  isSelected: int("isSelected").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Pain = typeof pains.$inferSelect;
+export type InsertPain = typeof pains.$inferInsert;
+
+/**
+ * Carousels table - stores individual carousels with their texts
+ */
+export const carousels = mysqlTable("carousels", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  painId: int("painId").notNull(),
+  number: varchar("number", { length: 20 }).notNull(),
+  hookText: text("hookText"),
+  slide1Text: text("slide1Text"),
+  slide2Text: text("slide2Text"),
+  msgSubText: text("msgSubText"),
+  ctaText: text("ctaText"),
+  status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
+  hookImageUrl: text("hookImageUrl"),
+  slide1ImageUrl: text("slide1ImageUrl"),
+  slide2ImageUrl: text("slide2ImageUrl"),
+  msgSubImageUrl: text("msgSubImageUrl"),
+  ctaImageUrl: text("ctaImageUrl"),
+  textStyle: json("textStyle"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Carousel = typeof carousels.$inferSelect;
+export type InsertCarousel = typeof carousels.$inferInsert;
+
+/**
+ * Images table - stores uploaded images organized by type
+ */
+export const images = mysqlTable("images", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  type: mysqlEnum("type", ["hook", "slide1", "slide2", "msgSub", "cta"]).notNull(),
+  filename: varchar("filename", { length: 255 }).notNull(),
+  url: text("url").notNull(),
+  fileKey: varchar("fileKey", { length: 512 }).notNull(),
+  mimeType: varchar("mimeType", { length: 100 }).notNull(),
+  width: int("width"),
+  height: int("height"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Image = typeof images.$inferSelect;
+export type InsertImage = typeof images.$inferInsert;
