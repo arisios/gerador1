@@ -122,3 +122,9 @@
 
 ## Bugs (Sessão Atual - Download Mobile)
 - [x] BUG: Download diz que foi feito mas não salva no dispositivo mobile (corrigido: agora abre imagem em nova aba no mobile para salvar manualmente)
+
+## PWA (Progressive Web App)
+- [x] Criar manifest.json com ícones e configurações
+- [x] Adicionar Service Worker para cache
+- [x] Configurar meta tags no index.html
+- [ ] Testar instalação na tela inicial
