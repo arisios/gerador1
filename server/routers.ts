@@ -1244,6 +1244,104 @@ Responda APENAS em JSON válido:
       }),
   }),
 
+  // ============ DOWNLOAD ROUTES ============
+  download: router({
+    // Render single slide with text and return as base64 PNG
+    renderSlide: protectedProcedure
+      .input(z.object({
+        imageUrl: z.string(),
+        text: z.string(),
+        style: z.object({
+          color: z.string().optional(),
+          position: z.enum(["top", "center", "bottom"]).optional(),
+          fontSize: z.number().optional(),
+          background: z.enum(["dark", "darker", "light", "none"]).optional(),
+        }).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { renderImageWithText } = await import("./imageRenderer");
+        try {
+          const buffer = await renderImageWithText(input.imageUrl, input.text, input.style || {});
+          const base64 = buffer.toString('base64');
+          return {
+            success: true,
+            data: `data:image/png;base64,${base64}`,
+            size: buffer.length,
+          };
+        } catch (error: any) {
+          console.error('[Download] Error rendering slide:', error.message);
+          return { success: false, error: error.message };
+        }
+      }),
+
+    // Render all slides of a carousel and return as ZIP base64
+    renderCarouselZip: protectedProcedure
+      .input(z.object({
+        carouselId: z.number(),
+        projectName: z.string(),
+        slides: z.array(z.object({
+          type: z.string(),
+          imageUrl: z.string().nullable(),
+          text: z.string(),
+        })),
+        style: z.object({
+          color: z.string().optional(),
+          position: z.enum(["top", "center", "bottom"]).optional(),
+          fontSize: z.number().optional(),
+          background: z.enum(["dark", "darker", "light", "none"]).optional(),
+        }).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { renderImageWithText } = await import("./imageRenderer");
+        const archiver = (await import("archiver")).default;
+        const { Readable } = await import("stream");
+        
+        try {
+          // Create ZIP archive in memory
+          const chunks: Buffer[] = [];
+          const archive = archiver('zip', { zlib: { level: 9 } });
+          
+          archive.on('data', (chunk) => chunks.push(chunk));
+          
+          const archivePromise = new Promise<Buffer>((resolve, reject) => {
+            archive.on('end', () => resolve(Buffer.concat(chunks)));
+            archive.on('error', reject);
+          });
+
+          // Render each slide and add to ZIP
+          let slideCount = 0;
+          for (let i = 0; i < input.slides.length; i++) {
+            const slide = input.slides[i];
+            if (slide.imageUrl) {
+              try {
+                const buffer = await renderImageWithText(slide.imageUrl, slide.text, input.style || {});
+                const fileName = `${input.projectName}_${input.carouselId}_${i + 1}_${slide.type}.png`;
+                archive.append(buffer, { name: fileName });
+                slideCount++;
+              } catch (err) {
+                console.error(`[Download] Error rendering slide ${i}:`, err);
+              }
+            }
+          }
+
+          await archive.finalize();
+          const zipBuffer = await archivePromise;
+          const base64 = zipBuffer.toString('base64');
+
+          return {
+            success: true,
+            data: `data:application/zip;base64,${base64}`,
+            size: zipBuffer.length,
+            slideCount,
+            fileName: `${input.projectName}_carrossel_${input.carouselId}.zip`,
+          };
+        } catch (error: any) {
+          console.error('[Download] Error creating ZIP:', error.message);
+          return { success: false, error: error.message };
+        }
+      }),
+  }),
+
   // ============ PROXY ROUTES ============
   proxy: router({
     // Proxy to download image and return as base64 (avoids CORS)

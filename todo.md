@@ -128,3 +128,9 @@
 - [x] Adicionar Service Worker para cache
 - [x] Configurar meta tags no index.html
 - [ ] Testar instalação na tela inicial
+
+## Download Direto (Solicitado pelo usuário)
+- [x] Criar endpoint no servidor para gerar PNGs com texto sobreposto (usando Sharp)
+- [x] Implementar download direto de imagem única (trpc.download.renderSlide)
+- [x] Implementar download em ZIP de todos os slides (trpc.download.renderCarouselZip)
+- [x] Atualizar frontend para usar os novos endpoints
