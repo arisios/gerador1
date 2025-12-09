@@ -566,10 +566,12 @@ Responda APENAS em JSON válido:
 
         // Get reference image if provided
         let originalImages: Array<{ url: string; mimeType: string }> = [];
+        let referenceDescription = "";
         if (input.referenceImageId) {
           const refImage = await db.getReferenceImageById(input.referenceImageId);
           if (refImage) {
             originalImages = [{ url: refImage.url, mimeType: "image/jpeg" }];
+            referenceDescription = refImage.description || "";
           }
         }
 
@@ -578,7 +580,12 @@ Responda APENAS em JSON válido:
 
         for (let i = 0; i < input.count; i++) {
           // Select a different prompt for variety
-          const prompt = prompts[i % prompts.length];
+          let prompt = prompts[i % prompts.length];
+          
+          // If we have a reference image, modify the prompt to maintain physical characteristics
+          if (originalImages.length > 0) {
+            prompt = `IMPORTANTE: Mantenha EXATAMENTE as mesmas características físicas da pessoa na imagem de referência (rosto, corpo, cabelo, tom de pele). Apenas mude a expressão, situação e cenário. ${referenceDescription ? `Descrição da pessoa: ${referenceDescription}. ` : ""}Nova cena: ${prompt}`;
+          }
 
           try {
             // Generate image with AI
@@ -651,10 +658,15 @@ Responda APENAS em JSON válido:
 
         // Get reference image if provided
         let originalImages: Array<{ url: string; mimeType: string }> = [];
+        let referenceDescription = "";
         if (input.referenceImageId) {
           const refImage = await db.getReferenceImageById(input.referenceImageId);
           if (refImage) {
             originalImages = [{ url: refImage.url, mimeType: "image/jpeg" }];
+            referenceDescription = refImage.description || "";
+            
+            // Modify prompt to maintain physical characteristics when using reference
+            prompt = `IMPORTANTE: Mantenha EXATAMENTE as mesmas características físicas da pessoa na imagem de referência (rosto, corpo, cabelo, tom de pele). Apenas mude a expressão, situação e cenário. ${referenceDescription ? `Descrição da pessoa: ${referenceDescription}. ` : ""}Nova cena: ${prompt}`;
           }
         }
 

@@ -73,3 +73,5 @@
 - [x] Gerar imagens diretamente sem mostrar prompt ao usuário
 - [x] Mostrar progresso da geração em lote
 - [x] Remover dialog de prompt manual
+
+- [x] BUG: Imagem de referência não está sendo usada na geração com IA - deve manter características físicas da pessoa (corrigido: prompt modificado para instruir IA a manter características)
