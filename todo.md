@@ -119,3 +119,6 @@
 - [x] BUG: Montagem automática não está atribuindo imagens aos carrosséis - RESOLVIDO: imagens ESTÃO atribuídas (47 carrosséis finalizados com todas as 5 URLs preenchidas)
 - [x] BUG: Download diz "Nenhum slide tem imagem" - RESOLVIDO: problema era CORS, adicionado proxy no servidor para baixar imagem como base64
 - [ ] FEATURE: Adicionar funcionalidade de deletar imagens do banco de imagens
+
+## Bugs (Sessão Atual - Download Mobile)
+- [x] BUG: Download diz que foi feito mas não salva no dispositivo mobile (corrigido: agora abre imagem em nova aba no mobile para salvar manualmente)

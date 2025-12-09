@@ -428,7 +428,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     }
   };
 
-  // Download single slide
+  // Download single slide - improved for mobile
   const handleDownloadSingle = async (slideIndex: number) => {
     console.log("[Download] handleDownloadSingle called", slideIndex);
     if (!editingCarousel) {
@@ -460,6 +460,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
       const fileName = `${projectName}_${editingCarousel.id}_${slideIndex + 1}_${SLIDE_LABELS[type]}.png`;
       
+      // Try Web Share API first (best for mobile - opens share sheet to save to gallery)
       if (navigator.share && navigator.canShare) {
         const shareFile = new File([blob], fileName, { type: "image/png" });
         const shareData = { files: [shareFile] };
@@ -467,23 +468,43 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         if (navigator.canShare(shareData)) {
           try {
             await navigator.share(shareData);
-            toast.success("Imagem compartilhada!");
+            toast.success("Imagem salva! Escolha 'Salvar imagem' no menu.");
             return;
           } catch (err: any) {
-            if (err.name === "AbortError") return;
+            if (err.name === "AbortError") {
+              toast.info("Compartilhamento cancelado");
+              return;
+            }
+            console.log("[Download] Share failed, trying fallback", err);
           }
         }
       }
 
+      // Fallback: Open image in new tab (user can long-press to save on mobile)
       const url = URL.createObjectURL(blob);
+      
+      // Try download link first
       const a = document.createElement("a");
       a.href = url;
       a.download = fileName;
+      a.style.display = "none";
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      toast.success("Imagem baixada!");
+      
+      // Wait a bit then clean up
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1000);
+      
+      // Also open in new tab as backup for mobile
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      if (isMobile) {
+        window.open(url, "_blank");
+        toast.success("Imagem aberta! Segure para salvar na galeria.", { duration: 5000 });
+      } else {
+        toast.success("Imagem baixada!");
+      }
     } catch (error) {
       console.error("Erro ao baixar:", error);
       toast.error("Erro ao baixar imagem");
@@ -564,6 +585,29 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
       }
     }
 
+    // For mobile without share support, open images in new tabs
+    if (isMobile) {
+      let downloadedCount = 0;
+      for (const file of files) {
+        try {
+          const url = URL.createObjectURL(file.blob);
+          window.open(url, "_blank");
+          downloadedCount++;
+          setDownloadProgress(60 + (downloadedCount / files.length) * 40);
+          await new Promise(r => setTimeout(r, 800));
+        } catch (error) {
+          console.error(`Erro ao abrir ${file.name}:`, error);
+        }
+      }
+      setDownloadProgress(100);
+      incrementDownload.mutate({ id: editingCarousel.id });
+      toast.success(`${downloadedCount} imagens abertas! Segure cada uma para salvar na galeria.`, { duration: 6000 });
+      setDownloadingId(null);
+      setShowDownloadDialog(false);
+      return;
+    }
+
+    // Desktop: download normally
     let downloadedCount = 0;
     for (const file of files) {
       try {
