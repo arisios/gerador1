@@ -522,7 +522,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     }
   };
 
-  // Download all slides as ZIP - uses server-side rendering
+  // Download all slides - uses screenshot capture for each slide
   const handleDownloadAll = async () => {
     if (!editingCarousel) return;
     
@@ -531,65 +531,132 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
     const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
     
-    // Prepare slides data
-    const slides = SLIDE_TYPES.map(type => ({
-      type: SLIDE_LABELS[type],
+    // Get slides with images
+    const slidesToDownload = SLIDE_TYPES.map((type, index) => ({
+      type,
+      label: SLIDE_LABELS[type],
       imageUrl: getSlideImageUrl(editingCarousel, type),
       text: editedTexts[type] || "",
-    }));
+      index,
+    })).filter(s => s.imageUrl);
 
-    const slidesWithImages = slides.filter(s => s.imageUrl).length;
-    if (slidesWithImages === 0) {
+    if (slidesToDownload.length === 0) {
       toast.error("Nenhum slide tem imagem! Adicione imagens primeiro.");
       setDownloadingId(null);
       return;
     }
 
-    toast.info(`Gerando ZIP com ${slidesWithImages} imagens...`);
-    setDownloadProgress(20);
+    toast.info(`Baixando ${slidesToDownload.length} imagens...`);
 
     try {
-      // Use server-side ZIP generation
-      const result = await renderZipMutation.mutateAsync({
-        carouselId: editingCarousel.id,
-        projectName,
-        slides,
-        style: {
-          color: textStyle.color,
-          position: textStyle.position,
-          fontSize: textStyle.fontSize,
-          background: textStyle.backgroundColor.includes("0.8") ? "darker" : 
-                      textStyle.backgroundColor.includes("0.6") ? "dark" : 
-                      textStyle.backgroundColor.includes("255") ? "light" : "none",
-        },
-      });
+      const blobs: { blob: Blob; fileName: string }[] = [];
+      
+      for (let i = 0; i < slidesToDownload.length; i++) {
+        const slide = slidesToDownload[i];
+        setDownloadProgress(Math.round((i / slidesToDownload.length) * 80));
+        
+        // Fetch image via proxy to avoid CORS
+        const proxyResult = await proxyMutation.mutateAsync({ url: slide.imageUrl! });
+        if (!proxyResult.success || !proxyResult.data) {
+          console.error(`Failed to fetch image for ${slide.label}`);
+          continue;
+        }
 
-      setDownloadProgress(80);
+        // Create canvas and render
+        const canvas = document.createElement("canvas");
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) continue;
 
-      if (!result.success || !result.data) {
-        toast.error("Erro ao gerar ZIP: " + (result.error || "Erro desconhecido"));
+        // Load image
+        const img = new Image();
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error("Image load failed"));
+          img.src = proxyResult.data!;
+        });
+
+        // Draw image
+        ctx.drawImage(img, 0, 0, 1080, 1920);
+
+        // Draw text background
+        let yPosition = 1920 / 2;
+        if (textStyle.position === "top") yPosition = 300;
+        if (textStyle.position === "bottom") yPosition = 1620;
+
+        if (textStyle.backgroundColor !== "transparent") {
+          ctx.fillStyle = textStyle.backgroundColor;
+          const bgHeight = 350;
+          ctx.fillRect(0, yPosition - bgHeight / 2, 1080, bgHeight);
+        }
+
+        // Draw text
+        if (slide.text) {
+          ctx.fillStyle = textStyle.color;
+          ctx.font = `${textStyle.fontWeight} ${textStyle.fontSize * 2}px "Noto Sans", Arial, sans-serif`;
+          ctx.textAlign = textStyle.textAlign;
+          ctx.textBaseline = "middle";
+
+          const xPosition = textStyle.textAlign === "left" ? 60 :
+                           textStyle.textAlign === "right" ? 1020 : 540;
+
+          // Word wrap
+          const words = slide.text.split(" ");
+          let line = "";
+          const maxWidth = 960;
+          const lineHeight = textStyle.fontSize * 2.6;
+          const lines: string[] = [];
+
+          for (const word of words) {
+            const testLine = line + word + " ";
+            const metrics = ctx.measureText(testLine);
+            if (metrics.width > maxWidth && line !== "") {
+              lines.push(line.trim());
+              line = word + " ";
+            } else {
+              line = testLine;
+            }
+          }
+          lines.push(line.trim());
+
+          const totalHeight = lines.length * lineHeight;
+          let y = yPosition - totalHeight / 2 + lineHeight / 2;
+
+          for (const l of lines) {
+            ctx.fillText(l, xPosition, y);
+            y += lineHeight;
+          }
+        }
+
+        // Convert to blob
+        const blob = await new Promise<Blob>((resolve) => {
+          canvas.toBlob((b) => resolve(b!), "image/png", 1.0);
+        });
+
+        const fileName = `${projectName}_${editingCarousel.id}_${slide.index + 1}_${slide.label}.png`;
+        blobs.push({ blob, fileName });
+      }
+
+      setDownloadProgress(90);
+
+      if (blobs.length === 0) {
+        toast.error("Nenhuma imagem foi gerada!");
         setDownloadingId(null);
         return;
       }
 
-      // Convert base64 to blob
-      const response = await fetch(result.data);
-      const blob = await response.blob();
-      const fileName = result.fileName || `${projectName}_carrossel_${editingCarousel.id}.zip`;
-
-      setDownloadProgress(90);
-
-      // Try Web Share API first (for mobile)
+      // Try Web Share API for multiple files (mobile)
       if (navigator.share && navigator.canShare) {
-        const shareFile = new File([blob], fileName, { type: "application/zip" });
-        const shareData = { files: [shareFile] };
+        const files = blobs.map(b => new File([b.blob], b.fileName, { type: "image/png" }));
+        const shareData = { files };
         
         if (navigator.canShare(shareData)) {
           try {
             await navigator.share(shareData);
             setDownloadProgress(100);
             incrementDownload.mutate({ id: editingCarousel.id });
-            toast.success(`ZIP com ${result.slideCount} imagens salvo!`);
+            toast.success(`${blobs.length} imagens salvas!`);
             setDownloadingId(null);
             setShowDownloadDialog(false);
             return;
@@ -602,24 +669,28 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         }
       }
 
-      // Fallback: direct download
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      // Fallback: download each file individually
+      for (const { blob, fileName } of blobs) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        // Small delay between downloads
+        await new Promise(resolve => setTimeout(resolve, 300));
+      }
 
       setDownloadProgress(100);
       incrementDownload.mutate({ id: editingCarousel.id });
-      toast.success(`ZIP com ${result.slideCount} imagens baixado!`);
+      toast.success(`${blobs.length} imagens baixadas!`);
       setDownloadingId(null);
       setShowDownloadDialog(false);
     } catch (error: any) {
-      console.error("Erro ao baixar ZIP:", error);
-      toast.error("Erro ao baixar ZIP: " + error.message);
+      console.error("Erro ao baixar imagens:", error);
+      toast.error("Erro ao baixar: " + error.message);
       setDownloadingId(null);
     }
   };

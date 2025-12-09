@@ -143,3 +143,8 @@
 - [x] Implementar download via screenshot usando html2canvas
 - [x] Criar preview em tela cheia (9:16) para captura
 - [x] Baixar PNG diretamente do screenshot
+
+## Bugs de Download (Sessão Atual)
+- [x] BUG: Erro "oklch" - CORRIGIDO: mudou download de todos para usar canvas nativo ao invés de html2canvas
+- [x] BUG: Imagem não carrega no preview - CORRIGIDO: usando proxy do servidor para baixar imagem
+- [x] Implementar download de todos os slides usando screenshot (sem ZIP) - CORRIGIDO: agora baixa cada imagem individualmente
