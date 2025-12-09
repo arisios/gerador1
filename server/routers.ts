@@ -487,6 +487,146 @@ Responda APENAS em JSON válido:
 
   // ============ AI IMAGE GENERATION ROUTES ============
   aiImage: router({
+    // Calculate how many images are needed for a project
+    calculateNeeded: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+      }))
+      .query(async ({ input }) => {
+        // Get total carousels for this project
+        const carousels = await db.getCarouselsByProject(input.projectId);
+        const totalCarousels = carousels.length;
+        
+        // Get existing images for this type
+        const existingImages = await db.getImagesByProject(input.projectId);
+        const imagesOfType = existingImages.filter(img => img.type === input.type).length;
+        
+        // Each image can be used up to 3 times
+        const maxUsagePerImage = 3;
+        const imagesNeeded = Math.ceil(totalCarousels / maxUsagePerImage);
+        const imagesToGenerate = Math.max(0, imagesNeeded - imagesOfType);
+        
+        return {
+          totalCarousels,
+          existingImages: imagesOfType,
+          imagesNeeded,
+          imagesToGenerate,
+          maxUsagePerImage,
+        };
+      }),
+
+    // Generate multiple images in batch
+    generateBatch: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        count: z.number().min(1).max(10),
+        referenceImageId: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Multiple prompts for variety
+        const promptVariations: Record<string, string[]> = {
+          hook: [
+            "Uma mulher brasileira com expressão de frustração olhando para uma balança, iluminação natural, estilo fotográfico realista, fundo neutro",
+            "Close-up de uma pessoa com expressão de choque ao ver a balança, iluminação dramática, estilo fotográfico realista",
+            "Uma mulher brasileira cansada acordando de manhã, expressão de desanimo, iluminação suave, estilo fotográfico realista",
+            "Uma pessoa frustrada olhando para roupas que não servem mais, expressão triste, iluminação natural",
+            "Uma mulher brasileira com expressão de surpresa negativa, close-up do rosto, iluminação natural, fundo desfocado",
+          ],
+          slide1: [
+            "Uma pessoa comendo fast-food escondido à noite, ambiente escuro com luz de geladeira, estilo fotográfico realista",
+            "Geladeira aberta à noite com mão pegando comida, iluminação dramática, estilo fotográfico realista",
+            "Uma pessoa estressada comendo doces no trabalho, ambiente de escritório, iluminação artificial",
+            "Mesa cheia de embalagens de fast-food vazias, ambiente bagunçado, iluminação natural",
+            "Uma pessoa ansiosa olhando para comida, expressão de conflito interno, iluminação suave",
+          ],
+          slide2: [
+            "Uma mulher brasileira feliz preparando uma salada colorida na cozinha, sorrindo, iluminação natural, estilo fotográfico realista",
+            "Uma pessoa satisfeita comendo uma refeição saudável, expressão de prazer, iluminação natural",
+            "Cozinha organizada com frutas e legumes coloridos, ambiente acolhedor, iluminação natural",
+            "Uma mulher brasileira sorrindo enquanto cozinha, ambiente de cozinha moderna, iluminação natural",
+            "Prato colorido com comida saudável, apresentação bonita, iluminação profissional de comida",
+          ],
+          msgSub: [
+            "Mockup de celular moderno mostrando interface de app de receitas saudáveis, design limpo e profissional, fundo gradiente suave",
+            "Mockup de iPhone mostrando plano alimentar semanal colorido, design moderno, fundo roxo gradiente",
+            "Mockup de smartphone com app de dieta mostrando gráficos de progresso, design minimalista, fundo azul",
+            "Mockup de celular com lista de receitas saudáveis, fotos de comida, design moderno, fundo verde suave",
+            "Mockup de iPhone com dashboard de nutrição, cores vibrantes, design profissional, fundo gradiente",
+          ],
+          cta: [
+            "Uma mulher brasileira curiosa olhando para o celular com expressão de interesse, iluminação natural, estilo fotográfico realista",
+            "Uma pessoa sorrindo enquanto digita no celular, expressão de entusiasmo, iluminação natural",
+            "Uma mulher brasileira com expressão de descoberta olhando para o celular, iluminação suave",
+            "Close-up de mãos segurando celular com expressão de interesse no rosto ao fundo, iluminação natural",
+            "Uma pessoa animada mostrando algo no celular, expressão de empolgação, iluminação natural",
+          ],
+        };
+
+        // Get reference image if provided
+        let originalImages: Array<{ url: string; mimeType: string }> = [];
+        if (input.referenceImageId) {
+          const refImage = await db.getReferenceImageById(input.referenceImageId);
+          if (refImage) {
+            originalImages = [{ url: refImage.url, mimeType: "image/jpeg" }];
+          }
+        }
+
+        const results: Array<{ id: number; url: string }> = [];
+        const prompts = promptVariations[input.type] || [];
+
+        for (let i = 0; i < input.count; i++) {
+          // Select a different prompt for variety
+          const prompt = prompts[i % prompts.length];
+
+          try {
+            // Generate image with AI
+            const { url } = await generateImage({
+              prompt,
+              originalImages: originalImages.length > 0 ? originalImages : undefined,
+            });
+
+            if (!url) {
+              console.error(`Failed to generate image ${i + 1}`);
+              continue;
+            }
+
+            // Save to project images
+            const fileKey = `ai-generated/${input.projectId}/${input.type}/${Date.now()}-${i}.png`;
+            const imageId = await db.createImage({
+              projectId: input.projectId,
+              type: input.type,
+              filename: `ai-${input.type}-${Date.now()}-${i}.png`,
+              url,
+              fileKey,
+              mimeType: "image/png",
+            });
+
+            // Save to library
+            await db.createImageLibraryItem({
+              userId: ctx.user.id,
+              type: input.type,
+              prompt,
+              url,
+              fileKey,
+              referenceImageUrl: originalImages[0]?.url || null,
+              tags: input.type,
+            });
+
+            results.push({ id: imageId, url });
+          } catch (error) {
+            console.error(`Error generating image ${i + 1}:`, error);
+          }
+        }
+
+        return { 
+          generated: results.length, 
+          total: input.count,
+          images: results 
+        };
+      }),
+
     generate: protectedProcedure
       .input(z.object({
         projectId: z.number(),

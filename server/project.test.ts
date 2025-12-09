@@ -143,4 +143,20 @@ describe("project routes", () => {
     // Verify the procedure exists
     expect(caller.screenshot.generateMockup).toBeDefined();
   });
+
+  it("should have aiImage.calculateNeeded procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.aiImage.calculateNeeded).toBeDefined();
+  });
+
+  it("should have aiImage.generateBatch procedure", () => {
+    const { ctx } = createAuthContext();
+    const caller = appRouter.createCaller(ctx);
+    
+    // Verify the procedure exists
+    expect(caller.aiImage.generateBatch).toBeDefined();
+  });
 });

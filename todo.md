@@ -67,3 +67,9 @@
 - [x] Suporte a imagem de referência para consistência (mesma pessoa em diferentes situações)
 - [x] Screenshots automáticos de sites/apps para MSG SUB
 - [x] Mockups de celular para MSG SUB
+
+## Simplificação da Geração de Imagens (Nova Solicitação)
+- [x] Calcular automaticamente quantidade de imagens necessárias (total carrosséis ÷ 3)
+- [x] Gerar imagens diretamente sem mostrar prompt ao usuário
+- [x] Mostrar progresso da geração em lote
+- [x] Remover dialog de prompt manual

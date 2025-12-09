@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
 import { Loader2, Image as ImageIcon, Upload, Trash2, ChevronRight, Check, AlertCircle, Sparkles, Library, UserCircle, Wand2, RefreshCw, Smartphone, Globe } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -78,19 +79,18 @@ const IMAGE_TYPES = [
   },
 ] as const;
 
-// Max file size: 5MB (to avoid payload too large errors)
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
   const [activeTab, setActiveTab] = useState<string>("hook");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string>("");
-  const [showAIDialog, setShowAIDialog] = useState(false);
   const [showLibraryDialog, setShowLibraryDialog] = useState(false);
   const [showReferenceDialog, setShowReferenceDialog] = useState(false);
-  const [aiPrompt, setAiPrompt] = useState("");
   const [selectedReferenceId, setSelectedReferenceId] = useState<number | null>(null);
   const [generatingAI, setGeneratingAI] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState(0);
+  const [generationStatus, setGenerationStatus] = useState("");
   const [newReferenceName, setNewReferenceName] = useState("");
   const [newReferenceDescription, setNewReferenceDescription] = useState("");
   const [showMockupDialog, setShowMockupDialog] = useState(false);
@@ -120,24 +120,20 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
     },
   });
 
-  const generateAIImage = trpc.aiImage.generate.useMutation({
-    onSuccess: () => {
-      toast.success("Imagem gerada com sucesso!");
+  const generateBatch = trpc.aiImage.generateBatch.useMutation({
+    onSuccess: (data) => {
+      toast.success(`${data.generated} imagens geradas com sucesso!`);
       refetch();
       refetchLibrary();
-      setShowAIDialog(false);
-      setAiPrompt("");
-      setSelectedReferenceId(null);
+      setGeneratingAI(false);
+      setGenerationProgress(0);
+      setGenerationStatus("");
     },
     onError: (error) => {
-      toast.error("Erro ao gerar imagem: " + error.message);
-    },
-  });
-
-  const generatePrompt = trpc.aiImage.generatePrompt.useMutation({
-    onSuccess: (data) => {
-      setAiPrompt(data.prompt || "");
-      toast.success("Prompt gerado!");
+      toast.error("Erro ao gerar imagens: " + error.message);
+      setGeneratingAI(false);
+      setGenerationProgress(0);
+      setGenerationStatus("");
     },
   });
 
@@ -199,214 +195,193 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
     return IMAGE_TYPES.every((type) => getImagesByType(type.id).length > 0);
   };
 
-  // Compress image before upload
-  const compressImage = (file: File, maxWidth: number): Promise<string> => {
+  // Calculate how many images are needed for each type
+  const calculateNeededImages = (type: string) => {
+    const totalCarousels = carousels?.length || 0;
+    const existingImages = getImagesByType(type).length;
+    const maxUsagePerImage = 3;
+    const imagesNeeded = Math.ceil(totalCarousels / maxUsagePerImage);
+    const imagesToGenerate = Math.max(0, imagesNeeded - existingImages);
+    
+    return {
+      totalCarousels,
+      existingImages,
+      imagesNeeded,
+      imagesToGenerate,
+      maxUsagePerImage,
+    };
+  };
+
+  // Handle automatic batch generation
+  const handleGenerateBatch = async (type: string) => {
+    const needed = calculateNeededImages(type);
+    
+    if (needed.imagesToGenerate === 0) {
+      toast.info("Você já tem imagens suficientes para este tipo!");
+      return;
+    }
+
+    // Limit to 10 images at a time
+    const count = Math.min(needed.imagesToGenerate, 10);
+    
+    setGeneratingAI(true);
+    setGenerationStatus(`Gerando ${count} imagens para ${IMAGE_TYPES.find(t => t.id === type)?.label}...`);
+    setGenerationProgress(10);
+
+    // Simulate progress while generating
+    const progressInterval = setInterval(() => {
+      setGenerationProgress(prev => Math.min(prev + 5, 90));
+    }, 2000);
+
+    try {
+      await generateBatch.mutateAsync({
+        projectId,
+        type: type as any,
+        count,
+        referenceImageId: selectedReferenceId || undefined,
+      });
+      setGenerationProgress(100);
+    } finally {
+      clearInterval(progressInterval);
+    }
+  };
+
+  const compressImage = async (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          let width = img.width;
-          let height = img.height;
-          
-          if (width > maxWidth) {
-            height = (height * maxWidth) / width;
-            width = maxWidth;
-          }
-          
-          canvas.width = width;
-          canvas.height = height;
-          
-          const ctx = canvas.getContext("2d");
-          ctx?.drawImage(img, 0, 0, width, height);
-          
-          // Compress to JPEG with 0.8 quality
-          const compressedBase64 = canvas.toDataURL("image/jpeg", 0.8);
-          resolve(compressedBase64);
-        };
-        img.onerror = reject;
-        img.src = e.target?.result as string;
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      const img = new Image();
+
+      img.onload = () => {
+        const maxWidth = 1080;
+        const maxHeight = 1920;
+        let { width, height } = img;
+
+        if (width > maxWidth || height > maxHeight) {
+          const ratio = Math.min(maxWidth / width, maxHeight / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        ctx?.drawImage(img, 0, 0, width, height);
+
+        const quality = file.size > MAX_FILE_SIZE ? 0.7 : 0.9;
+        const base64 = canvas.toDataURL("image/jpeg", quality);
+        resolve(base64);
       };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
+
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
     });
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: string) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: "hook" | "slide1" | "slide2" | "msgSub" | "cta") => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
     setUploading(true);
-    const fileArray = Array.from(files);
-    let successCount = 0;
-    let errorCount = 0;
-    
-    for (let i = 0; i < fileArray.length; i++) {
-      const file = fileArray[i];
-      setUploadProgress(`Enviando ${i + 1} de ${fileArray.length}: ${file.name}`);
-      
+    const totalFiles = files.length;
+    let uploaded = 0;
+
+    for (const file of Array.from(files)) {
       try {
-        // Validate file type
-        const validTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
-        if (!validTypes.includes(file.type)) {
-          toast.error(`Formato inválido: ${file.name}. Use PNG, JPG ou WebP.`);
-          errorCount++;
-          continue;
-        }
-
-        // Check file size and compress if needed
-        let base64Data: string;
+        setUploadProgress(`Enviando ${uploaded + 1}/${totalFiles}: ${file.name}`);
         
-        if (file.size > MAX_FILE_SIZE) {
-          toast.info(`Comprimindo ${file.name}...`);
-          base64Data = await compressImage(file, 1080);
-        } else {
-          // Read file as base64
-          base64Data = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.onerror = () => reject(new Error("Failed to read file"));
-            reader.readAsDataURL(file);
-          });
-        }
-
-        // Upload to S3 via backend
+        const base64 = await compressImage(file);
+        
         await uploadImage.mutateAsync({
           projectId,
-          type: type as "hook" | "slide1" | "slide2" | "msgSub" | "cta",
+          type,
           filename: file.name,
-          base64Data,
-          mimeType: file.type,
+          base64Data: base64,
+          mimeType: "image/jpeg",
         });
         
-        successCount++;
+        uploaded++;
       } catch (error) {
-        console.error(`Error uploading ${file.name}:`, error);
-        toast.error(`Erro ao enviar: ${file.name}`);
-        errorCount++;
+        console.error("Error uploading file:", error);
+        toast.error(`Erro ao enviar ${file.name}`);
       }
     }
 
     setUploading(false);
     setUploadProgress("");
-    
-    if (successCount > 0) {
-      toast.success(`${successCount} imagem(ns) enviada(s) com sucesso!`);
-    }
-    if (errorCount > 0) {
-      toast.error(`${errorCount} imagem(ns) falharam no upload.`);
-    }
-    
+    toast.success(`${uploaded} imagens enviadas com sucesso!`);
     e.target.value = "";
   };
 
-  const handleReferenceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const handleAddFromLibrary = async (libraryImage: { url: string; type: string }) => {
     try {
-      let base64Data: string;
-      if (file.size > MAX_FILE_SIZE) {
-        base64Data = await compressImage(file, 1080);
-      } else {
-        base64Data = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.onerror = () => reject(new Error("Failed to read file"));
-          reader.readAsDataURL(file);
-        });
-      }
-
-      await createReference.mutateAsync({
-        name: newReferenceName || file.name,
-        description: newReferenceDescription || undefined,
-        base64Data,
-        mimeType: file.type,
-      });
-    } catch (error) {
-      console.error("Error uploading reference:", error);
-      toast.error("Erro ao enviar imagem de referência");
-    }
-    
-    e.target.value = "";
-  };
-
-  const handleGenerateAI = async () => {
-    setGeneratingAI(true);
-    try {
-      await generateAIImage.mutateAsync({
+      await uploadImage.mutateAsync({
         projectId,
         type: activeTab as "hook" | "slide1" | "slide2" | "msgSub" | "cta",
-        prompt: aiPrompt || undefined,
-        referenceImageId: selectedReferenceId || undefined,
-        saveToLibrary: true,
+        filename: `library-${Date.now()}.png`,
+        base64Data: libraryImage.url,
+        mimeType: "image/png",
       });
-    } finally {
-      setGeneratingAI(false);
+      toast.success("Imagem adicionada da biblioteca!");
+      setShowLibraryDialog(false);
+    } catch (error) {
+      toast.error("Erro ao adicionar imagem da biblioteca");
     }
   };
 
-  const handleProceed = () => {
-    updateProject.mutate({ id: projectId, status: "assembly" });
+  const handleCreateReference = async (imageUrl: string) => {
+    if (!newReferenceName) {
+      toast.error("Digite um nome para a referência");
+      return;
+    }
+
+    await createReference.mutateAsync({
+      name: newReferenceName,
+      description: newReferenceDescription || undefined,
+      base64Data: imageUrl,
+      mimeType: "image/jpeg",
+    });
   };
 
+  const handleComplete = () => {
+    updateProject.mutate({
+      id: projectId,
+      status: "assembly",
+    });
+  };
+
+  const totalCarousels = carousels?.length || 0;
+
   return (
-    <Card className="bg-white/5 border-white/10">
+    <Card className="bg-gray-900/50 border-gray-700">
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-white flex items-center gap-2">
-              <ImageIcon className="h-5 w-5 text-yellow-400" />
-              Etapa 3: Upload de Imagens
-            </CardTitle>
-            <CardDescription className="text-purple-200">
-              Envie imagens para cada tipo de slide ou gere com IA
-            </CardDescription>
-          </div>
-          <Button
-            onClick={handleProceed}
-            disabled={!hasMinimumImages() || updateProject.isPending}
-            className="bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-bold"
-          >
-            {updateProject.isPending ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            ) : (
-              <>
-                Montar Carrosséis
-                <ChevronRight className="h-4 w-4 ml-2" />
-              </>
-            )}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {/* Upload Progress */}
-        {uploading && (
-          <div className="mb-4 p-3 bg-yellow-500/20 border border-yellow-500/30 rounded-lg flex items-center gap-3">
-            <Loader2 className="h-5 w-5 animate-spin text-yellow-400" />
-            <span className="text-yellow-200">{uploadProgress || "Enviando..."}</span>
-          </div>
-        )}
-
-        {/* File size warning */}
-        <div className="mb-4 p-3 bg-blue-500/20 border border-blue-500/30 rounded-lg flex items-center gap-3">
-          <AlertCircle className="h-5 w-5 text-blue-400" />
-          <span className="text-blue-200 text-sm">
-            Imagens maiores que 5MB serão automaticamente comprimidas. Formatos aceitos: PNG, JPG, WebP.
+        <CardTitle className="text-white flex items-center gap-2">
+          <ImageIcon className="h-6 w-6 text-yellow-400" />
+          Etapa 3: Upload de Imagens
+        </CardTitle>
+        <CardDescription className="text-gray-400">
+          Envie imagens ou gere automaticamente com IA para cada tipo de slide.
+          <br />
+          <span className="text-purple-400">
+            Você tem {totalCarousels} carrosséis. Cada imagem pode ser usada até 3 vezes.
           </span>
-        </div>
-
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
         {/* Reference Images Section */}
-        <div className="mb-6 p-4 bg-gradient-to-r from-indigo-900/30 to-purple-900/30 rounded-lg border border-indigo-500/20">
+        <div className="bg-indigo-900/30 rounded-lg p-4 border border-indigo-500/30">
           <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <UserCircle className="h-5 w-5 text-indigo-400" />
-              <h3 className="text-white font-semibold">Imagens de Referência</h3>
+            <div>
+              <h3 className="text-white font-semibold flex items-center gap-2">
+                <UserCircle className="h-5 w-5 text-indigo-400" />
+                Imagens de Referência
+              </h3>
+              <p className="text-indigo-300 text-sm">
+                Use uma imagem de referência para manter consistência (mesma pessoa em diferentes situações)
+              </p>
             </div>
             <Dialog open={showReferenceDialog} onOpenChange={setShowReferenceDialog}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="border-indigo-500/50 text-indigo-400 hover:bg-indigo-500/20">
+                <Button variant="outline" size="sm" className="border-indigo-500/50 text-indigo-400">
                   <Upload className="h-4 w-4 mr-2" />
                   Adicionar Referência
                 </Button>
@@ -415,7 +390,7 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                 <DialogHeader>
                   <DialogTitle className="text-white">Nova Imagem de Referência</DialogTitle>
                   <DialogDescription className="text-gray-400">
-                    Adicione uma imagem de referência para manter consistência na geração com IA (ex: mesma pessoa em diferentes situações)
+                    Envie uma imagem para usar como referência na geração de novas imagens
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4">
@@ -430,48 +405,46 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                   </div>
                   <div>
                     <Label className="text-white">Descrição (opcional)</Label>
-                    <Textarea
+                    <Input
                       value={newReferenceDescription}
                       onChange={(e) => setNewReferenceDescription(e.target.value)}
-                      placeholder="Ex: Mulher de 30 anos, cabelo castanho"
+                      placeholder="Ex: Mulher brasileira, cabelo castanho"
                       className="bg-gray-800 border-gray-700 text-white"
                     />
                   </div>
                   <div>
                     <Label className="text-white">Imagem</Label>
-                    <label className="cursor-pointer block">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleReferenceUpload}
-                        className="hidden"
-                      />
-                      <div className="border-2 border-dashed border-gray-600 rounded-lg p-8 text-center hover:border-indigo-500 transition-colors">
-                        <Upload className="h-8 w-8 mx-auto text-gray-500 mb-2" />
-                        <p className="text-gray-400">Clique para selecionar</p>
-                      </div>
-                    </label>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          const base64 = await compressImage(file);
+                          handleCreateReference(base64);
+                        }
+                      }}
+                      className="w-full text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-purple-600 file:text-white hover:file:bg-purple-700"
+                    />
                   </div>
                 </div>
               </DialogContent>
             </Dialog>
           </div>
-          <p className="text-indigo-200 text-sm mb-3">
-            Use imagens de referência para gerar variações consistentes com IA (mesma pessoa em diferentes situações)
-          </p>
-          {referenceImages && referenceImages.length > 0 ? (
-            <div className="flex gap-3 overflow-x-auto pb-2">
+          
+          {referenceImages && referenceImages.length > 0 && (
+            <div className="flex gap-2 flex-wrap">
               {referenceImages.map((ref) => (
                 <div
                   key={ref.id}
-                  className={`relative flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 cursor-pointer transition-all ${
-                    selectedReferenceId === ref.id
-                      ? "border-indigo-500 ring-2 ring-indigo-500/50"
-                      : "border-gray-600 hover:border-indigo-400"
-                  }`}
                   onClick={() => setSelectedReferenceId(selectedReferenceId === ref.id ? null : ref.id)}
+                  className={`relative cursor-pointer rounded-lg overflow-hidden border-2 transition-all ${
+                    selectedReferenceId === ref.id
+                      ? "border-indigo-400 ring-2 ring-indigo-400/50"
+                      : "border-gray-700 hover:border-indigo-500/50"
+                  }`}
                 >
-                  <img src={ref.url} alt={ref.name} className="w-full h-full object-cover" />
+                  <img src={ref.url} alt={ref.name} className="w-16 h-16 object-cover" />
                   {selectedReferenceId === ref.id && (
                     <div className="absolute inset-0 bg-indigo-500/30 flex items-center justify-center">
                       <Check className="h-6 w-6 text-white" />
@@ -482,377 +455,360 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                       e.stopPropagation();
                       deleteReference.mutate({ id: ref.id });
                     }}
-                    className="absolute top-1 right-1 p-1 bg-red-500 rounded-full opacity-0 group-hover:opacity-100 hover:opacity-100 transition-opacity"
+                    className="absolute top-0 right-0 p-1 bg-red-500/80 rounded-bl"
                   >
                     <Trash2 className="h-3 w-3 text-white" />
                   </button>
                 </div>
               ))}
             </div>
-          ) : (
-            <p className="text-gray-500 text-sm">Nenhuma imagem de referência adicionada</p>
           )}
+          
           {selectedReferenceId && (
-            <p className="text-indigo-400 text-sm mt-2">
-              ✓ Referência selecionada - será usada na próxima geração com IA
+            <p className="text-indigo-300 text-sm mt-2 flex items-center gap-2">
+              <Check className="h-4 w-4" />
+              Referência selecionada será usada na geração de imagens
             </p>
           )}
         </div>
 
+        {/* Generation Progress */}
+        {generatingAI && (
+          <div className="bg-purple-900/30 rounded-lg p-4 border border-purple-500/30">
+            <div className="flex items-center gap-3 mb-3">
+              <Loader2 className="h-5 w-5 text-purple-400 animate-spin" />
+              <span className="text-purple-300">{generationStatus}</span>
+            </div>
+            <Progress value={generationProgress} className="h-2" />
+            <p className="text-purple-400 text-sm mt-2">
+              Isso pode levar alguns minutos. Não feche a página.
+            </p>
+          </div>
+        )}
+
+        {/* Image Type Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid grid-cols-5 bg-white/10">
+          <TabsList className="grid grid-cols-5 bg-gray-800">
             {IMAGE_TYPES.map((type) => {
               const count = getImagesByType(type.id).length;
+              const needed = calculateNeededImages(type.id);
+              const hasEnough = count >= needed.imagesNeeded;
+              
               return (
-                <TabsTrigger 
-                  key={type.id} 
+                <TabsTrigger
+                  key={type.id}
                   value={type.id}
-                  className="data-[state=active]:bg-yellow-500 data-[state=active]:text-black relative"
+                  className="data-[state=active]:bg-purple-600 relative"
                 >
                   {type.label}
-                  {count > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full text-xs flex items-center justify-center text-white">
-                      {count}
-                    </span>
-                  )}
+                  <span className={`ml-1 text-xs ${hasEnough ? "text-green-400" : "text-yellow-400"}`}>
+                    ({count}/{needed.imagesNeeded})
+                  </span>
                 </TabsTrigger>
               );
             })}
           </TabsList>
 
-          {IMAGE_TYPES.map((type) => (
-            <TabsContent key={type.id} value={type.id} className="mt-4">
-              <div className="space-y-4">
-                {/* Descrição e Dicas */}
-                <div className="bg-gradient-to-r from-purple-900/50 to-indigo-900/50 rounded-lg p-4 border border-purple-500/20">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex-1">
-                      <h3 className="text-white font-semibold text-lg mb-1">{type.description}</h3>
-                      <p className="text-purple-300 text-sm italic">"💡 {type.examples}"</p>
-                    </div>
-                    <div className="flex gap-2">
-                      {/* Botão Gerar com IA */}
-                      <Dialog open={showAIDialog && activeTab === type.id} onOpenChange={(open) => {
-                        setShowAIDialog(open);
-                        if (!open) {
-                          setAiPrompt("");
-                        }
-                      }}>
-                        <DialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className="border-purple-500/50 text-purple-400 hover:bg-purple-500/20"
-                            disabled={generatingAI}
-                          >
-                            <Sparkles className="h-4 w-4 mr-2" />
-                            Gerar com IA
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent className="bg-gray-900 border-gray-700 max-w-lg">
-                          <DialogHeader>
-                            <DialogTitle className="text-white flex items-center gap-2">
-                              <Sparkles className="h-5 w-5 text-purple-400" />
-                              Gerar Imagem com IA
-                            </DialogTitle>
-                            <DialogDescription className="text-gray-400">
-                              Descreva a imagem que você quer gerar ou use o prompt automático
-                            </DialogDescription>
-                          </DialogHeader>
-                          <div className="space-y-4">
-                            <div>
-                              <div className="flex items-center justify-between mb-2">
-                                <Label className="text-white">Prompt</Label>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => generatePrompt.mutate({ type: type.id as any })}
-                                  disabled={generatePrompt.isPending}
-                                  className="text-purple-400 hover:text-purple-300"
-                                >
-                                  {generatePrompt.isPending ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <>
-                                      <Wand2 className="h-4 w-4 mr-1" />
-                                      Gerar Prompt
-                                    </>
-                                  )}
-                                </Button>
-                              </div>
-                              <Textarea
-                                value={aiPrompt}
-                                onChange={(e) => setAiPrompt(e.target.value)}
-                                placeholder={`Descreva a imagem para ${type.label}...`}
-                                className="bg-gray-800 border-gray-700 text-white min-h-[100px]"
-                              />
-                            </div>
-                            {selectedReferenceId && (
-                              <div className="p-3 bg-indigo-900/30 rounded-lg border border-indigo-500/30">
-                                <p className="text-indigo-300 text-sm flex items-center gap-2">
-                                  <UserCircle className="h-4 w-4" />
-                                  Usando imagem de referência selecionada
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                          <DialogFooter>
-                            <Button
-                              onClick={handleGenerateAI}
-                              disabled={generatingAI}
-                              className="bg-gradient-to-r from-purple-500 to-pink-500 text-white"
-                            >
-                              {generatingAI ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                  Gerando...
-                                </>
-                              ) : (
-                                <>
-                                  <Sparkles className="h-4 w-4 mr-2" />
-                                  Gerar Imagem
-                                </>
-                              )}
-                            </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
+          {IMAGE_TYPES.map((type) => {
+            const needed = calculateNeededImages(type.id);
+            const hasEnough = needed.existingImages >= needed.imagesNeeded;
+            
+            return (
+              <TabsContent key={type.id} value={type.id} className="mt-4">
+                <div className="space-y-4">
+                  {/* Descrição e Dicas */}
+                  <div className="bg-gradient-to-r from-purple-900/50 to-indigo-900/50 rounded-lg p-4 border border-purple-500/20">
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex-1">
+                        <h3 className="text-white font-semibold text-lg mb-1">{type.description}</h3>
+                        <p className="text-purple-300 text-sm italic">💡 {type.examples}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        {/* Botão Gerar com IA - Automático */}
+                        <Button
+                          variant="outline"
+                          className="border-purple-500/50 text-purple-400 hover:bg-purple-500/20"
+                          disabled={generatingAI || hasEnough}
+                          onClick={() => handleGenerateBatch(type.id)}
+                        >
+                          {generatingAI && activeTab === type.id ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Gerando...
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="h-4 w-4 mr-2" />
+                              {hasEnough ? "Completo ✓" : `Gerar ${needed.imagesToGenerate} com IA`}
+                            </>
+                          )}
+                        </Button>
 
-                      {/* Botão Mockup - apenas para MSG SUB */}
-                      {type.id === "msgSub" && (
-                        <Dialog open={showMockupDialog} onOpenChange={setShowMockupDialog}>
+                        {/* Botão Mockup - apenas para MSG SUB */}
+                        {type.id === "msgSub" && (
+                          <Dialog open={showMockupDialog} onOpenChange={setShowMockupDialog}>
+                            <DialogTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className="border-green-500/50 text-green-400 hover:bg-green-500/20"
+                                disabled={generatingMockup}
+                              >
+                                <Smartphone className="h-4 w-4 mr-2" />
+                                Mockup
+                              </Button>
+                            </DialogTrigger>
+                            <DialogContent className="bg-gray-900 border-gray-700 max-w-lg">
+                              <DialogHeader>
+                                <DialogTitle className="text-white flex items-center gap-2">
+                                  <Smartphone className="h-5 w-5 text-green-400" />
+                                  Gerar Mockup de Celular
+                                </DialogTitle>
+                                <DialogDescription className="text-gray-400">
+                                  Gere um mockup de celular mostrando uma interface de app ou capture um screenshot de um site
+                                </DialogDescription>
+                              </DialogHeader>
+                              <div className="space-y-4">
+                                <div className="p-4 bg-gray-800 rounded-lg">
+                                  <h4 className="text-white font-medium mb-3 flex items-center gap-2">
+                                    <Globe className="h-4 w-4 text-blue-400" />
+                                    Capturar de URL
+                                  </h4>
+                                  <Input
+                                    value={mockupUrl}
+                                    onChange={(e) => setMockupUrl(e.target.value)}
+                                    placeholder="https://exemplo.com"
+                                    className="bg-gray-700 border-gray-600 text-white mb-2"
+                                  />
+                                  <Button
+                                    onClick={() => {
+                                      if (mockupUrl) {
+                                        setGeneratingMockup(true);
+                                        captureScreenshot.mutate({ url: mockupUrl, projectId }, {
+                                          onSettled: () => setGeneratingMockup(false)
+                                        });
+                                      }
+                                    }}
+                                    disabled={!mockupUrl || generatingMockup}
+                                    className="w-full bg-blue-600 hover:bg-blue-700"
+                                  >
+                                    {captureScreenshot.isPending ? (
+                                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Capturando...</>
+                                    ) : (
+                                      <><Globe className="h-4 w-4 mr-2" />Capturar Screenshot</>
+                                    )}
+                                  </Button>
+                                </div>
+                                <div className="text-center text-gray-500">ou</div>
+                                <div className="p-4 bg-gray-800 rounded-lg">
+                                  <h4 className="text-white font-medium mb-3 flex items-center gap-2">
+                                    <Sparkles className="h-4 w-4 text-purple-400" />
+                                    Gerar com IA
+                                  </h4>
+                                  <Textarea
+                                    value={mockupDescription}
+                                    onChange={(e) => setMockupDescription(e.target.value)}
+                                    placeholder="Descreva o mockup que você quer (ex: App de receitas com plano alimentar semanal)"
+                                    className="bg-gray-700 border-gray-600 text-white mb-2 min-h-[80px]"
+                                  />
+                                  <Button
+                                    onClick={() => {
+                                      setGeneratingMockup(true);
+                                      generateMockup.mutate({ projectId, description: mockupDescription || undefined }, {
+                                        onSettled: () => setGeneratingMockup(false)
+                                      });
+                                    }}
+                                    disabled={generatingMockup}
+                                    className="w-full bg-gradient-to-r from-purple-500 to-pink-500"
+                                  >
+                                    {generateMockup.isPending ? (
+                                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Gerando...</>
+                                    ) : (
+                                      <><Sparkles className="h-4 w-4 mr-2" />Gerar Mockup com IA</>
+                                    )}
+                                  </Button>
+                                </div>
+                              </div>
+                            </DialogContent>
+                          </Dialog>
+                        )}
+
+                        {/* Botão Biblioteca */}
+                        <Dialog open={showLibraryDialog && activeTab === type.id} onOpenChange={(open) => setShowLibraryDialog(open)}>
                           <DialogTrigger asChild>
                             <Button
                               variant="outline"
-                              className="border-green-500/50 text-green-400 hover:bg-green-500/20"
-                              disabled={generatingMockup}
+                              className="border-indigo-500/50 text-indigo-400 hover:bg-indigo-500/20"
                             >
-                              <Smartphone className="h-4 w-4 mr-2" />
-                              Mockup
+                              <Library className="h-4 w-4 mr-2" />
+                              Biblioteca
                             </Button>
                           </DialogTrigger>
-                          <DialogContent className="bg-gray-900 border-gray-700 max-w-lg">
+                          <DialogContent className="bg-gray-900 border-gray-700 max-w-2xl max-h-[80vh] overflow-y-auto">
                             <DialogHeader>
                               <DialogTitle className="text-white flex items-center gap-2">
-                                <Smartphone className="h-5 w-5 text-green-400" />
-                                Gerar Mockup de Celular
+                                <Library className="h-5 w-5 text-indigo-400" />
+                                Biblioteca de Imagens
                               </DialogTitle>
                               <DialogDescription className="text-gray-400">
-                                Gere um mockup de celular mostrando uma interface de app ou capture um screenshot de um site
+                                Selecione uma imagem da sua biblioteca para usar
                               </DialogDescription>
                             </DialogHeader>
-                            <div className="space-y-4">
-                              <div className="p-4 bg-gray-800 rounded-lg">
-                                <h4 className="text-white font-medium mb-3 flex items-center gap-2">
-                                  <Globe className="h-4 w-4 text-blue-400" />
-                                  Capturar de URL
-                                </h4>
-                                <Input
-                                  value={mockupUrl}
-                                  onChange={(e) => setMockupUrl(e.target.value)}
-                                  placeholder="https://exemplo.com"
-                                  className="bg-gray-700 border-gray-600 text-white mb-2"
-                                />
-                                <Button
-                                  onClick={() => {
-                                    if (mockupUrl) {
-                                      setGeneratingMockup(true);
-                                      captureScreenshot.mutate({ url: mockupUrl, projectId }, {
-                                        onSettled: () => setGeneratingMockup(false)
-                                      });
-                                    }
-                                  }}
-                                  disabled={!mockupUrl || generatingMockup}
-                                  className="w-full bg-blue-600 hover:bg-blue-700"
+                            <div className="grid grid-cols-3 gap-3 mt-4">
+                              {libraryImages?.filter(img => img.type === type.id).map((img) => (
+                                <div
+                                  key={img.id}
+                                  onClick={() => handleAddFromLibrary(img)}
+                                  className="relative cursor-pointer rounded-lg overflow-hidden border-2 border-gray-700 hover:border-indigo-500 transition-all group"
                                 >
-                                  {captureScreenshot.isPending ? (
-                                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Capturando...</>
-                                  ) : (
-                                    <><Globe className="h-4 w-4 mr-2" />Capturar Screenshot</>
-                                  )}
-                                </Button>
-                              </div>
-                              <div className="text-center text-gray-500">ou</div>
-                              <div className="p-4 bg-gray-800 rounded-lg">
-                                <h4 className="text-white font-medium mb-3 flex items-center gap-2">
-                                  <Sparkles className="h-4 w-4 text-purple-400" />
-                                  Gerar com IA
-                                </h4>
-                                <Textarea
-                                  value={mockupDescription}
-                                  onChange={(e) => setMockupDescription(e.target.value)}
-                                  placeholder="Descreva o mockup que você quer (ex: App de receitas com plano alimentar semanal)"
-                                  className="bg-gray-700 border-gray-600 text-white mb-2 min-h-[80px]"
-                                />
-                                <Button
-                                  onClick={() => {
-                                    setGeneratingMockup(true);
-                                    generateMockup.mutate({ projectId, description: mockupDescription || undefined }, {
-                                      onSettled: () => setGeneratingMockup(false)
-                                    });
-                                  }}
-                                  disabled={generatingMockup}
-                                  className="w-full bg-gradient-to-r from-purple-500 to-pink-500"
-                                >
-                                  {generateMockup.isPending ? (
-                                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Gerando...</>
-                                  ) : (
-                                    <><Sparkles className="h-4 w-4 mr-2" />Gerar Mockup com IA</>
-                                  )}
-                                </Button>
-                              </div>
+                                  <img src={img.url} alt="" className="w-full aspect-[9/16] object-cover" />
+                                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                    <span className="text-white text-sm">Usar esta</span>
+                                  </div>
+                                </div>
+                              ))}
+                              {(!libraryImages || libraryImages.filter(img => img.type === type.id).length === 0) && (
+                                <p className="text-gray-500 col-span-3 text-center py-8">
+                                  Nenhuma imagem na biblioteca para este tipo
+                                </p>
+                              )}
                             </div>
                           </DialogContent>
                         </Dialog>
-                      )}
 
-                      {/* Botão Upload */}
-                      <label className="cursor-pointer">
-                        <input
-                          type="file"
-                          multiple
-                          accept="image/png,image/jpeg,image/jpg,image/webp"
-                          onChange={(e) => handleFileUpload(e, type.id)}
-                          className="hidden"
-                          disabled={uploading}
-                        />
-                        <Button
-                          variant="outline"
-                          className="border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/20"
-                          disabled={uploading}
-                          asChild
-                        >
-                          <span>
-                            {uploading ? (
-                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            ) : (
-                              <Upload className="h-4 w-4 mr-2" />
-                            )}
-                            Enviar
-                          </span>
-                        </Button>
-                      </label>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {type.tips.map((tip, idx) => (
-                      <div key={idx} className="flex items-start gap-2 text-sm">
-                        <Check className="h-4 w-4 text-green-400 mt-0.5 flex-shrink-0" />
-                        <span className="text-purple-200">{tip}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Grid de Imagens */}
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                  {getImagesByType(type.id).map((image) => (
-                    <div 
-                      key={image.id}
-                      className="relative group aspect-[9/16] bg-white/5 rounded-lg overflow-hidden border border-white/10"
-                    >
-                      <img
-                        src={image.url}
-                        alt={image.filename}
-                        className="w-full h-full object-cover"
-                      />
-                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <Button
-                          size="icon"
-                          variant="destructive"
-                          onClick={() => deleteImage.mutate({ id: image.id })}
-                          className="h-8 w-8"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                      <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-1">
-                        <p className="text-xs text-white truncate">{image.filename}</p>
+                        {/* Botão Upload */}
+                        <label className="cursor-pointer">
+                          <input
+                            type="file"
+                            multiple
+                            accept="image/png,image/jpeg,image/jpg,image/webp"
+                            onChange={(e) => handleFileUpload(e, type.id)}
+                            className="hidden"
+                            disabled={uploading}
+                          />
+                          <Button
+                            variant="outline"
+                            className="border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/20"
+                            disabled={uploading}
+                            asChild
+                          >
+                            <span>
+                              {uploading ? (
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              ) : (
+                                <Upload className="h-4 w-4 mr-2" />
+                              )}
+                              Enviar
+                            </span>
+                          </Button>
+                        </label>
                       </div>
                     </div>
-                  ))}
-
-                  {/* Upload placeholder */}
-                  <label className="cursor-pointer">
-                    <input
-                      type="file"
-                      multiple
-                      accept="image/png,image/jpeg,image/jpg,image/webp"
-                      onChange={(e) => handleFileUpload(e, type.id)}
-                      className="hidden"
-                      disabled={uploading}
-                    />
-                    <div className="aspect-[9/16] bg-white/5 rounded-lg border-2 border-dashed border-white/20 flex flex-col items-center justify-center hover:border-yellow-500/50 hover:bg-yellow-500/5 transition-colors">
-                      <Upload className="h-8 w-8 text-purple-400 mb-2" />
-                      <span className="text-purple-300 text-sm">Upload</span>
+                    
+                    {/* Status de imagens necessárias */}
+                    <div className={`p-3 rounded-lg ${hasEnough ? "bg-green-900/30 border border-green-500/30" : "bg-yellow-900/30 border border-yellow-500/30"}`}>
+                      <p className={`text-sm ${hasEnough ? "text-green-300" : "text-yellow-300"}`}>
+                        {hasEnough ? (
+                          <>
+                            <Check className="h-4 w-4 inline mr-2" />
+                            Você tem {needed.existingImages} imagens - suficiente para {totalCarousels} carrosséis!
+                          </>
+                        ) : (
+                          <>
+                            <AlertCircle className="h-4 w-4 inline mr-2" />
+                            Você tem {needed.existingImages} de {needed.imagesNeeded} imagens necessárias.
+                            Faltam {needed.imagesToGenerate} imagens.
+                          </>
+                        )}
+                      </p>
                     </div>
-                  </label>
-                </div>
-
-                {/* Library Images for this type */}
-                {libraryImages && libraryImages.filter(img => img.type === type.id).length > 0 && (
-                  <div className="mt-4 p-4 bg-gray-800/50 rounded-lg border border-gray-700">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Library className="h-4 w-4 text-green-400" />
-                      <h4 className="text-white font-medium">Biblioteca de Imagens Geradas</h4>
-                    </div>
-                    <div className="flex gap-3 overflow-x-auto pb-2">
-                      {libraryImages.filter(img => img.type === type.id).map((libImg) => (
-                        <div
-                          key={libImg.id}
-                          className="relative flex-shrink-0 w-24 h-40 rounded-lg overflow-hidden border border-gray-600 hover:border-green-500 transition-colors cursor-pointer group"
-                          onClick={async () => {
-                            // Copy to project images
-                            await uploadImage.mutateAsync({
-                              projectId,
-                              type: type.id as any,
-                              filename: `library-${libImg.id}.png`,
-                              base64Data: libImg.url, // URL will be handled by backend
-                              mimeType: "image/png",
-                            });
-                            toast.success("Imagem adicionada da biblioteca!");
-                          }}
-                        >
-                          <img src={libImg.url} alt="Library" className="w-full h-full object-cover" />
-                          <div className="absolute inset-0 bg-green-500/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <span className="text-white text-xs font-medium">Usar</span>
-                          </div>
-                          <div className="absolute bottom-0 left-0 right-0 bg-black/70 p-1">
-                            <p className="text-xs text-gray-300">Usado {libImg.usageCount}x</p>
-                          </div>
+                    
+                    <div className="grid grid-cols-2 gap-2 mt-3">
+                      {type.tips.map((tip, idx) => (
+                        <div key={idx} className="flex items-start gap-2 text-sm">
+                          <Check className="h-4 w-4 text-green-400 mt-0.5 flex-shrink-0" />
+                          <span className="text-purple-200">{tip}</span>
                         </div>
                       ))}
                     </div>
                   </div>
-                )}
-              </div>
-            </TabsContent>
-          ))}
+
+                  {/* Upload Progress */}
+                  {uploading && uploadProgress && (
+                    <div className="bg-yellow-900/30 rounded-lg p-3 border border-yellow-500/30">
+                      <p className="text-yellow-300 text-sm flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        {uploadProgress}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Grid de Imagens */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {getImagesByType(type.id).map((image) => (
+                      <div
+                        key={image.id}
+                        className="relative group rounded-lg overflow-hidden border border-gray-700 hover:border-purple-500 transition-all"
+                      >
+                        <img
+                          src={image.url}
+                          alt={image.filename}
+                          className="w-full aspect-[9/16] object-cover"
+                        />
+                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => deleteImage.mutate({ id: image.id })}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {getImagesByType(type.id).length === 0 && (
+                    <div className="text-center py-12 text-gray-500">
+                      <ImageIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>Nenhuma imagem para {type.label}</p>
+                      <p className="text-sm mt-2">
+                        Clique em "Gerar com IA" ou "Enviar" para adicionar imagens
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+            );
+          })}
         </Tabs>
 
-        {/* Summary */}
-        <div className="mt-6 p-4 bg-white/5 rounded-lg">
-          <h4 className="text-white font-medium mb-2">Resumo</h4>
-          <div className="grid grid-cols-5 gap-2">
-            {IMAGE_TYPES.map((type) => {
-              const count = getImagesByType(type.id).length;
-              return (
-                <div
-                  key={type.id}
-                  className={`p-2 rounded text-center ${
-                    count > 0 ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
-                  }`}
-                >
-                  <div className="text-lg font-bold">{count}</div>
-                  <div className="text-xs">{type.label}</div>
-                </div>
-              );
-            })}
+        {/* Summary and Continue Button */}
+        <div className="flex items-center justify-between pt-4 border-t border-gray-700">
+          <div className="text-gray-400">
+            {hasMinimumImages() ? (
+              <span className="text-green-400 flex items-center gap-2">
+                <Check className="h-5 w-5" />
+                Todas as categorias têm pelo menos uma imagem!
+              </span>
+            ) : (
+              <span className="text-yellow-400 flex items-center gap-2">
+                <AlertCircle className="h-5 w-5" />
+                Adicione pelo menos uma imagem em cada categoria
+              </span>
+            )}
           </div>
-          {!hasMinimumImages() && (
-            <p className="text-yellow-400 text-sm mt-3">
-              ⚠️ Envie pelo menos 1 imagem em cada categoria para continuar
-            </p>
-          )}
+          <Button
+            onClick={handleComplete}
+            disabled={!hasMinimumImages() || updateProject.isPending}
+            className="bg-gradient-to-r from-purple-500 to-pink-500 text-white"
+          >
+            {updateProject.isPending ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <ChevronRight className="h-4 w-4 mr-2" />
+            )}
+            Continuar para Montagem
+          </Button>
         </div>
       </CardContent>
     </Card>
