@@ -134,3 +134,7 @@
 - [x] Implementar download direto de imagem única (trpc.download.renderSlide)
 - [x] Implementar download em ZIP de todos os slides (trpc.download.renderCarouselZip)
 - [x] Atualizar frontend para usar os novos endpoints
+
+## Bugs de Renderização (Sessão Atual)
+- [x] BUG: Texto aparece como quadradinhos - CORRIGIDO: usando fonte Noto Sans que suporta UTF-8
+- [x] BUG: Formato errado - CORRIGIDO: imagens agora são redimensionadas para 9:16 (1080x1920)
