@@ -193,6 +193,8 @@ Responda APENAS em JSON válido no seguinte formato:
           projectId: number;
           painId: number;
           number: string;
+          title: string;
+          description: string;
           hookText: string;
           slide1Text: string;
           slide2Text: string;
@@ -206,19 +208,31 @@ Responda APENAS em JSON válido no seguinte formato:
 
 Crie ${pain.count} carrosséis sobre a dor "${pain.painName}".
 
-Cada carrossel deve ter EXATAMENTE 5 textos em PRIMEIRA PESSOA (como se você tivesse vivido a experiência):
-1. GANCHO: Frase impactante que prende atenção (máximo 100 caracteres). Ex: "Eu achei que ia emagrecer 10kg em 1 mês. O que aconteceu foi bem diferente..."
-2. SLIDE 1: Desenvolvimento do problema (máximo 150 caracteres)
-3. SLIDE 2: A virada/solução descoberta (máximo 150 caracteres)
-4. MSG SUB: Mensagem subliminar mencionando uma ferramenta/app que ajudou (máximo 100 caracteres). NÃO mencione nome de app específico.
-5. CTA: Pergunta que gera engajamento (máximo 100 caracteres). Ex: "Você também passou por isso?"
+Cada carrossel deve ter:
 
+1. TÍTULO VIRAL: Um título chamativo e curto para o carrossel (máximo 60 caracteres). Ex: "O erro que me fez engordar 5kg"
+
+2. DESCRIÇÃO/LEGENDA: Uma descrição persuasiva para a legenda do TikTok (máximo 200 caracteres). Deve ter emojis, hashtags relevantes e um CTA sutil. Ex: "😱 Eu cometi esse erro por ANOS... Salva esse vídeo pra não esquecer! #emagrecimento #dieta #fitness"
+
+3. GANCHO: Frase impactante que prende atenção (máximo 100 caracteres). Ex: "Eu achei que ia emagrecer 10kg em 1 mês. O que aconteceu foi bem diferente..."
+
+4. SLIDE 1: Desenvolvimento do problema (máximo 150 caracteres)
+
+5. SLIDE 2: A virada/solução descoberta (máximo 150 caracteres)
+
+6. MSG SUB: Mensagem subliminar mencionando uma ferramenta/app que ajudou (máximo 100 caracteres). NÃO mencione nome de app específico.
+
+7. CTA: Pergunta que gera engajamento (máximo 100 caracteres). Ex: "Você também passou por isso?"
+
+Todos os textos devem ser em PRIMEIRA PESSOA (como se você tivesse vivido a experiência).
 Use ganchos variados e criativos. Evite repetições.
 
 Responda APENAS em JSON válido:
 {
   "carousels": [
     {
+      "title": "título viral do carrossel",
+      "description": "descrição/legenda com emojis e hashtags",
       "hook": "texto do gancho",
       "slide1": "texto do slide 1",
       "slide2": "texto do slide 2",
@@ -246,13 +260,15 @@ Responda APENAS em JSON válido:
                       items: {
                         type: "object",
                         properties: {
+                          title: { type: "string" },
+                          description: { type: "string" },
                           hook: { type: "string" },
                           slide1: { type: "string" },
                           slide2: { type: "string" },
                           msgSub: { type: "string" },
                           cta: { type: "string" }
                         },
-                        required: ["hook", "slide1", "slide2", "msgSub", "cta"],
+                        required: ["title", "description", "hook", "slide1", "slide2", "msgSub", "cta"],
                         additionalProperties: false
                       }
                     }
@@ -267,13 +283,15 @@ Responda APENAS em JSON válido:
 const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') continue;
 
-          const parsed = JSON.parse(content) as { carousels: Array<{ hook: string; slide1: string; slide2: string; msgSub: string; cta: string }> };
+          const parsed = JSON.parse(content) as { carousels: Array<{ title: string; description: string; hook: string; slide1: string; slide2: string; msgSub: string; cta: string }> };
           
           parsed.carousels.forEach((carousel, index) => {
             allCarousels.push({
               projectId: input.projectId,
               painId: pain.painId,
               number: `${pain.painId}.${index + 1}`,
+              title: carousel.title,
+              description: carousel.description,
               hookText: carousel.hook,
               slide1Text: carousel.slide1,
               slide2Text: carousel.slide2,
@@ -308,6 +326,8 @@ const content = response.choices[0]?.message?.content;
     update: protectedProcedure
       .input(z.object({
         id: z.number(),
+        title: z.string().optional(),
+        description: z.string().optional(),
         hookText: z.string().optional(),
         slide1Text: z.string().optional(),
         slide2Text: z.string().optional(),

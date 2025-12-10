@@ -270,6 +270,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const handleOpenDownloadDialog = (carousel: any) => {
     setEditingCarousel(carousel);
     setEditedTexts({
+      title: carousel.title || "",
+      description: carousel.description || "",
       hook: carousel.hookText || "",
       slide1: carousel.slide1Text || "",
       slide2: carousel.slide2Text || "",
@@ -895,6 +897,20 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
                   {currentCarousel && (
                     <>
+                      {/* Título e Descrição */}
+                      {(currentCarousel.title || currentCarousel.description) && (
+                        <div className="mb-2 p-2 bg-white/5 rounded-lg border border-white/10">
+                          {currentCarousel.title && (
+                            <h4 className="text-sm font-semibold text-yellow-400 flex items-center gap-1">
+                              <Sparkles className="h-3 w-3" />
+                              {currentCarousel.title}
+                            </h4>
+                          )}
+                          {currentCarousel.description && (
+                            <p className="text-xs text-gray-300 mt-1 line-clamp-2">{currentCarousel.description}</p>
+                          )}
+                        </div>
+                      )}
                       {/* Mini preview of all 5 slides */}
                       <div className="flex gap-1 overflow-x-auto pb-2">
                         {SLIDE_TYPES.map((type, idx) => {
@@ -948,6 +964,20 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                 <div className="space-y-3 max-h-[400px] overflow-y-auto">
                   {finalizedCarousels?.map((carousel) => (
                     <div key={carousel.id} className="bg-white/5 rounded-lg p-3">
+                      {/* Título e Descrição */}
+                      {(carousel.title || carousel.description) && (
+                        <div className="mb-2 pb-2 border-b border-white/10">
+                          {carousel.title && (
+                            <h4 className="text-sm font-semibold text-yellow-400 flex items-center gap-1">
+                              <Sparkles className="h-3 w-3" />
+                              {carousel.title}
+                            </h4>
+                          )}
+                          {carousel.description && (
+                            <p className="text-xs text-gray-300 mt-1 line-clamp-2">{carousel.description}</p>
+                          )}
+                        </div>
+                      )}
                       {/* Horizontal scroll of all 5 slides */}
                       <div className="flex gap-2 overflow-x-auto pb-2">
                         {SLIDE_TYPES.map((type, idx) => {
@@ -1217,6 +1247,37 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
           {editingCarousel && (
             <div className="space-y-4">
+              {/* Título e Descrição */}
+              <div className="space-y-3 p-3 bg-white/5 rounded-lg border border-white/10">
+                <div>
+                  <Label className="text-yellow-400 text-sm font-semibold flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" />
+                    Título Viral
+                  </Label>
+                  <input
+                    type="text"
+                    value={editedTexts.title || editingCarousel.title || ""}
+                    onChange={(e) => setEditedTexts(prev => ({ ...prev, title: e.target.value }))}
+                    className="mt-1 w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white text-sm placeholder:text-gray-400"
+                    placeholder="Ex: O erro que me fez engordar 5kg"
+                  />
+                </div>
+                <div>
+                  <Label className="text-purple-300 text-sm font-semibold flex items-center gap-1">
+                    <Edit3 className="h-3 w-3" />
+                    Descrição/Legenda (para TikTok)
+                  </Label>
+                  <Textarea
+                    value={editedTexts.description || editingCarousel.description || ""}
+                    onChange={(e) => setEditedTexts(prev => ({ ...prev, description: e.target.value }))}
+                    className="mt-1 bg-white/10 border-white/20 text-white resize-none text-sm"
+                    rows={2}
+                    placeholder="Ex: 😱 Eu cometi esse erro por ANOS... #emagrecimento #dieta"
+                  />
+                  <p className="text-xs text-gray-400 mt-1">Use emojis e hashtags para melhor engajamento</p>
+                </div>
+              </div>
+
               {/* Slide selector */}
               <div className="flex gap-1 overflow-x-auto pb-2">
                 {SLIDE_TYPES.map((type, index) => {

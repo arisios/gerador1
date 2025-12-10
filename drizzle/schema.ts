@@ -60,6 +60,8 @@ export const carousels = mysqlTable("carousels", {
   projectId: int("projectId").notNull(),
   painId: int("painId").notNull(),
   number: varchar("number", { length: 20 }).notNull(),
+  title: text("title"),
+  description: text("description"),
   hookText: text("hookText"),
   slide1Text: text("slide1Text"),
   slide2Text: text("slide2Text"),

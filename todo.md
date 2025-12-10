@@ -156,3 +156,10 @@
 ## Ajustes de Texto (Sessão Atual)
 - [x] Reduzir tamanho do texto no download - CORRIGIDO: multiplicador de 2x para 1.5x
 - [x] Reduzir espaçamento entre linhas - CORRIGIDO: lineHeight de 2.6x para 1.8x
+
+## Título e Descrição do Carrossel (Nova Funcionalidade)
+- [x] Adicionar campos title e description no schema do banco de dados
+- [x] Atualizar geração de textos com IA para incluir título viral e descrição/copyright
+- [x] Exibir título e descrição na interface de edição
+- [x] Permitir edição manual do título e descrição
+- [x] Mostrar título e descrição no dashboard de carrosséis prontos
