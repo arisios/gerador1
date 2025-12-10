@@ -209,3 +209,10 @@
 - [x] Adicionar botão de salvar no dialog de edição de texto
 - [x] Persistir alterações de texto no banco de dados
 - [x] Mostrar feedback visual quando texto for salvo
+
+## Solução/Produto do Projeto (Nova Funcionalidade)
+- [x] Adicionar campo solution no schema do projeto
+- [x] Adicionar campo de solução na interface de criação de projeto
+- [x] Permitir editar a solução em projetos existentes (via endpoint update)
+- [x] Integrar solução na geração de textos pela IA (especialmente Slide2, MsgSub e CTA)
+- [x] Garantir que o produto seja apresentado como resposta às dores

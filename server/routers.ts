@@ -36,13 +36,17 @@ export const appRouter = router({
     create: protectedProcedure
       .input(z.object({ 
         name: z.string().min(1),
-        niche: z.string().min(1)
+        niche: z.string().min(1),
+        solution: z.string().optional(),
+        solutionDescription: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const id = await db.createProject({
           userId: ctx.user.id,
           name: input.name,
           niche: input.niche,
+          solution: input.solution || null,
+          solutionDescription: input.solutionDescription || null,
           status: "discovery",
           totalCarousels: 0,
         });
@@ -53,6 +57,8 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         name: z.string().optional(),
+        solution: z.string().optional(),
+        solutionDescription: z.string().optional(),
         status: z.enum(["discovery", "texts", "images", "assembly", "complete"]).optional(),
         totalCarousels: z.number().optional(),
       }))
@@ -190,6 +196,8 @@ Responda APENAS em JSON válido no seguinte formato:
         const project = await db.getProjectById(input.projectId);
         if (!project) throw new Error("Projeto não encontrado");
         const niche = project.niche;
+        const solution = project.solution || "";
+        const solutionDescription = project.solutionDescription || "";
         
         // Get all pains for full context
         const allPains = await db.getPainsByProject(input.projectId);
@@ -218,10 +226,12 @@ Responda APENAS em JSON válido no seguinte formato:
           const painInfo = selectedPains.find(p => p.id === pain.painId);
           const painDescription = painInfo?.description || "";
           
+          const solutionContext = solution ? `\nSOLUÇÃO/PRODUTO: ${solution}${solutionDescription ? `\nDESCRIÇÃO DO PRODUTO: ${solutionDescription}` : ""}` : "";
+          
           const prompt = `Você é um especialista em criar conteúdo viral para TikTok no estilo de carrosséis educativos.
 
 === CONTEXTO DO PROJETO ===
-NICHO: ${niche}
+NICHO: ${niche}${solutionContext}
 
 TODAS AS DORES DO PÚBLICO-ALVO:
 ${painsContext}
@@ -230,7 +240,10 @@ ${painsContext}
 Crie ${pain.count} carrosséis focados especificamente na dor: "${pain.painName}"
 Descrição da dor: ${painDescription}
 
-IMPORTANTE: Todos os textos devem estar 100% ALINHADOS com o nicho "${niche}" e a dor específica "${pain.painName}".
+IMPORTANTE:
+- Todos os textos devem estar 100% ALINHADOS com o nicho "${niche}" e a dor específica "${pain.painName}".
+${solution ? `- A SOLUÇÃO apresentada deve ser o produto "${solution}" - apresente-o como a resposta para a dor.
+- Use as funcionalidades do produto para mostrar como ele resolve o problema.` : ""}
 
 Cada carrossel deve ter:
 
@@ -240,35 +253,36 @@ Cada carrossel deve ter:
 
 2. DESCRIÇÃO/LEGENDA: Legenda para TikTok (máximo 200 caracteres)
    - Emojis relevantes ao nicho ${niche}
-   - Hashtags do nicho (ex: se for emagrecimento: #dieta #emagrecimento #fitness)
+   - Hashtags do nicho
    - CTA sutil para salvar/compartilhar
 
 3. GANCHO: Frase de IMPACTO que mostra a DOR vivida (máximo 100 caracteres)
    - Deve causar identificação imediata com quem sofre essa dor
    - Use emoção: frustração, desespero, confusão
-   - Ex: "Eu estava ${pain.painName.toLowerCase()} e não sabia o que fazer..."
 
 4. SLIDE 1: O PROBLEMA/ERRO que a pessoa comete (máximo 150 caracteres)
    - Descreva o comportamento errado ou situação negativa
    - Relacionado diretamente à dor "${pain.painName}"
 
 5. SLIDE 2: A SOLUÇÃO/VIRADA descoberta (máximo 150 caracteres)
-   - O que mudou, o que funcionou
-   - Deve ser a solução para a dor apresentada
+${solution ? `   - Mencione que descobriu/usou "${solution}" como solução
+   - Destaque como o produto resolveu a dor` : "   - O que mudou, o que funcionou\n   - Deve ser a solução para a dor apresentada"}
 
-6. MSG SUB: Mensagem subliminar sobre ferramenta/método (máximo 100 caracteres)
-   - Mencione que usou um app/método/ferramenta que ajudou
-   - NÃO mencione nome específico
+6. MSG SUB: Mensagem subliminar sobre o produto (máximo 100 caracteres)
+${solution ? `   - Mencione sutilmente o "${solution}" e como ele ajudou
+   - Destaque uma funcionalidade específica que resolveu a dor` : "   - Mencione que usou um app/método/ferramenta que ajudou"}
 
 7. CTA: Pergunta de engajamento (máximo 100 caracteres)
    - Pergunte se a pessoa também sofre com essa dor
    - Gere comentários e identificação
+${solution ? `   - Pode mencionar que vai deixar o link do "${solution}" na bio` : ""}
 
 REGRAS:
 - Todos os textos em PRIMEIRA PESSOA
 - Cada carrossel deve ser ÚNICO e DIFERENTE
 - Use vocabulário do nicho ${niche}
 - Evite repetições de estrutura e palavras
+${solution ? `- O produto "${solution}" deve ser apresentado como A SOLUÇÃO para as dores` : ""}
 
 Responda APENAS em JSON válido:
 {

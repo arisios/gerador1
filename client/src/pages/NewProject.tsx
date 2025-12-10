@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Loader2, ArrowLeft, Sparkles } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
@@ -15,6 +16,8 @@ export default function NewProject() {
   const [, navigate] = useLocation();
   const [name, setName] = useState("");
   const [niche, setNiche] = useState("");
+  const [solution, setSolution] = useState("");
+  const [solutionDescription, setSolutionDescription] = useState("");
 
   const createProject = trpc.project.create.useMutation({
     onSuccess: (data) => {
@@ -32,7 +35,7 @@ export default function NewProject() {
       toast.error("Preencha todos os campos");
       return;
     }
-    createProject.mutate({ name, niche });
+    createProject.mutate({ name, niche, solution: solution || undefined, solutionDescription: solutionDescription || undefined });
   };
 
   if (!isAuthenticated) {
@@ -89,6 +92,35 @@ export default function NewProject() {
                 />
                 <p className="text-sm text-purple-300">
                   A IA vai descobrir as principais dores desse nicho para criar carrosséis
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="solution" className="text-white">Solução/Produto (opcional)</Label>
+                <Input
+                  id="solution"
+                  placeholder="Ex: App Meu Mecânico, Curso de Emagrecimento, Consultoria..."
+                  value={solution}
+                  onChange={(e) => setSolution(e.target.value)}
+                  className="bg-white/10 border-white/20 text-white placeholder:text-purple-300"
+                />
+                <p className="text-sm text-purple-300">
+                  O produto ou serviço que será promovido como solução para as dores
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="solutionDescription" className="text-white">Descrição da Solução (opcional)</Label>
+                <Textarea
+                  id="solutionDescription"
+                  placeholder="Descreva as funcionalidades e benefícios do seu produto/serviço..."
+                  value={solutionDescription}
+                  onChange={(e) => setSolutionDescription(e.target.value)}
+                  className="bg-white/10 border-white/20 text-white placeholder:text-purple-300 resize-none"
+                  rows={3}
+                />
+                <p className="text-sm text-purple-300">
+                  A IA usará essa descrição para criar textos mais persuasivos
                 </p>
               </div>
 

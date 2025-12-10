@@ -26,6 +26,8 @@ export const projects = mysqlTable("projects", {
   userId: int("userId").notNull(),
   name: varchar("name", { length: 255 }).notNull(),
   niche: varchar("niche", { length: 255 }).notNull(),
+  solution: text("solution"), // Produto/solução que será promovido nos carrosséis
+  solutionDescription: text("solutionDescription"), // Descrição detalhada do produto/solução
   status: mysqlEnum("status", ["discovery", "texts", "images", "assembly", "complete"]).default("discovery").notNull(),
   totalCarousels: int("totalCarousels").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
