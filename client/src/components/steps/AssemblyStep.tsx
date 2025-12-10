@@ -37,20 +37,46 @@ interface TextStyle {
   color: string;
   fontSize: number;
   fontWeight: string;
+  fontFamily: string;
   textAlign: "left" | "center" | "right";
   backgroundColor: string;
   position: "top" | "top-center" | "center" | "center-bottom" | "bottom";
   padding: number;
+  textShadow: string;
+  letterSpacing: number;
+  lineHeight: number;
 }
+
+const FONT_OPTIONS = [
+  { value: "'Noto Sans', sans-serif", label: "Noto Sans" },
+  { value: "'Roboto', sans-serif", label: "Roboto" },
+  { value: "'Montserrat', sans-serif", label: "Montserrat" },
+  { value: "'Oswald', sans-serif", label: "Oswald" },
+  { value: "'Bebas Neue', cursive", label: "Bebas Neue" },
+  { value: "'Playfair Display', serif", label: "Playfair" },
+  { value: "'Impact', sans-serif", label: "Impact" },
+];
+
+const SHADOW_OPTIONS = [
+  { value: "none", label: "Sem" },
+  { value: "2px 2px 4px rgba(0,0,0,0.8)", label: "Leve" },
+  { value: "3px 3px 6px rgba(0,0,0,0.9)", label: "Médio" },
+  { value: "4px 4px 8px rgba(0,0,0,1)", label: "Forte" },
+  { value: "0 0 10px rgba(255,255,255,0.8)", label: "Brilho" },
+];
 
 const DEFAULT_TEXT_STYLE: TextStyle = {
   color: "#FFFFFF",
   fontSize: 48,
   fontWeight: "bold",
+  fontFamily: "'Noto Sans', sans-serif",
   textAlign: "center",
   backgroundColor: "rgba(0,0,0,0.6)",
   position: "center",
   padding: 20,
+  textShadow: "2px 2px 4px rgba(0,0,0,0.8)",
+  letterSpacing: 0,
+  lineHeight: 1.2,
 };
 
 export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
@@ -88,6 +114,10 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const [showPromptDialog, setShowPromptDialog] = useState(false);
   const [customPrompt, setCustomPrompt] = useState("");
   const [promptUseGemini, setPromptUseGemini] = useState(false);
+  
+  // Image selection for slide
+  const [showSlideImagePicker, setShowSlideImagePicker] = useState(false);
+  const [pickingImageForSlide, setPickingImageForSlide] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLDivElement>(null);
@@ -1545,7 +1575,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
               </div>
 
               {/* Preview */}
-              <div className="relative mx-auto w-full max-w-[200px] aspect-[9/16] bg-gray-800 rounded-xl overflow-hidden">
+              <div className="relative mx-auto w-full max-w-[200px] aspect-[9/16] bg-gray-800 rounded-xl overflow-hidden group">
                 {getSlideImageUrl(editingCarousel, currentSlideType) ? (
                   <>
                     <img 
@@ -1553,6 +1583,21 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                       alt="" 
                       className="w-full h-full object-cover" 
                     />
+                    {/* Overlay para trocar imagem */}
+                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setPickingImageForSlide(currentSlideType);
+                          setShowSlideImagePicker(true);
+                        }}
+                        className="border-white/50 text-white hover:bg-white/20"
+                      >
+                        <RefreshCw className="h-3 w-3 mr-1" />
+                        Trocar Imagem
+                      </Button>
+                    </div>
                     <div 
                       className="absolute inset-0 flex p-2"
                       style={{
@@ -1578,8 +1623,11 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                             color: textStyle.color,
                             fontSize: `${textStyle.fontSize * 0.2}px`,
                             fontWeight: textStyle.fontWeight,
+                            fontFamily: textStyle.fontFamily,
                             textAlign: textStyle.textAlign,
-                            lineHeight: 1.2,
+                            lineHeight: textStyle.lineHeight,
+                            textShadow: textStyle.textShadow,
+                            letterSpacing: `${textStyle.letterSpacing}px`,
                           }}
                         >
                           {editedTexts[currentSlideType] || "(sem texto)"}
@@ -1723,6 +1771,128 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                {/* Font Family */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-purple-300 w-16">Fonte:</span>
+                  <Select 
+                    value={textStyle.fontFamily} 
+                    onValueChange={(v) => setTextStyle(prev => ({ ...prev, fontFamily: v }))}
+                  >
+                    <SelectTrigger className="flex-1 h-8 bg-white/10 border-white/20 text-white text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="bg-gray-900 border-white/20">
+                      {FONT_OPTIONS.map((font) => (
+                        <SelectItem 
+                          key={font.value} 
+                          value={font.value}
+                          className="text-white hover:bg-white/10"
+                          style={{ fontFamily: font.value }}
+                        >
+                          {font.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Font Weight */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-purple-300 w-16">Peso:</span>
+                  <div className="flex gap-1">
+                    {[
+                      { value: "normal", label: "Normal" },
+                      { value: "bold", label: "Negrito" },
+                      { value: "900", label: "Extra" },
+                    ].map((weight) => (
+                      <button
+                        key={weight.value}
+                        onClick={() => setTextStyle(prev => ({ ...prev, fontWeight: weight.value }))}
+                        className={`px-2 py-1 rounded text-xs ${
+                          textStyle.fontWeight === weight.value 
+                            ? "bg-yellow-500 text-black" 
+                            : "bg-white/10 text-white"
+                        }`}
+                        style={{ fontWeight: weight.value as any }}
+                      >
+                        {weight.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Text Shadow */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-purple-300 w-16">Sombra:</span>
+                  <div className="flex flex-wrap gap-1">
+                    {SHADOW_OPTIONS.map((shadow) => (
+                      <button
+                        key={shadow.value}
+                        onClick={() => setTextStyle(prev => ({ ...prev, textShadow: shadow.value }))}
+                        className={`px-2 py-1 rounded text-xs ${
+                          textStyle.textShadow === shadow.value 
+                            ? "bg-yellow-500 text-black" 
+                            : "bg-white/10 text-white"
+                        }`}
+                      >
+                        {shadow.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Text Align */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-purple-300 w-16">Alinhar:</span>
+                  <div className="flex gap-1">
+                    {[
+                      { value: "left", label: "←" },
+                      { value: "center", label: "↔" },
+                      { value: "right", label: "→" },
+                    ].map((align) => (
+                      <button
+                        key={align.value}
+                        onClick={() => setTextStyle(prev => ({ ...prev, textAlign: align.value as any }))}
+                        className={`px-3 py-1 rounded text-sm ${
+                          textStyle.textAlign === align.value 
+                            ? "bg-yellow-500 text-black" 
+                            : "bg-white/10 text-white"
+                        }`}
+                      >
+                        {align.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Line Height */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-purple-300 w-16">Altura:</span>
+                  <Slider
+                    value={[textStyle.lineHeight * 10]}
+                    onValueChange={([v]) => setTextStyle(prev => ({ ...prev, lineHeight: v / 10 }))}
+                    min={8}
+                    max={20}
+                    step={1}
+                    className="flex-1"
+                  />
+                  <span className="text-xs text-white w-8">{textStyle.lineHeight.toFixed(1)}</span>
+                </div>
+
+                {/* Letter Spacing */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-purple-300 w-16">Espaço:</span>
+                  <Slider
+                    value={[textStyle.letterSpacing]}
+                    onValueChange={([v]) => setTextStyle(prev => ({ ...prev, letterSpacing: v }))}
+                    min={-2}
+                    max={10}
+                    step={1}
+                    className="flex-1"
+                  />
+                  <span className="text-xs text-white w-8">{textStyle.letterSpacing}px</span>
                 </div>
               </div>
 
@@ -1918,6 +2088,90 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
             >
               <Sparkles className="h-4 w-4 mr-2" />
               Gerar {imageCount} Imagens
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Slide Image Picker Dialog */}
+      <Dialog open={showSlideImagePicker} onOpenChange={setShowSlideImagePicker}>
+        <DialogContent className="bg-gray-900 border-white/20 text-white max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ImageIcon className="h-5 w-5 text-yellow-400" />
+              Trocar Imagem do {pickingImageForSlide ? SLIDE_LABELS[pickingImageForSlide] : "Slide"}
+            </DialogTitle>
+            <DialogDescription className="text-purple-200">
+              Selecione uma imagem do banco para substituir
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {/* Imagens do tipo atual */}
+            <div>
+              <Label className="text-purple-200 text-sm mb-2 block">
+                Imagens de {pickingImageForSlide ? SLIDE_LABELS[pickingImageForSlide] : ""}
+              </Label>
+              <div className="grid grid-cols-3 gap-2 max-h-[200px] overflow-y-auto">
+                {pickingImageForSlide && getImagesForType(pickingImageForSlide).map((img) => (
+                  <button
+                    key={img.id}
+                    onClick={() => {
+                      if (!editingCarousel || !pickingImageForSlide) return;
+                      const updateData: any = { id: editingCarousel.id };
+                      updateData[`${pickingImageForSlide}ImageUrl`] = img.url;
+                      updateCarouselMutation.mutate(updateData);
+                      setShowSlideImagePicker(false);
+                      setPickingImageForSlide(null);
+                    }}
+                    className="aspect-[9/16] rounded-lg overflow-hidden border-2 border-transparent hover:border-yellow-400 transition-colors"
+                  >
+                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+                {pickingImageForSlide && getImagesForType(pickingImageForSlide).length === 0 && (
+                  <p className="col-span-3 text-center text-purple-300 py-4">Nenhuma imagem nesta categoria</p>
+                )}
+              </div>
+            </div>
+
+            {/* Todas as outras imagens */}
+            <div>
+              <Label className="text-purple-200 text-sm mb-2 block">Todas as Imagens do Projeto</Label>
+              <div className="grid grid-cols-4 gap-2 max-h-[300px] overflow-y-auto">
+                {images?.map((img) => (
+                  <button
+                    key={img.id}
+                    onClick={() => {
+                      if (!editingCarousel || !pickingImageForSlide) return;
+                      const updateData: any = { id: editingCarousel.id };
+                      updateData[`${pickingImageForSlide}ImageUrl`] = img.url;
+                      updateCarouselMutation.mutate(updateData);
+                      setShowSlideImagePicker(false);
+                      setPickingImageForSlide(null);
+                    }}
+                    className="aspect-[9/16] rounded-lg overflow-hidden border-2 border-transparent hover:border-yellow-400 transition-colors"
+                  >
+                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+                {(!images || images.length === 0) && (
+                  <p className="col-span-4 text-center text-purple-300 py-4">Nenhuma imagem no banco</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowSlideImagePicker(false);
+                setPickingImageForSlide(null);
+              }}
+              className="border-gray-600"
+            >
+              Cancelar
             </Button>
           </DialogFooter>
         </DialogContent>

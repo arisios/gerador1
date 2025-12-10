@@ -522,3 +522,14 @@
 - [x] Aumentar limite de upload de vídeo de 10MB para 50MB
 
 - [x] Implementar geração de vídeo por IA com rodízio entre APIs gratuitas
+
+
+## Melhorias no Editor de Carrossel
+
+- [x] Permitir troca de imagem dos slides acessando o banco de imagens
+- [x] Adicionar opções de formatação de texto (fonte, tamanho, cor, posição, sombra)
+- [x] Adicionar 7 fontes diferentes (Noto Sans, Roboto, Montserrat, Oswald, Bebas Neue, Playfair, Impact)
+- [x] Adicionar opções de sombra de texto (Sem, Leve, Médio, Forte, Brilho)
+- [x] Adicionar controle de espaçamento entre letras
+- [x] Adicionar controle de altura de linha
+- [x] Adicionar opções de peso da fonte (Normal, Negrito, Extra)
