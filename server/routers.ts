@@ -2228,9 +2228,9 @@ Responda APENAS em JSON válido:
         // Convert base64 to buffer
         const videoBuffer = Buffer.from(input.videoBase64, "base64");
 
-        // Check file size (max 10MB)
-        if (videoBuffer.length > 10 * 1024 * 1024) {
-          throw new Error("Vídeo muito grande. Máximo: 10MB");
+        // Check file size (max 50MB)
+        if (videoBuffer.length > 50 * 1024 * 1024) {
+          throw new Error("Vídeo muito grande. Máximo: 50MB");
         }
 
         // Upload to S3

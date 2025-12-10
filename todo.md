@@ -515,3 +515,8 @@
 - [x] Testes para geração SRT/VTT
 - [x] Testes para vozes pré-definidas
 - [x] Testes para validação de composição
+
+
+## Correções Solicitadas pelo Usuário
+
+- [x] Aumentar limite de upload de vídeo de 10MB para 50MB

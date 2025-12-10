@@ -144,8 +144,8 @@ export default function ReelEditor() {
       return;
     }
     
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("Vídeo muito grande. Máximo: 10MB");
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("Vídeo muito grande. Máximo: 50MB");
       return;
     }
     
