@@ -533,3 +533,8 @@
 - [x] Adicionar controle de espaçamento entre letras
 - [x] Adicionar controle de altura de linha
 - [x] Adicionar opções de peso da fonte (Normal, Negrito, Extra)
+
+
+## Bugs Reportados (Sessão Atual)
+
+- [x] BUG: Botão de trocar imagem não aparece no editor de slides do carrossel (corrigido: agora sempre visível no mobile)

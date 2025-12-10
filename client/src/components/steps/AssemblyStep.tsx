@@ -1583,8 +1583,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                       alt="" 
                       className="w-full h-full object-cover" 
                     />
-                    {/* Overlay para trocar imagem */}
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    {/* Botão para trocar imagem - sempre visível no mobile */}
+                    <div className="absolute bottom-2 left-2 right-2 flex justify-center z-10">
                       <Button
                         size="sm"
                         variant="outline"
@@ -1592,7 +1592,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                           setPickingImageForSlide(currentSlideType);
                           setShowSlideImagePicker(true);
                         }}
-                        className="border-white/50 text-white hover:bg-white/20"
+                        className="bg-black/70 border-white/50 text-white hover:bg-black/90 text-xs px-2 py-1 h-7"
                       >
                         <RefreshCw className="h-3 w-3 mr-1" />
                         Trocar Imagem
