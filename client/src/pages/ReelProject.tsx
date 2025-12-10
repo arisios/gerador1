@@ -449,15 +449,16 @@ export default function ReelProject() {
                       <p className="text-sm text-purple-200 line-clamp-2 mb-3">{script.hookText}</p>
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-green-300">~{script.totalDuration}s</span>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="border-green-500/50 text-green-300 hover:bg-green-500/20"
-                          disabled
-                        >
-                          <Video className="h-3 w-3 mr-1" />
-                          Em breve
-                        </Button>
+                        <Link href={`/reel/edit/${script.id}`}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="border-green-500/50 text-green-300 hover:bg-green-500/20"
+                          >
+                            <Video className="h-3 w-3 mr-1" />
+                            Editar
+                          </Button>
+                        </Link>
                       </div>
                     </CardContent>
                   </Card>

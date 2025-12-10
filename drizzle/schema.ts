@@ -226,6 +226,10 @@ export const reelScripts = mysqlTable("reelScripts", {
   ctaDuration: int("ctaDuration").default(3).notNull(),
   totalDuration: int("totalDuration").default(15).notNull(), // máximo 25s
   status: mysqlEnum("status", ["draft", "approved", "rejected"]).default("draft").notNull(),
+  // TTS fields
+  audioUrl: text("audioUrl"), // URL do áudio TTS gerado
+  audioFileKey: varchar("audioFileKey", { length: 512 }),
+  subtitlesJson: text("subtitlesJson"), // JSON com timestamps das legendas
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

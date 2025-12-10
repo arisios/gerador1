@@ -1,0 +1,632 @@
+import { useState, useRef, useEffect } from "react";
+import SubtitleOverlay from "@/components/SubtitleOverlay";
+import ReelPreview from "@/components/ReelPreview";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  ArrowLeft, Check, Download, Film, Loader2, Mic, MicOff, 
+  Pause, Play, Plus, RefreshCw, Trash2, Upload, Video, 
+  Volume2, VolumeX, Wand2, X, AlertCircle, Settings
+} from "lucide-react";
+import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
+import { Link, useParams } from "wouter";
+
+type SlideType = "hook" | "slide1" | "slide2" | "slide3" | "cta";
+
+interface SlideData {
+  type: SlideType;
+  label: string;
+  text: string | null;
+  duration: number;
+  videoUrl: string | null;
+  color: string;
+}
+
+interface WordTimestamp {
+  word: string;
+  startTime: number;
+  endTime: number;
+}
+
+export default function ReelEditor() {
+  const { scriptId } = useParams<{ scriptId: string }>();
+  const id = parseInt(scriptId || "0");
+  
+  const [selectedVoice, setSelectedVoice] = useState<string>("");
+  const [isGeneratingTTS, setIsGeneratingTTS] = useState(false);
+  const [uploadingSlide, setUploadingSlide] = useState<SlideType | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [isMuted, setIsMuted] = useState(false);
+  const [showVoiceDialog, setShowVoiceDialog] = useState(false);
+  const [showPreviewDialog, setShowPreviewDialog] = useState(false);
+  
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const videoRefs = useRef<{ [key: string]: HTMLVideoElement | null }>({});
+  const fileInputRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
+  
+  // Queries
+  const { data: script, isLoading: scriptLoading, refetch: refetchScript } = trpc.reelScript.get.useQuery(
+    { id },
+    { enabled: id > 0 }
+  );
+  
+  const { data: slides, refetch: refetchSlides } = trpc.reelVideo.getSlides.useQuery(
+    { scriptId: id },
+    { enabled: id > 0 }
+  );
+  
+  const { data: presetVoices } = trpc.tts.getPresetVoices.useQuery();
+  const { data: userVoices } = trpc.userVoice.list.useQuery();
+  const { data: ttsConfig } = trpc.tts.isConfigured.useQuery();
+  
+  // Mutations
+  const generateTTS = trpc.tts.generateForScript.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Áudio gerado! Duração: ${data.duration.toFixed(1)}s`);
+      refetchScript();
+      setIsGeneratingTTS(false);
+      setShowVoiceDialog(false);
+    },
+    onError: (error) => {
+      toast.error("Erro ao gerar áudio: " + error.message);
+      setIsGeneratingTTS(false);
+    },
+  });
+  
+  const uploadVideo = trpc.reelVideo.upload.useMutation({
+    onSuccess: () => {
+      toast.success("Vídeo enviado!");
+      refetchSlides();
+      setUploadingSlide(null);
+    },
+    onError: (error) => {
+      toast.error("Erro ao enviar vídeo: " + error.message);
+      setUploadingSlide(null);
+    },
+  });
+  
+  // Build slides data from script
+  const slidesData: SlideData[] = script ? ([
+    { type: "hook" as const, label: "Gancho", text: script.hookText, duration: script.hookDuration, videoUrl: null, color: "red" },
+    { type: "slide1" as const, label: "Slide 1", text: script.slide1Text, duration: script.slide1Duration, videoUrl: null, color: "blue" },
+    { type: "slide2" as const, label: "Slide 2", text: script.slide2Text, duration: script.slide2Duration, videoUrl: null, color: "purple" },
+    { type: "slide3" as const, label: "Slide 3", text: script.slide3Text, duration: script.slide3Duration, videoUrl: null, color: "green" },
+    { type: "cta" as const, label: "CTA", text: script.ctaText, duration: script.ctaDuration, videoUrl: null, color: "yellow" },
+  ] as SlideData[]).map(slide => {
+    const uploadedSlide = slides?.find(s => s.slideType === slide.type);
+    return {
+      ...slide,
+      videoUrl: uploadedSlide?.videoUrl || null,
+    };
+  }) : [];
+  
+  // Parse subtitles
+  const subtitles: WordTimestamp[] = script?.subtitlesJson 
+    ? (typeof script.subtitlesJson === 'string' 
+        ? JSON.parse(script.subtitlesJson) 
+        : script.subtitlesJson as WordTimestamp[])
+    : [];
+  
+  // Get current word based on audio time
+  const getCurrentWord = (): string => {
+    if (!subtitles.length) return "";
+    const current = subtitles.find(w => currentTime >= w.startTime && currentTime <= w.endTime);
+    return current?.word || "";
+  };
+  
+  // Handle file upload
+  const handleFileUpload = async (slideType: SlideType, file: File) => {
+    if (!file.type.startsWith("video/")) {
+      toast.error("Por favor, selecione um arquivo de vídeo");
+      return;
+    }
+    
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Vídeo muito grande. Máximo: 10MB");
+      return;
+    }
+    
+    setUploadingSlide(slideType);
+    
+    // Convert to base64
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const base64 = (e.target?.result as string).split(",")[1];
+      uploadVideo.mutate({
+        scriptId: id,
+        slideType,
+        videoBase64: base64,
+        mimeType: file.type,
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+  
+  // Handle TTS generation
+  const handleGenerateTTS = () => {
+    if (!selectedVoice) {
+      toast.error("Selecione uma voz primeiro");
+      return;
+    }
+    setIsGeneratingTTS(true);
+    generateTTS.mutate({ scriptId: id, voiceId: selectedVoice });
+  };
+  
+  // Audio time update
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    
+    const handleTimeUpdate = () => {
+      setCurrentTime(audio.currentTime);
+    };
+    
+    const handleEnded = () => {
+      setIsPlaying(false);
+      setCurrentTime(0);
+    };
+    
+    audio.addEventListener("timeupdate", handleTimeUpdate);
+    audio.addEventListener("ended", handleEnded);
+    
+    return () => {
+      audio.removeEventListener("timeupdate", handleTimeUpdate);
+      audio.removeEventListener("ended", handleEnded);
+    };
+  }, [script?.audioUrl]);
+  
+  // Play/pause audio
+  const togglePlay = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    
+    if (isPlaying) {
+      audio.pause();
+    } else {
+      audio.play();
+    }
+    setIsPlaying(!isPlaying);
+  };
+  
+  // Calculate progress
+  const totalDuration = script?.totalDuration || 18;
+  const progress = (currentTime / totalDuration) * 100;
+  
+  if (scriptLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-900 via-violet-800 to-fuchsia-900">
+        <Loader2 className="h-8 w-8 animate-spin text-white" />
+      </div>
+    );
+  }
+  
+  if (!script) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-purple-900 via-violet-800 to-fuchsia-900">
+        <p className="text-white mb-4">Roteiro não encontrado</p>
+        <Link href="/">
+          <Button variant="outline" className="text-white border-white/20">
+            Voltar
+          </Button>
+        </Link>
+      </div>
+    );
+  }
+  
+  const allVoices = [
+    ...(presetVoices || []).map(v => ({ ...v, type: "preset" as const })),
+    ...(userVoices || []).map(v => ({ id: v.voiceId, name: v.name, type: "user" as const, gender: "custom", description: "Voz clonada" })),
+  ];
+  
+  const hasAllVideos = slidesData.every(s => s.videoUrl);
+  const hasAudio = !!script.audioUrl;
+  const canPreview = hasAllVideos && hasAudio;
+  
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-900 via-violet-800 to-fuchsia-900">
+      {/* Hidden audio element */}
+      {script.audioUrl && (
+        <audio ref={audioRef} src={script.audioUrl} muted={isMuted} />
+      )}
+      
+      {/* Header */}
+      <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm sticky top-0 z-10">
+        <div className="container mx-auto px-4 py-4 flex items-center gap-4">
+          <Link href={`/reels/${script.projectId}`}>
+            <Button variant="ghost" size="icon" className="text-white hover:bg-white/10">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div className="flex items-center gap-2 flex-1">
+            <Film className="h-6 w-6 text-pink-400" />
+            <div>
+              <h1 className="text-xl font-bold text-white line-clamp-1">{script.title}</h1>
+              <p className="text-sm text-purple-200">Editor de Reel</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowPreviewDialog(true)}
+              disabled={!canPreview}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              <Play className="h-4 w-4 mr-2" />
+              Preview
+            </Button>
+            <Button
+              size="sm"
+              disabled={!canPreview}
+              className="bg-pink-500 hover:bg-pink-400 text-white"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Exportar
+            </Button>
+          </div>
+        </div>
+      </header>
+      
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-8">
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Left: Video Slides */}
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="bg-white/10 border-white/20 text-white">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Video className="h-5 w-5 text-pink-400" />
+                  Vídeos dos Slides
+                </CardTitle>
+                <CardDescription className="text-purple-200">
+                  Faça upload de vídeos curtos (máx 5s cada) para cada parte do Reel
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {slidesData.map((slide) => (
+                    <div key={slide.type} className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className={`text-sm font-medium text-${slide.color}-300`}>
+                          {slide.label} ({slide.duration}s)
+                        </span>
+                        {slide.videoUrl && (
+                          <Check className="h-4 w-4 text-green-400" />
+                        )}
+                      </div>
+                      
+                      <div 
+                        className={`relative aspect-[9/16] rounded-lg border-2 border-dashed overflow-hidden
+                          ${slide.videoUrl 
+                            ? `border-${slide.color}-500/50 bg-${slide.color}-500/10` 
+                            : "border-white/20 bg-white/5"
+                          }`}
+                      >
+                        {slide.videoUrl ? (
+                          <>
+                            <video
+                              ref={(el) => { videoRefs.current[slide.type] = el; }}
+                              src={slide.videoUrl}
+                              className="w-full h-full object-cover"
+                              muted
+                              loop
+                              playsInline
+                              onMouseEnter={(e) => e.currentTarget.play()}
+                              onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0; }}
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 hover:opacity-100 transition-opacity flex items-end justify-center pb-4">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => fileInputRefs.current[slide.type]?.click()}
+                                className="border-white/50 text-white hover:bg-white/20"
+                              >
+                                <RefreshCw className="h-3 w-3 mr-1" />
+                                Trocar
+                              </Button>
+                            </div>
+                          </>
+                        ) : (
+                          <button
+                            onClick={() => fileInputRefs.current[slide.type]?.click()}
+                            disabled={uploadingSlide === slide.type}
+                            className="w-full h-full flex flex-col items-center justify-center gap-2 hover:bg-white/10 transition-colors"
+                          >
+                            {uploadingSlide === slide.type ? (
+                              <Loader2 className="h-8 w-8 animate-spin text-pink-400" />
+                            ) : (
+                              <>
+                                <Upload className="h-8 w-8 text-white/50" />
+                                <span className="text-xs text-white/50">Upload</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                        
+                        <input
+                          ref={(el) => { fileInputRefs.current[slide.type] = el; }}
+                          type="file"
+                          accept="video/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) handleFileUpload(slide.type, file);
+                            e.target.value = "";
+                          }}
+                        />
+                      </div>
+                      
+                      <p className="text-xs text-purple-200 line-clamp-2">{slide.text}</p>
+                    </div>
+                  ))}
+                </div>
+                
+                {!hasAllVideos && (
+                  <div className="mt-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-yellow-400 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-yellow-200">
+                      Faça upload de vídeos para todos os slides para poder gerar o preview
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+          
+          {/* Right: Audio & Subtitles */}
+          <div className="space-y-6">
+            {/* TTS Card */}
+            <Card className="bg-white/10 border-white/20 text-white">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Mic className="h-5 w-5 text-pink-400" />
+                  Narração (TTS)
+                </CardTitle>
+                <CardDescription className="text-purple-200">
+                  Gere a narração automática com IA
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {!ttsConfig?.configured && (
+                  <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-red-400 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <p className="text-sm text-red-200 font-medium">ElevenLabs não configurado</p>
+                      <p className="text-xs text-red-300">Configure a API key nas configurações</p>
+                    </div>
+                  </div>
+                )}
+                
+                {script.audioUrl ? (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        onClick={togglePlay}
+                        className="border-white/20 text-white hover:bg-white/10"
+                      >
+                        {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                      </Button>
+                      <div className="flex-1">
+                        <Progress value={progress} className="h-2" />
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setIsMuted(!isMuted)}
+                        className="text-white hover:bg-white/10"
+                      >
+                        {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                      </Button>
+                    </div>
+                    
+                    <div className="text-center text-sm text-purple-200">
+                      {currentTime.toFixed(1)}s / {totalDuration}s
+                    </div>
+                    
+                    {/* Current word display */}
+                    {subtitles.length > 0 && (
+                      <div className="p-4 rounded-lg bg-black/30 text-center">
+                        <p className="text-2xl font-bold text-white animate-pulse">
+                          {getCurrentWord() || "..."}
+                        </p>
+                      </div>
+                    )}
+                    
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowVoiceDialog(true)}
+                      className="w-full border-white/20 text-white hover:bg-white/10"
+                    >
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      Regenerar Áudio
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    onClick={() => setShowVoiceDialog(true)}
+                    disabled={!ttsConfig?.configured}
+                    className="w-full bg-pink-500 hover:bg-pink-400 text-white"
+                  >
+                    <Wand2 className="h-4 w-4 mr-2" />
+                    Gerar Narração
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+            
+            {/* Script Preview */}
+            <Card className="bg-white/10 border-white/20 text-white">
+              <CardHeader>
+                <CardTitle className="text-lg">Roteiro</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {slidesData.map((slide) => (
+                  <div key={slide.type} className={`p-3 rounded-lg bg-${slide.color}-500/10 border border-${slide.color}-500/30`}>
+                    <p className={`text-xs font-medium text-${slide.color}-300 mb-1`}>
+                      {slide.label} ({slide.duration}s)
+                    </p>
+                    <p className="text-sm text-white">{slide.text || "—"}</p>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+            
+            {/* Status */}
+            <Card className="bg-white/10 border-white/20 text-white">
+              <CardContent className="p-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-purple-200">Vídeos</span>
+                    <span className={`text-sm ${hasAllVideos ? "text-green-400" : "text-yellow-400"}`}>
+                      {slides?.length || 0}/5
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-purple-200">Narração</span>
+                    <span className={`text-sm ${hasAudio ? "text-green-400" : "text-yellow-400"}`}>
+                      {hasAudio ? "Pronto" : "Pendente"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-purple-200">Legendas</span>
+                    <span className={`text-sm ${subtitles.length > 0 ? "text-green-400" : "text-yellow-400"}`}>
+                      {subtitles.length > 0 ? `${subtitles.length} palavras` : "Pendente"}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </main>
+      
+      {/* Voice Selection Dialog */}
+      <Dialog open={showVoiceDialog} onOpenChange={setShowVoiceDialog}>
+        <DialogContent className="bg-gray-900 border-white/20 text-white">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mic className="h-5 w-5 text-pink-400" />
+              Selecionar Voz
+            </DialogTitle>
+            <DialogDescription className="text-purple-200">
+              Escolha uma voz para a narração do Reel
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <Select value={selectedVoice} onValueChange={setSelectedVoice}>
+              <SelectTrigger className="bg-white/10 border-white/20 text-white">
+                <SelectValue placeholder="Selecione uma voz" />
+              </SelectTrigger>
+              <SelectContent className="bg-gray-900 border-white/20">
+                {allVoices.map((voice) => (
+                  <SelectItem 
+                    key={voice.id} 
+                    value={voice.id}
+                    className="text-white hover:bg-white/10"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span>{voice.name}</span>
+                      <span className="text-xs text-purple-300">
+                        ({voice.type === "user" ? "Sua voz" : voice.gender})
+                      </span>
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            
+            {selectedVoice && (
+              <div className="p-3 rounded-lg bg-white/5 border border-white/10">
+                <p className="text-sm text-purple-200">
+                  {allVoices.find(v => v.id === selectedVoice)?.description}
+                </p>
+              </div>
+            )}
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowVoiceDialog(false)}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleGenerateTTS}
+              disabled={!selectedVoice || isGeneratingTTS}
+              className="bg-pink-500 hover:bg-pink-400 text-white"
+            >
+              {isGeneratingTTS ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Gerando...
+                </>
+              ) : (
+                <>
+                  <Wand2 className="h-4 w-4 mr-2" />
+                  Gerar Áudio
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Preview Dialog */}
+      <Dialog open={showPreviewDialog} onOpenChange={setShowPreviewDialog}>
+        <DialogContent className="bg-gray-900 border-white/20 text-white max-w-md max-h-[90vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Play className="h-5 w-5 text-pink-400" />
+              Preview do Reel
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="h-[60vh]">
+            <ReelPreview
+              slides={slidesData.map(s => ({
+                type: s.type,
+                videoUrl: s.videoUrl,
+                duration: s.duration,
+                text: s.text,
+              }))}
+              audioUrl={script?.audioUrl || null}
+              subtitles={subtitles}
+              subtitleStyle="tiktok"
+            />
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowPreviewDialog(false)}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              Fechar
+            </Button>
+            <Button
+              disabled={!canPreview}
+              className="bg-pink-500 hover:bg-pink-400 text-white"
+              onClick={() => {
+                toast.info("Exportação de vídeo em desenvolvimento. Por enquanto, use os vídeos individuais.");
+              }}
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Exportar Reel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

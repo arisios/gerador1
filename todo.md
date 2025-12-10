@@ -310,3 +310,109 @@
 - [ ] Fluxo: Projeto > Roteiro > Vídeos > Voz > Preview > Download
 - [ ] Preview do Reel antes de gerar
 - [ ] Download do vídeo final
+
+
+## Implementação Completa do Gerador de Reels (Sessão Atual)
+
+### Text-to-Speech com ElevenLabs
+- [ ] Criar helper para ElevenLabs API
+- [ ] Endpoint para gerar áudio TTS de um roteiro
+- [ ] Retornar timestamps por palavra para legendas
+- [ ] Interface para selecionar voz pré-definida
+- [ ] Interface para clonagem de voz (upload de áudio)
+- [ ] Salvar vozes clonadas do usuário
+
+### Upload de Vídeos para Slides
+- [ ] Endpoint para upload de vídeo por slide
+- [ ] Validação de duração (máx 5s por slide)
+- [ ] Armazenamento no S3
+- [ ] Interface de upload por slide na página do projeto
+- [ ] Preview do vídeo após upload
+
+### Legendas Sincronizadas
+- [ ] Gerar legendas a partir dos timestamps do TTS
+- [ ] Estilo TikTok (palavra por palavra com destaque)
+- [ ] Configurações de estilo (cor, posição, tamanho)
+- [ ] Preview das legendas na interface
+
+### Composição de Vídeo com FFmpeg
+- [ ] Instalar FFmpeg no servidor
+- [ ] Concatenar vídeos/imagens em sequência
+- [ ] Adicionar áudio TTS ao vídeo
+- [ ] Adicionar legendas como overlay
+- [ ] Exportar em 1080x1920 (9:16)
+- [ ] Limite de 25 segundos total
+
+### Preview e Download de Reels
+- [ ] Preview do Reel completo antes de gerar
+- [ ] Botão para renderizar vídeo final
+- [ ] Armazenamento temporário (30 dias)
+- [ ] Download do vídeo final
+- [ ] Contador de downloads
+
+
+## Implementação Completa do Gerador de Reels (Concluída)
+
+### Fase 1: Estrutura de Banco de Dados
+- [x] Tabela reelProjects (projetos de Reels)
+- [x] Tabela reelScripts (roteiros com estrutura Gancho + 3 Slides + CTA)
+- [x] Tabela reelSlides (vídeos de cada slide)
+- [x] Tabela userVoices (vozes clonadas do usuário)
+- [x] Tabela presetVoices (vozes pré-definidas)
+- [x] Tabela generatedReels (Reels finalizados)
+
+### Fase 2: Geração de Roteiros com IA
+- [x] Endpoint para gerar roteiro baseado em nicho e solução
+- [x] Estrutura: Gancho (3s) + Desenvolvimento (3-4 slides) + CTA (3s)
+- [x] Foco em ganchos ultra-impactantes para os primeiros 3 segundos
+- [x] Marcação de tempo por cena
+- [x] Interface de criação de projeto de Reels
+- [x] Página de projeto com visualização de roteiros
+- [x] Edição de roteiros
+- [x] Aprovação/rejeição de roteiros
+- [x] Abas separadas na Home (Carrosséis e Reels)
+
+### Fase 3: Text-to-Speech com ElevenLabs
+- [x] Helper para integração com ElevenLabs API
+- [x] Geração de áudio com timestamps por palavra
+- [x] Suporte a vozes pré-definidas
+- [x] Suporte a vozes clonadas do usuário
+- [x] Armazenamento de áudio no S3
+- [x] Salvamento de legendas sincronizadas (subtitlesJson)
+
+### Fase 4: Upload de Vídeos
+- [x] Upload de vídeos para cada slide (máx 5s cada)
+- [x] Validação de formato e tamanho
+- [x] Armazenamento no S3
+- [x] Preview de vídeos no editor
+- [x] Troca de vídeos existentes
+
+### Fase 5: Legendas Sincronizadas
+- [x] Componente SubtitleOverlay com estilos TikTok/YouTube/Minimal
+- [x] Sincronização palavra por palavra com áudio
+- [x] Highlight da palavra atual
+- [x] Geração de arquivos SRT/VTT/ASS
+- [x] Configuração de posição, cor e tamanho
+
+### Fase 6: Composição de Vídeo
+- [x] Helper para preparação de composição
+- [x] Geração de arquivo ASS para FFmpeg
+- [x] Geração de comando FFmpeg para composição
+- [x] Validação de configuração de composição
+- [x] Estrutura para processamento assíncrono
+
+### Fase 7: Preview e Download
+- [x] Componente ReelPreview com player sincronizado
+- [x] Reprodução de vídeos em sequência
+- [x] Sincronização de áudio com vídeos
+- [x] Indicador de progresso por slide
+- [x] Controles de play/pause/reset/mute
+- [x] Página de edição de Reel completa
+
+### Testes Unitários
+- [x] Testes para gerenciamento de projetos
+- [x] Testes para geração de roteiros
+- [x] Testes para integração TTS
+- [x] Testes para upload de vídeos
+- [x] Testes para composição de vídeo
+- [x] Testes para Reels gerados

@@ -2100,6 +2100,314 @@ Responda APENAS em JSON válido:
         return { success: true };
       }),
   }),
+
+  // ============ TEXT-TO-SPEECH ROUTES ============
+  tts: router({
+    // Get available preset voices
+    getPresetVoices: protectedProcedure.query(async () => {
+      // Return hardcoded preset voices (ElevenLabs voices)
+      return [
+        { id: "EXAVITQu4vr4xnSDxMaL", name: "Sarah", gender: "female", description: "Voz feminina suave e profissional" },
+        { id: "JBFqnCBsd6RMkjVDRZzb", name: "George", gender: "male", description: "Voz masculina grave e confiante" },
+        { id: "onwK4e9ZLuTAKqWW03F9", name: "Daniel", gender: "male", description: "Voz masculina jovem e dinâmica" },
+        { id: "XB0fDUnXU5powFXDhCwa", name: "Charlotte", gender: "female", description: "Voz feminina energética" },
+        { id: "pFZP5JQG7iQjIQuC4Bku", name: "Lily", gender: "female", description: "Voz feminina jovem e amigável" },
+      ];
+    }),
+
+    // Check if ElevenLabs is configured
+    isConfigured: protectedProcedure.query(async () => {
+      return { configured: !!process.env.ELEVENLABS_API_KEY };
+    }),
+
+    // Generate TTS for a script
+    generateForScript: protectedProcedure
+      .input(z.object({
+        scriptId: z.number(),
+        voiceId: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const script = await db.getReelScriptById(input.scriptId);
+        if (!script) throw new Error("Roteiro não encontrado");
+
+        // Combine all text parts
+        const fullText = [
+          script.hookText,
+          script.slide1Text,
+          script.slide2Text,
+          script.slide3Text,
+          script.ctaText,
+        ].filter(Boolean).join(". ");
+
+        if (!fullText.trim()) {
+          throw new Error("Roteiro não tem texto para narrar");
+        }
+
+        // Import ElevenLabs helper dynamically
+        const { generateSpeechWithTimestamps } = await import("./_core/elevenlabs");
+
+        try {
+          const result = await generateSpeechWithTimestamps({
+            text: fullText,
+            voiceId: input.voiceId,
+            languageCode: "pt",
+          });
+
+          // Convert base64 to buffer and upload to S3
+          const audioBuffer = Buffer.from(result.audioBase64, "base64");
+          const fileKey = `reels/audio/${input.scriptId}/${Date.now()}.mp3`;
+          const { url } = await storagePut(fileKey, audioBuffer, "audio/mpeg");
+
+          // Save subtitles JSON
+          const subtitlesJson = JSON.stringify(result.words);
+
+          // Update script with audio URL and subtitles
+          await db.updateReelScript(input.scriptId, {
+            audioUrl: url,
+            audioFileKey: fileKey,
+            subtitlesJson,
+          });
+
+          return {
+            success: true,
+            audioUrl: url,
+            duration: result.duration,
+            wordCount: result.words.length,
+          };
+        } catch (error: any) {
+          throw new Error(`Erro ao gerar áudio: ${error.message}`);
+        }
+      }),
+
+    // Clone user voice
+    cloneVoice: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        audioBase64: z.string(), // Base64 encoded audio file
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { cloneVoice } = await import("./_core/elevenlabs");
+
+        try {
+          const audioBuffer = Buffer.from(input.audioBase64, "base64");
+          const result = await cloneVoice({
+            name: input.name,
+            audioFiles: [audioBuffer],
+          });
+
+          // Save to user voices
+          const id = await db.createUserVoice({
+            userId: ctx.user.id,
+            name: input.name,
+            voiceId: result.voiceId,
+            provider: "elevenlabs",
+            isDefault: 0,
+          });
+
+          return { success: true, id, voiceId: result.voiceId };
+        } catch (error: any) {
+          throw new Error(`Erro ao clonar voz: ${error.message}`);
+        }
+      }),
+  }),
+
+  // ============ REEL VIDEO UPLOAD ROUTES ============
+  reelVideo: router({
+    // Upload video for a slide
+    upload: protectedProcedure
+      .input(z.object({
+        scriptId: z.number(),
+        slideType: z.enum(["hook", "slide1", "slide2", "slide3", "cta"]),
+        videoBase64: z.string(),
+        mimeType: z.string().default("video/mp4"),
+      }))
+      .mutation(async ({ input }) => {
+        const script = await db.getReelScriptById(input.scriptId);
+        if (!script) throw new Error("Roteiro não encontrado");
+
+        // Convert base64 to buffer
+        const videoBuffer = Buffer.from(input.videoBase64, "base64");
+
+        // Check file size (max 10MB)
+        if (videoBuffer.length > 10 * 1024 * 1024) {
+          throw new Error("Vídeo muito grande. Máximo: 10MB");
+        }
+
+        // Upload to S3
+        const fileKey = `reels/videos/${input.scriptId}/${input.slideType}/${Date.now()}.mp4`;
+        const { url } = await storagePut(fileKey, videoBuffer, input.mimeType);
+
+        // Get or create slide
+        const slides = await db.getReelSlidesByScript(input.scriptId);
+        const slideNumberMap = { hook: 1, slide1: 2, slide2: 3, slide3: 4, cta: 5 };
+        const slideNum = slideNumberMap[input.slideType];
+        
+        let slide = slides.find(s => s.slideNumber === slideNum);
+        
+        if (slide) {
+          // Update existing slide
+          await db.updateReelSlide(slide.id, {
+            videoUrl: url,
+            videoFileKey: fileKey,
+            videoSource: "upload",
+          });
+        } else {
+          // Create new slide
+          const textField = {
+            hook: script.hookText,
+            slide1: script.slide1Text,
+            slide2: script.slide2Text,
+            slide3: script.slide3Text,
+            cta: script.ctaText,
+          }[input.slideType];
+
+          const durationField = {
+            hook: script.hookDuration,
+            slide1: script.slide1Duration,
+            slide2: script.slide2Duration,
+            slide3: script.slide3Duration,
+            cta: script.ctaDuration,
+          }[input.slideType];
+
+          await db.createReelSlides([{
+            scriptId: input.scriptId,
+            slideNumber: slideNum,
+            slideType: input.slideType,
+            text: textField || "",
+            duration: durationField,
+            videoUrl: url,
+            videoFileKey: fileKey,
+            videoSource: "upload",
+          }]);
+        }
+
+        return { success: true, url };
+      }),
+
+    // Get slides with videos for a script
+    getSlides: protectedProcedure
+      .input(z.object({ scriptId: z.number() }))
+      .query(async ({ input }) => {
+        const slides = await db.getReelSlidesByScript(input.scriptId);
+        return slides.sort((a, b) => a.slideNumber - b.slideNumber);
+      }),
+  }),
+
+  // ============ VIDEO COMPOSITION ROUTES ============
+  composition: router({
+    // Prepare composition data for a script
+    prepare: protectedProcedure
+      .input(z.object({ scriptId: z.number() }))
+      .mutation(async ({ input }) => {
+        const script = await db.getReelScriptById(input.scriptId);
+        if (!script) throw new Error("Roteiro não encontrado");
+
+        const slides = await db.getReelSlidesByScript(input.scriptId);
+        
+        // Check if all slides have videos
+        const requiredSlides = ["hook", "slide1", "slide2", "slide3", "cta"];
+        const missingVideos = requiredSlides.filter(
+          type => !slides.find(s => s.slideType === type && s.videoUrl)
+        );
+        
+        if (missingVideos.length > 0) {
+          throw new Error(`Vídeos faltando para: ${missingVideos.join(", ")}`);
+        }
+
+        if (!script.audioUrl) {
+          throw new Error("Narração não gerada. Gere o áudio primeiro.");
+        }
+
+        // Parse subtitles
+        let subtitles: Array<{ word: string; startTime: number; endTime: number }> = [];
+        if (script.subtitlesJson) {
+          try {
+            subtitles = typeof script.subtitlesJson === 'string' 
+              ? JSON.parse(script.subtitlesJson) 
+              : script.subtitlesJson as any;
+          } catch {
+            subtitles = [];
+          }
+        }
+
+        // Build composition config
+        const videos = slides
+          .sort((a, b) => a.slideNumber - b.slideNumber)
+          .map(s => ({
+            slideNumber: s.slideNumber,
+            slideType: s.slideType,
+            videoUrl: s.videoUrl!,
+            duration: s.duration,
+            text: s.text || "",
+          }));
+
+        const { prepareComposition } = await import("./_core/videoComposition");
+        
+        const composition = prepareComposition({
+          videos,
+          audioUrl: script.audioUrl,
+          subtitles,
+          outputFormat: "mp4",
+          resolution: { width: 1080, height: 1920 },
+          subtitleStyle: {
+            fontName: "Arial",
+            fontSize: 48,
+            primaryColor: "&H00FFFFFF",
+            highlightColor: "&H005555FF",
+            position: "bottom",
+          },
+        });
+
+        return {
+          success: true,
+          manifest: composition.manifest,
+          assSubtitles: composition.assSubtitles,
+          estimatedDuration: composition.estimatedDuration,
+        };
+      }),
+
+    // Create a generated reel record
+    createReel: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        scriptId: z.number(),
+        title: z.string(),
+        videoUrl: z.string(),
+        videoFileKey: z.string(),
+        thumbnailUrl: z.string().optional(),
+        duration: z.number(),
+        resolution: z.string().default("1080x1920"),
+      }))
+      .mutation(async ({ input }) => {
+        const id = await db.createGeneratedReel({
+          projectId: input.projectId,
+          scriptId: input.scriptId,
+          title: input.title,
+          videoUrl: input.videoUrl,
+          videoFileKey: input.videoFileKey,
+          thumbnailUrl: input.thumbnailUrl || null,
+          duration: input.duration,
+          downloadCount: 0,
+        });
+
+        return { success: true, id };
+      }),
+
+    // Get composition status (for future async processing)
+    getStatus: protectedProcedure
+      .input(z.object({ reelId: z.number() }))
+      .query(async ({ input }) => {
+        const reel = await db.getGeneratedReelById(input.reelId);
+        if (!reel) throw new Error("Reel não encontrado");
+
+        return {
+          id: reel.id,
+          videoUrl: reel.videoUrl,
+          duration: reel.duration,
+          downloadCount: reel.downloadCount,
+        };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

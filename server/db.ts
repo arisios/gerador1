@@ -858,3 +858,90 @@ export async function deleteGeneratedReel(id: number): Promise<void> {
   
   await db.delete(generatedReels).where(eq(generatedReels.id, id));
 }
+
+
+// ============ ADDITIONAL REEL FUNCTIONS ============
+
+export async function approveAllDraftScripts(projectId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const drafts = await db.select().from(reelScripts).where(
+    and(
+      eq(reelScripts.projectId, projectId),
+      eq(reelScripts.status, "draft")
+    )
+  );
+  
+  await db.update(reelScripts).set({ status: "approved" }).where(
+    and(
+      eq(reelScripts.projectId, projectId),
+      eq(reelScripts.status, "draft")
+    )
+  );
+  
+  return drafts.length;
+}
+
+export async function deleteAllDraftScripts(projectId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const drafts = await db.select().from(reelScripts).where(
+    and(
+      eq(reelScripts.projectId, projectId),
+      eq(reelScripts.status, "draft")
+    )
+  );
+  
+  // Delete slides for each draft script
+  for (const script of drafts) {
+    await db.delete(reelSlides).where(eq(reelSlides.scriptId, script.id));
+  }
+  
+  // Delete all draft scripts
+  await db.delete(reelScripts).where(
+    and(
+      eq(reelScripts.projectId, projectId),
+      eq(reelScripts.status, "draft")
+    )
+  );
+  
+  return drafts.length;
+}
+
+export async function updateReelSlideVideo(id: number, videoUrl: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(reelSlides).set({ videoUrl }).where(eq(reelSlides.id, id));
+}
+
+export async function updateReelSlideAudio(scriptId: number, audioUrl: string, subtitlesJson: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(reelScripts).set({ 
+    audioUrl,
+    subtitlesJson 
+  }).where(eq(reelScripts.id, scriptId));
+}
+
+export async function getApprovedScriptsByProject(projectId: number): Promise<ReelScript[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(reelScripts).where(
+    and(
+      eq(reelScripts.projectId, projectId),
+      eq(reelScripts.status, "approved")
+    )
+  ).orderBy(desc(reelScripts.createdAt));
+}
+
+export async function updateGeneratedReel(id: number, data: Partial<InsertGeneratedReel>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(generatedReels).set(data).where(eq(generatedReels.id, id));
+}

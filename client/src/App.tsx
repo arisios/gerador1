@@ -9,6 +9,7 @@ import NewProject from "./pages/NewProject";
 import Project from "./pages/Project";
 import NewReelProject from "./pages/NewReelProject";
 import ReelProject from "./pages/ReelProject";
+import ReelEditor from "./pages/ReelEditor";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/project/:id" component={Project} />
       <Route path="/reel/new" component={NewReelProject} />
       <Route path="/reel/:id" component={ReelProject} />
+      <Route path="/reel/edit/:scriptId" component={ReelEditor} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
