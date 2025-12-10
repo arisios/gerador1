@@ -158,6 +158,14 @@ export async function getPainsByProject(projectId: number): Promise<Pain[]> {
   return db.select().from(pains).where(eq(pains.projectId, projectId));
 }
 
+export async function getPainById(id: number): Promise<Pain | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(pains).where(eq(pains.id, id)).limit(1);
+  return result[0];
+}
+
 export async function updatePain(id: number, data: Partial<InsertPain>): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

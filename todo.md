@@ -175,3 +175,12 @@
 - [x] Criar endpoint de exclusão de projeto no servidor (já existia)
 - [x] Adicionar botão de excluir na lista de projetos
 - [x] Implementar dialog de confirmação antes de excluir
+
+## Geração de Imagens Inteligente (Nova Funcionalidade)
+- [x] Analisar estrutura atual de geração de imagens
+- [x] Criar sistema de prompts específicos por tipo de slide (Gancho, Slide1, Slide2, MsgSub, CTA)
+- [x] Integrar contexto do nicho do projeto nos prompts
+- [x] Integrar texto da dor/carrossel nos prompts
+- [x] Usar IA para gerar prompts personalizados para cada carrossel
+- [x] Garantir variedade de prompts (100+ diferentes por projeto)
+- [x] Alinhar imagens com a proposta visual de cada slide

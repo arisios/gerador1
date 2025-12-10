@@ -1040,6 +1040,11 @@ Responda APENAS em JSON válido:
         referenceImageIds: z.array(z.number()).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
+        // Get project info for context
+        const project = await db.getProjectById(input.projectId);
+        if (!project) throw new Error("Projeto não encontrado");
+        const niche = project.niche;
+        
         // Get reference images
         const referenceImages: string[] = [];
         if (input.referenceImageIds && input.referenceImageIds.length > 0) {
@@ -1052,152 +1057,177 @@ Responda APENAS em JSON válido:
         }
 
         // Get carousels to use their texts for varied prompts
-        const carousels = await db.getCarouselsByProject(input.projectId);
-        const approvedCarousels = carousels.filter(c => c.status === "approved");
+        const allCarousels = await db.getCarouselsByProject(input.projectId);
+        const approvedCarousels = allCarousels.filter(c => c.status === "approved");
         
-        // Build prompts based on actual carousel texts for variety
-        const generatePromptFromText = (text: string | null, type: string): string => {
-          if (!text) return getDefaultPrompt(type);
+        // Get pains for context
+        const pains = await db.getPainsByProject(input.projectId);
+        const selectedPains = pains.filter(p => p.isSelected === 1);
+        
+        // Generate intelligent prompts using AI based on carousel context
+        const generateSmartPrompt = async (carousel: any, type: string): Promise<string> => {
+          const pain = selectedPains.find(p => p.id === carousel.painId);
+          const painName = pain?.name || "";
+          const painDescription = pain?.description || "";
           
-          // Extract key themes from the text
+          const slideTexts = {
+            hook: carousel.hookText || "",
+            slide1: carousel.slide1Text || "",
+            slide2: carousel.slide2Text || "",
+            msgSub: carousel.msgSubText || "",
+            cta: carousel.ctaText || "",
+          };
+          
+          const currentText = slideTexts[type as keyof typeof slideTexts];
+          
+          // Define the visual purpose of each slide type
+          const slideVisualPurpose: Record<string, string> = {
+            hook: "Imagem de IMPACTO que captura atenção imediata. Deve mostrar a DOR/PROBLEMA de forma visceral e emocional. Expressão de frustração, desespero, cansaço ou choque.",
+            slide1: "Imagem que mostra o PROBLEMA/ERRO comum. Deve ilustrar o comportamento errado ou a situação negativa que a pessoa vive. Ambiente de conflito ou hábito ruim.",
+            slide2: "Imagem de TRANSFORMAÇÃO/SOLUÇÃO. Deve mostrar a mudança positiva, o resultado desejado. Expressão de felicidade, satisfação, conquista.",
+            msgSub: "Mockup de CELULAR/APP mostrando conteúdo digital. Deve parecer uma captura de tela de app, chat ou plano. Design moderno e profissional.",
+            cta: "Imagem de AÇÃO/ENGAJAMENTO. Pessoa interagindo com celular, curiosa, empolgada. Expressão de interesse e motivação.",
+          };
+          
+          try {
+            const response = await invokeLLM({
+              messages: [
+                {
+                  role: "system",
+                  content: `Você é um especialista em criar prompts para geração de imagens fotorrealistas para carrosséis de TikTok.
+
+NICHO DO PROJETO: ${niche}
+DOR/PROBLEMA: ${painName} - ${painDescription}
+
+Regras para criar o prompt:
+1. A imagem deve ser FOTORREALISTA, estilo fotografia profissional
+2. Protagonista: mulher brasileira, aparência natural e relatável
+3. Formato vertical 9:16 (stories/reels)
+4. Iluminação natural ou suave
+5. Fundo simples e desfocado
+6. A imagem deve ILUSTRAR VISUALMENTE o texto do slide
+7. NÃO incluir texto na imagem
+8. Ser específico sobre expressão facial, postura, ambiente
+9. Incluir detalhes de cor, luz e composição`
+                },
+                {
+                  role: "user",
+                  content: `Crie um prompt de imagem para este slide:
+
+TIPO: ${type.toUpperCase()}
+PROPÓSITO VISUAL: ${slideVisualPurpose[type]}
+TEXTO DO SLIDE: "${currentText}"
+
+Contexto dos outros slides:
+- Gancho: ${slideTexts.hook}
+- Slide 1: ${slideTexts.slide1}
+- Slide 2: ${slideTexts.slide2}
+
+Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máximo 200 caracteres e ser muito específico.`
+                }
+              ],
+            });
+            
+            const content = response.choices[0]?.message?.content;
+            const generatedPrompt = typeof content === "string" ? content.trim() : "";
+            if (generatedPrompt && generatedPrompt.length > 20) {
+              return generatedPrompt;
+            }
+          } catch (error) {
+            console.error("Error generating smart prompt:", error);
+          }
+          
+          // Fallback to context-aware default
+          return generateContextPrompt(type, niche, painName, currentText);
+        };
+        
+        // Generate context-aware prompt without AI
+        const generateContextPrompt = (type: string, niche: string, painName: string, text: string): string => {
+          const nicheLower = niche.toLowerCase();
           const textLower = text.toLowerCase();
           
-          // Determine emotion/scene based on text content
+          // Determine niche-specific elements
+          let nicheContext = "";
+          let nicheProps = "";
+          
+          if (nicheLower.includes("emagrecimento") || nicheLower.includes("dieta") || nicheLower.includes("peso")) {
+            nicheContext = "contexto de alimentação e saúde";
+            nicheProps = "balança, espelho, roupas, comida";
+          } else if (nicheLower.includes("fitness") || nicheLower.includes("treino") || nicheLower.includes("academia")) {
+            nicheContext = "ambiente de exercícios e treino";
+            nicheProps = "academia, pesos, roupa de treino";
+          } else if (nicheLower.includes("finanças") || nicheLower.includes("dinheiro") || nicheLower.includes("investimento")) {
+            nicheContext = "contexto financeiro e profissional";
+            nicheProps = "notebook, calculadora, documentos";
+          } else if (nicheLower.includes("relacionamento") || nicheLower.includes("amor")) {
+            nicheContext = "contexto de relacionamentos";
+            nicheProps = "celular, ambiente aconchegante";
+          } else if (nicheLower.includes("produtividade") || nicheLower.includes("carreira")) {
+            nicheContext = "ambiente de trabalho e produtividade";
+            nicheProps = "escritório, computador, agenda";
+          } else if (nicheLower.includes("maternidade") || nicheLower.includes("mãe")) {
+            nicheContext = "contexto de maternidade";
+            nicheProps = "bebê, casa, ambiente familiar";
+          } else if (nicheLower.includes("beleza") || nicheLower.includes("skincare") || nicheLower.includes("maquiagem")) {
+            nicheContext = "contexto de beleza e autocuidado";
+            nicheProps = "espelho, produtos de beleza, banheiro";
+          } else if (nicheLower.includes("receita") || nicheLower.includes("culinária") || nicheLower.includes("cozinha")) {
+            nicheContext = "ambiente de cozinha e culinária";
+            nicheProps = "cozinha, ingredientes, utensílios";
+          }
+          
+          // Determine emotion based on slide type and text
           let emotion = "neutra";
-          let scene = "";
+          let action = "";
           
-          if (textLower.includes("cansad") || textLower.includes("exaust")) {
-            emotion = "cansada e exausta";
-            scene = "acordando de manhã ou após um longo dia";
-          } else if (textLower.includes("frustrad") || textLower.includes("raiva")) {
-            emotion = "frustrada";
-            scene = "olhando para a balança ou espelho";
-          } else if (textLower.includes("triste") || textLower.includes("chora")) {
-            emotion = "triste";
-            scene = "sozinha em casa";
-          } else if (textLower.includes("ansios") || textLower.includes("nervos")) {
-            emotion = "ansiosa";
-            scene = "olhando para comida ou celular";
-          } else if (textLower.includes("feliz") || textLower.includes("alegr")) {
-            emotion = "feliz e radiante";
-            scene = "sorrindo em ambiente iluminado";
-          } else if (textLower.includes("surpres") || textLower.includes("chocad")) {
-            emotion = "surpresa";
-            scene = "olhando para algo com expressão de choque";
-          } else if (textLower.includes("curios") || textLower.includes("interes")) {
+          if (type === "hook") {
+            if (textLower.includes("cansad") || textLower.includes("exaust")) {
+              emotion = "exausta e cansada";
+              action = "acordando ou após um longo dia";
+            } else if (textLower.includes("frustrad") || textLower.includes("raiva")) {
+              emotion = "frustrada e irritada";
+              action = "olhando para algo com desapontamento";
+            } else if (textLower.includes("medo") || textLower.includes("preocup")) {
+              emotion = "preocupada e ansiosa";
+              action = "pensativa, olhando para baixo";
+            } else if (textLower.includes("confus") || textLower.includes("perdid")) {
+              emotion = "confusa e perdida";
+              action = "com expressão de dúvida";
+            } else {
+              emotion = "chocada e surpresa negativamente";
+              action = "reagindo a algo inesperado";
+            }
+          } else if (type === "slide1") {
+            emotion = "culpada ou envergonhada";
+            action = "em situação de erro ou hábito ruim";
+          } else if (type === "slide2") {
+            emotion = "feliz e realizada";
+            action = "celebrando ou aproveitando resultado positivo";
+          } else if (type === "cta") {
             emotion = "curiosa e interessada";
-            scene = "olhando para o celular";
-          } else if (textLower.includes("confus") || textLower.includes("perdid")) {
-            emotion = "confusa";
-            scene = "pensativa";
-          } else if (textLower.includes("motiv") || textLower.includes("determin")) {
-            emotion = "motivada e determinada";
-            scene = "em ação, fazendo algo";
-          } else if (textLower.includes("medo") || textLower.includes("preocup")) {
-            emotion = "preocupada";
-            scene = "pensativa olhando para baixo";
+            action = "olhando para o celular com interesse";
           }
           
-          // Determine context based on keywords
-          let context = "";
-          if (textLower.includes("comida") || textLower.includes("comer") || textLower.includes("dieta")) {
-            context = "em contexto de alimentação";
-          } else if (textLower.includes("exercício") || textLower.includes("treino") || textLower.includes("academia")) {
-            context = "em ambiente de exercícios";
-          } else if (textLower.includes("roupa") || textLower.includes("vestir") || textLower.includes("espelho")) {
-            context = "se olhando no espelho ou experimentando roupas";
-          } else if (textLower.includes("noite") || textLower.includes("madrugada")) {
-            context = "à noite, iluminação baixa";
-          } else if (textLower.includes("manhã") || textLower.includes("acordar")) {
-            context = "de manhã, luz natural suave";
+          if (type === "msgSub") {
+            return `Mockup de celular moderno mostrando app relacionado a ${niche}. Interface limpa e profissional com gráficos ou lista. Fundo gradiente suave em tons de roxo. Design minimalista.`;
           }
           
-          return `Uma mulher brasileira com expressão ${emotion}, ${scene}${context ? ", " + context : ""}. Estilo fotográfico realista, iluminação natural. Contexto do texto: ${text.substring(0, 100)}`;
+          return `Uma mulher brasileira com expressão ${emotion}, ${action}. ${nicheContext ? "Em " + nicheContext + "." : ""} ${nicheProps ? "Elementos visíveis: " + nicheProps + "." : ""} Estilo fotográfico realista, iluminação natural, fundo levemente desfocado. Relacionado a: ${painName || niche}.`;
         };
         
-        const getDefaultPrompt = (type: string): string => {
-          const defaults: Record<string, string[]> = {
-            hook: [
-              "Uma mulher brasileira com expressão de frustração olhando para uma balança, iluminação natural",
-              "Close-up de uma pessoa com expressão de choque, iluminação dramática",
-              "Uma mulher brasileira cansada acordando de manhã, expressão de desanimo",
-              "Uma pessoa frustrada olhando para roupas que não servem mais",
-              "Uma mulher brasileira com expressão de surpresa negativa, close-up",
-              "Uma pessoa ansiosa olhando para a balança com medo",
-              "Uma mulher brasileira estressada no trabalho, expressão de cansaço",
-              "Close-up de rosto com expressão de desespero, lágrimas nos olhos",
-              "Uma pessoa confusa olhando para o espelho, expressão de dúvida",
-              "Uma mulher brasileira sozinha à noite, expressão melancólica",
-            ],
-            slide1: [
-              "Uma pessoa comendo fast-food escondido à noite, luz de geladeira",
-              "Geladeira aberta à noite com mão pegando comida",
-              "Uma pessoa estressada comendo doces no trabalho",
-              "Mesa cheia de embalagens de fast-food vazias",
-              "Uma pessoa ansiosa olhando para comida, conflito interno",
-              "Uma mulher brasileira comendo compulsivamente, expressão de culpa",
-              "Pessoa deitada no sofá comendo salgadinhos, expressão de tédio",
-              "Uma mulher brasileira escondendo comida, expressão de vergonha",
-              "Pessoa olhando para o prato vazio com expressão de arrependimento",
-              "Uma mulher brasileira estressada na cozinha, ambiente caótico",
-            ],
-            slide2: [
-              "Uma mulher brasileira feliz preparando salada colorida, sorrindo",
-              "Uma pessoa satisfeita comendo refeição saudável",
-              "Cozinha organizada com frutas e legumes coloridos",
-              "Uma mulher brasileira sorrindo enquanto cozinha",
-              "Prato colorido com comida saudável, apresentação bonita",
-              "Uma pessoa radiante tomando café da manhã saudável",
-              "Uma mulher brasileira se exercitando com expressão de alegria",
-              "Pessoa sorridente olhando para o espelho satisfeita",
-              "Uma mulher brasileira experimentando roupa que coube",
-              "Pessoa feliz na balança com expressão de vitória",
-            ],
-            msgSub: [
-              "Mockup de celular com app de receitas saudáveis, design limpo",
-              "Mockup de iPhone com plano alimentar semanal colorido",
-              "Mockup de smartphone com app de dieta e gráficos de progresso",
-              "Mockup de celular com lista de receitas saudáveis",
-              "Mockup de iPhone com dashboard de nutrição, cores vibrantes",
-              "Mockup de celular com chat de suporte nutricional",
-              "Mockup de smartphone com calendário de refeições",
-              "Mockup de iPhone com fotos de antes e depois",
-              "Mockup de celular com notificação de lembrete de água",
-              "Mockup de smartphone com comunidade de apoio",
-            ],
-            cta: [
-              "Uma mulher brasileira curiosa olhando para o celular",
-              "Uma pessoa sorrindo enquanto digita no celular",
-              "Uma mulher brasileira com expressão de descoberta",
-              "Close-up de mãos segurando celular com interesse",
-              "Uma pessoa animada mostrando algo no celular",
-              "Uma mulher brasileira empolgada lendo mensagem",
-              "Pessoa com expressão de esperança olhando para tela",
-              "Uma mulher brasileira motivada após ler algo",
-              "Pessoa sorridente compartilhando conteúdo no celular",
-              "Uma mulher brasileira confiante segurando celular",
-            ],
-          };
-          const prompts = defaults[type] || defaults.hook;
-          return prompts[Math.floor(Math.random() * prompts.length)];
-        };
-        
-        // Build prompts - use carousel texts when available for variety
+        // Build prompts - use AI for approved carousels, fallback for others
         const prompts: string[] = [];
-        const textField = input.type === "hook" ? "hookText" : 
-                          input.type === "slide1" ? "slide1Text" :
-                          input.type === "slide2" ? "slide2Text" :
-                          input.type === "msgSub" ? "msgSubText" : "ctaText";
         
         for (let i = 0; i < input.count; i++) {
           if (i < approvedCarousels.length) {
-            // Use carousel text for variety
+            // Use AI to generate smart prompt based on carousel context
             const carousel = approvedCarousels[i];
-            const text = (carousel as any)[textField] as string | null;
-            prompts.push(generatePromptFromText(text, input.type));
+            const smartPrompt = await generateSmartPrompt(carousel, input.type);
+            prompts.push(smartPrompt);
           } else {
-            // Use default prompts with variety
-            prompts.push(getDefaultPrompt(input.type));
+            // Use context-aware default
+            const painName = selectedPains[i % selectedPains.length]?.name || "";
+            prompts.push(generateContextPrompt(input.type, niche, painName, ""));
           }
         }
         
