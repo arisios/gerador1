@@ -1444,6 +1444,30 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
         await db.incrementCarouselDownloadCount(input.id);
         return { success: true };
       }),
+
+    // Approve all pending carousels for a project
+    approveAll: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .mutation(async ({ input }) => {
+        const count = await db.approveAllPendingCarousels(input.projectId);
+        return { approved: count };
+      }),
+
+    // Delete a single carousel
+    deleteCarousel: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteCarousel(input.id);
+        return { success: true };
+      }),
+
+    // Delete all pending carousels for a project
+    deleteAllPending: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .mutation(async ({ input }) => {
+        const count = await db.deleteAllPendingCarousels(input.projectId);
+        return { deleted: count };
+      }),
   }),
 
   // ============ SCREENSHOT/MOCKUP ROUTES ============

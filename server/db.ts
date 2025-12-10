@@ -402,6 +402,59 @@ export async function incrementCarouselDownloadCount(id: number): Promise<void> 
   }
 }
 
+export async function approveAllPendingCarousels(projectId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Get count of pending carousels
+  const pending = await db.select().from(carousels).where(
+    and(
+      eq(carousels.projectId, projectId),
+      eq(carousels.status, "pending")
+    )
+  );
+  
+  // Update all pending to approved
+  await db.update(carousels).set({ status: "approved" }).where(
+    and(
+      eq(carousels.projectId, projectId),
+      eq(carousels.status, "pending")
+    )
+  );
+  
+  return pending.length;
+}
+
+export async function deleteCarousel(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(carousels).where(eq(carousels.id, id));
+}
+
+export async function deleteAllPendingCarousels(projectId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Get count of pending carousels (status pending OR approved but not finalized)
+  const pending = await db.select().from(carousels).where(
+    and(
+      eq(carousels.projectId, projectId),
+      eq(carousels.isFinalized, 0)
+    )
+  );
+  
+  // Delete all non-finalized carousels
+  await db.delete(carousels).where(
+    and(
+      eq(carousels.projectId, projectId),
+      eq(carousels.isFinalized, 0)
+    )
+  );
+  
+  return pending.length;
+}
+
 export async function autoAssignImagesToCarousels(projectId: number): Promise<number> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");

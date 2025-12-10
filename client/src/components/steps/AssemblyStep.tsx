@@ -127,6 +127,46 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     onSuccess: () => refetchFinalized(),
   });
 
+  // Mutations para gerenciamento de carrosséis pendentes
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showDeleteAllConfirm, setShowDeleteAllConfirm] = useState(false);
+
+  const approveAllMutation = trpc.assembly.approveAll.useMutation({
+    onSuccess: (data: { approved: number }) => {
+      toast.success(`${data.approved} carrosséis aprovados!`);
+      refetchPending();
+      refetchFinalized();
+    },
+    onError: (error) => {
+      toast.error("Erro ao aprovar: " + error.message);
+    },
+  });
+
+  const deleteCarouselMutation = trpc.assembly.deleteCarousel.useMutation({
+    onSuccess: () => {
+      toast.success("Carrossel excluído!");
+      setCurrentCarouselIndex(prev => Math.max(0, prev - 1));
+      refetchPending();
+      refetchFinalized();
+    },
+    onError: (error) => {
+      toast.error("Erro ao excluir: " + error.message);
+    },
+  });
+
+  const deleteAllPendingMutation = trpc.assembly.deleteAllPending.useMutation({
+    onSuccess: (data) => {
+      toast.success(`${data.deleted} carrosséis excluídos!`);
+      setCurrentCarouselIndex(0);
+      setShowDeleteAllConfirm(false);
+      refetchPending();
+      refetchFinalized();
+    },
+    onError: (error) => {
+      toast.error("Erro ao excluir: " + error.message);
+    },
+  });
+
   const regenerateTitleMutation = trpc.carousel.regenerateTitle.useMutation({
     onSuccess: (data) => {
       setEditedTexts(prev => ({ ...prev, title: data.title }));
@@ -1037,6 +1077,46 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                         {countSlidesWithImages(currentCarousel)}/5 slides com imagem
                       </div>
 
+                      {/* Botões de Gerenciamento */}
+                      <div className="flex gap-2 mb-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => deleteCarouselMutation.mutate({ id: currentCarousel.id })}
+                          disabled={deleteCarouselMutation.isPending}
+                          className="flex-1 border-red-500/50 text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                        >
+                          {deleteCarouselMutation.isPending ? (
+                            <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                          ) : (
+                            <Trash2 className="h-3 w-3 mr-1" />
+                          )}
+                          Excluir Este
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setShowDeleteAllConfirm(true)}
+                          className="flex-1 border-red-500/50 text-red-400 hover:bg-red-500/20 hover:text-red-300"
+                        >
+                          <Trash2 className="h-3 w-3 mr-1" />
+                          Excluir Todos
+                        </Button>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={() => approveAllMutation.mutate({ projectId })}
+                          disabled={approveAllMutation.isPending}
+                          className="flex-1 bg-yellow-500 hover:bg-yellow-400 text-black font-bold"
+                        >
+                          {approveAllMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                          ) : (
+                            <Check className="h-4 w-4 mr-2" />
+                          )}
+                          Aprovar Todos ({pendingCount})
+                        </Button>
+                      </div>
                       <Button
                         onClick={handleFinalizeCarousel}
                         disabled={finalizeCarousel.isPending || countSlidesWithImages(currentCarousel) === 0}
@@ -1822,6 +1902,42 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
             >
               <Sparkles className="h-4 w-4 mr-2" />
               Gerar {imageCount} Imagens
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Delete All Dialog */}
+      <Dialog open={showDeleteAllConfirm} onOpenChange={setShowDeleteAllConfirm}>
+        <DialogContent className="bg-gray-900 border-red-500/50 text-white max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-400">
+              <Trash2 className="h-5 w-5" />
+              Excluir Todos os Pendentes
+            </DialogTitle>
+            <DialogDescription className="text-gray-300">
+              Tem certeza que deseja excluir todos os {pendingCount} carrosséis pendentes? Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowDeleteAllConfirm(false)}
+              className="border-gray-600"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => deleteAllPendingMutation.mutate({ projectId })}
+              disabled={deleteAllPendingMutation.isPending}
+              className="bg-red-500 hover:bg-red-600 text-white"
+            >
+              {deleteAllPendingMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-2" />
+              )}
+              Excluir Todos ({pendingCount})
             </Button>
           </DialogFooter>
         </DialogContent>

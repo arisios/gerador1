@@ -216,3 +216,11 @@
 - [x] Permitir editar a solução em projetos existentes (via endpoint update)
 - [x] Integrar solução na geração de textos pela IA (especialmente Slide2, MsgSub e CTA)
 - [x] Garantir que o produto seja apresentado como resposta às dores
+
+## Gerenciamento de Carrosséis Pendentes (Nova Funcionalidade)
+- [x] Criar endpoint para aprovar todos os carrosséis pendentes de um projeto
+- [x] Criar endpoint para excluir um carrossel específico
+- [x] Criar endpoint para excluir todos os carrosséis pendentes de um projeto
+- [x] Adicionar botão "Aprovar Todos" na interface de Montagem
+- [x] Adicionar botão "Excluir Este" no carrossel atual
+- [x] Adicionar botão "Excluir Todos Pendentes" com confirmação
