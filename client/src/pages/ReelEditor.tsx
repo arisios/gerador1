@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   ArrowLeft, Check, Download, Film, Loader2, Mic, MicOff, 
   Pause, Play, Plus, RefreshCw, Trash2, Upload, Video, 
-  Volume2, VolumeX, Wand2, X, AlertCircle, Settings
+  Volume2, VolumeX, Wand2, X, AlertCircle, Settings, Sparkles, Zap
 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
@@ -47,6 +47,9 @@ export default function ReelEditor() {
   const [showPreviewDialog, setShowPreviewDialog] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [subtitleStyle, setSubtitleStyle] = useState<"tiktok" | "youtube" | "minimal">("tiktok");
+  const [generatingVideoSlide, setGeneratingVideoSlide] = useState<SlideType | null>(null);
+  const [isGeneratingAllVideos, setIsGeneratingAllVideos] = useState(false);
+  const [showAIVideoDialog, setShowAIVideoDialog] = useState(false);
   
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRefs = useRef<{ [key: string]: HTMLVideoElement | null }>({});
@@ -90,6 +93,35 @@ export default function ReelEditor() {
     onError: (error) => {
       toast.error("Erro ao enviar vídeo: " + error.message);
       setUploadingSlide(null);
+    },
+  });
+
+  // AI Video Generation
+  const { data: videoGenStatus } = trpc.videoGen.isAvailable.useQuery();
+  const { data: providersStatus } = trpc.videoGen.getProvidersStatus.useQuery();
+
+  const generateVideoForSlide = trpc.videoGen.generateForSlide.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Vídeo gerado com ${data.provider}!`);
+      refetchSlides();
+      setGeneratingVideoSlide(null);
+    },
+    onError: (error) => {
+      toast.error("Erro ao gerar vídeo: " + error.message);
+      setGeneratingVideoSlide(null);
+    },
+  });
+
+  const generateAllVideos = trpc.videoGen.generateAllForScript.useMutation({
+    onSuccess: (data) => {
+      toast.success(`${data.successCount} vídeos gerados! Custo: $${data.totalCost.toFixed(2)}`);
+      refetchSlides();
+      setIsGeneratingAllVideos(false);
+      setShowAIVideoDialog(false);
+    },
+    onError: (error) => {
+      toast.error("Erro ao gerar vídeos: " + error.message);
+      setIsGeneratingAllVideos(false);
     },
   });
 
@@ -363,20 +395,46 @@ export default function ReelEditor() {
                             </div>
                           </>
                         ) : (
-                          <button
-                            onClick={() => fileInputRefs.current[slide.type]?.click()}
-                            disabled={uploadingSlide === slide.type}
-                            className="w-full h-full flex flex-col items-center justify-center gap-2 hover:bg-white/10 transition-colors"
-                          >
-                            {uploadingSlide === slide.type ? (
-                              <Loader2 className="h-8 w-8 animate-spin text-pink-400" />
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-2">
+                            {uploadingSlide === slide.type || generatingVideoSlide === slide.type ? (
+                              <div className="flex flex-col items-center gap-2">
+                                <Loader2 className="h-8 w-8 animate-spin text-pink-400" />
+                                <span className="text-xs text-white/50">
+                                  {generatingVideoSlide === slide.type ? "Gerando com IA..." : "Enviando..."}
+                                </span>
+                              </div>
                             ) : (
                               <>
-                                <Upload className="h-8 w-8 text-white/50" />
-                                <span className="text-xs text-white/50">Upload</span>
+                                <button
+                                  onClick={() => fileInputRefs.current[slide.type]?.click()}
+                                  className="flex flex-col items-center gap-1 hover:text-pink-300 transition-colors"
+                                >
+                                  <Upload className="h-6 w-6 text-white/50" />
+                                  <span className="text-xs text-white/50">Upload</span>
+                                </button>
+                                <div className="text-xs text-white/30">ou</div>
+                                <button
+                                  onClick={() => {
+                                    if (!videoGenStatus?.available) {
+                                      toast.error("Configure uma API de vídeo nas configurações");
+                                      return;
+                                    }
+                                    setGeneratingVideoSlide(slide.type);
+                                    generateVideoForSlide.mutate({
+                                      scriptId: id,
+                                      slideType: slide.type,
+                                      prompt: slide.text || `Vídeo para ${slide.label}`,
+                                    });
+                                  }}
+                                  disabled={!videoGenStatus?.available}
+                                  className="flex flex-col items-center gap-1 hover:text-pink-300 transition-colors disabled:opacity-50"
+                                >
+                                  <Sparkles className="h-6 w-6 text-pink-400" />
+                                  <span className="text-xs text-pink-300">Gerar com IA</span>
+                                </button>
                               </>
                             )}
-                          </button>
+                          </div>
                         )}
                         
                         <input
@@ -398,11 +456,53 @@ export default function ReelEditor() {
                 </div>
                 
                 {!hasAllVideos && (
-                  <div className="mt-4 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 flex items-start gap-2">
-                    <AlertCircle className="h-4 w-4 text-yellow-400 mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-yellow-200">
-                      Faça upload de vídeos para todos os slides para poder gerar o preview
-                    </p>
+                  <div className="mt-4 space-y-3">
+                    <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 text-yellow-400 mt-0.5 flex-shrink-0" />
+                      <p className="text-sm text-yellow-200">
+                        Faça upload ou gere vídeos com IA para todos os slides
+                      </p>
+                    </div>
+                    
+                    {/* AI Video Generation Button */}
+                    <div className="p-4 rounded-lg bg-gradient-to-r from-pink-500/20 to-purple-500/20 border border-pink-500/30">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <Sparkles className="h-5 w-5 text-pink-400" />
+                          <span className="font-medium text-white">Geração de Vídeo por IA</span>
+                        </div>
+                        {videoGenStatus?.available ? (
+                          <span className="text-xs text-green-400 flex items-center gap-1">
+                            <Zap className="h-3 w-3" /> Disponível
+                          </span>
+                        ) : (
+                          <span className="text-xs text-red-400">Não configurado</span>
+                        )}
+                      </div>
+                      
+                      <p className="text-sm text-purple-200 mb-3">
+                        Gere vídeos automaticamente para todos os slides usando IA. 
+                        O sistema usa rodízio entre APIs gratuitas.
+                      </p>
+                      
+                      <Button
+                        onClick={() => setShowAIVideoDialog(true)}
+                        disabled={!videoGenStatus?.available || isGeneratingAllVideos}
+                        className="w-full bg-pink-500 hover:bg-pink-400 text-white"
+                      >
+                        {isGeneratingAllVideos ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Gerando vídeos...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="h-4 w-4 mr-2" />
+                            Gerar Todos com IA
+                          </>
+                        )}
+                      </Button>
+                    </div>
                   </div>
                 )}
               </CardContent>
@@ -637,6 +737,99 @@ export default function ReelEditor() {
                 <>
                   <Wand2 className="h-4 w-4 mr-2" />
                   Gerar Áudio
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* AI Video Generation Dialog */}
+      <Dialog open={showAIVideoDialog} onOpenChange={setShowAIVideoDialog}>
+        <DialogContent className="bg-gray-900 border-white/20 text-white max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-pink-400" />
+              Gerar Vídeos com IA
+            </DialogTitle>
+            <DialogDescription className="text-purple-200">
+              Gere vídeos automaticamente para todos os slides usando IA
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            {/* Provider Status */}
+            <div className="space-y-2">
+              <h4 className="text-sm font-medium text-white">Provedores Disponíveis</h4>
+              <div className="space-y-1">
+                {providersStatus?.filter(p => p.configured).map(provider => (
+                  <div key={provider.id} className="flex items-center justify-between p-2 rounded bg-white/5">
+                    <span className="text-sm text-purple-200">{provider.name}</span>
+                    <span className={`text-xs ${provider.available ? "text-green-400" : "text-red-400"}`}>
+                      {provider.available ? "Disponível" : "Limite atingido"}
+                    </span>
+                  </div>
+                ))}
+                {(!providersStatus || providersStatus.filter(p => p.configured).length === 0) && (
+                  <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
+                    <p className="text-sm text-yellow-200">
+                      Nenhum provedor configurado. Configure uma API key nas configurações.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+            
+            {/* Slides to Generate */}
+            <div className="space-y-2">
+              <h4 className="text-sm font-medium text-white">Slides a Gerar</h4>
+              <div className="space-y-1">
+                {slidesData.filter(s => !s.videoUrl).map(slide => (
+                  <div key={slide.type} className="flex items-center justify-between p-2 rounded bg-white/5">
+                    <span className="text-sm text-purple-200">{slide.label}</span>
+                    <span className="text-xs text-white/50 max-w-[200px] truncate">{slide.text}</span>
+                  </div>
+                ))}
+                {slidesData.filter(s => !s.videoUrl).length === 0 && (
+                  <p className="text-sm text-green-400">Todos os slides já têm vídeo!</p>
+                )}
+              </div>
+            </div>
+            
+            {/* Info */}
+            <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/30">
+              <p className="text-sm text-blue-200">
+                <strong>Nota:</strong> A geração de vídeo pode levar alguns minutos por slide. 
+                O sistema usará automaticamente APIs gratuitas quando disponíveis.
+              </p>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowAIVideoDialog(false)}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                setIsGeneratingAllVideos(true);
+                generateAllVideos.mutate({ scriptId: id });
+              }}
+              disabled={isGeneratingAllVideos || slidesData.filter(s => !s.videoUrl).length === 0}
+              className="bg-pink-500 hover:bg-pink-400 text-white"
+            >
+              {isGeneratingAllVideos ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  Gerando...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Gerar {slidesData.filter(s => !s.videoUrl).length} Vídeos
                 </>
               )}
             </Button>

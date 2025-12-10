@@ -520,3 +520,5 @@
 ## Correções Solicitadas pelo Usuário
 
 - [x] Aumentar limite de upload de vídeo de 10MB para 50MB
+
+- [x] Implementar geração de vídeo por IA com rodízio entre APIs gratuitas

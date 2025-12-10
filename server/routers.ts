@@ -2507,6 +2507,179 @@ Responda APENAS em JSON válido:
         };
       }),
   }),
+
+  // ============ AI VIDEO GENERATION ROUTES ============
+  videoGen: router({
+    // Get status of all video providers
+    getProvidersStatus: protectedProcedure.query(async () => {
+      const { getProvidersStatus } = await import("./_core/videoGeneration");
+      return getProvidersStatus();
+    }),
+
+    // Check if video generation is available
+    isAvailable: protectedProcedure.query(async () => {
+      const { isVideoGenerationAvailable } = await import("./_core/videoGeneration");
+      return { available: isVideoGenerationAvailable() };
+    }),
+
+    // Generate video for a slide
+    generateForSlide: protectedProcedure
+      .input(z.object({
+        scriptId: z.number(),
+        slideType: z.enum(["hook", "slide1", "slide2", "slide3", "cta"]),
+        prompt: z.string(),
+        imageUrl: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { generateVideo } = await import("./_core/videoGeneration");
+        const { storagePut } = await import("./storage");
+
+        // Generate video
+        const result = await generateVideo({
+          prompt: input.prompt,
+          imageUrl: input.imageUrl,
+          duration: input.slideType === "hook" || input.slideType === "cta" ? 3 : 4,
+          aspectRatio: "9:16",
+        });
+
+        // Download video and upload to our S3
+        const videoResponse = await fetch(result.videoUrl);
+        if (!videoResponse.ok) {
+          throw new Error("Failed to download generated video");
+        }
+        const videoBuffer = Buffer.from(await videoResponse.arrayBuffer());
+
+        // Upload to S3
+        const fileKey = `reels/videos/${input.scriptId}/${input.slideType}/${Date.now()}.mp4`;
+        const { url } = await storagePut(fileKey, videoBuffer, "video/mp4");
+
+        // Save to database
+        const slideNumber = {
+          hook: 1,
+          slide1: 2,
+          slide2: 3,
+          slide3: 4,
+          cta: 5,
+        }[input.slideType];
+
+        // Check if slide exists
+        const existingSlides = await db.getReelSlidesByScript(input.scriptId);
+        const existingSlide = existingSlides.find(s => s.slideType === input.slideType);
+
+        if (existingSlide) {
+          await db.updateReelSlide(existingSlide.id, {
+            videoUrl: url,
+            videoFileKey: fileKey,
+          });
+        } else {
+          await db.createReelSlides([{
+            scriptId: input.scriptId,
+            slideType: input.slideType,
+            slideNumber,
+            text: input.prompt,
+            duration: result.duration,
+            videoUrl: url,
+            videoFileKey: fileKey,
+          }]);
+        }
+
+        return {
+          success: true,
+          videoUrl: url,
+          duration: result.duration,
+          provider: result.provider,
+          cost: result.cost,
+        };
+      }),
+
+    // Generate all videos for a script
+    generateAllForScript: protectedProcedure
+      .input(z.object({
+        scriptId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        const script = await db.getReelScriptById(input.scriptId);
+        if (!script) throw new Error("Roteiro não encontrado");
+
+        const { generateVideo } = await import("./_core/videoGeneration");
+        const { storagePut } = await import("./storage");
+
+        const slides = [
+          { type: "hook" as const, text: script.hookText, number: 1, duration: 3 },
+          { type: "slide1" as const, text: script.slide1Text, number: 2, duration: 4 },
+          { type: "slide2" as const, text: script.slide2Text, number: 3, duration: 4 },
+          { type: "slide3" as const, text: script.slide3Text, number: 4, duration: 4 },
+          { type: "cta" as const, text: script.ctaText, number: 5, duration: 3 },
+        ];
+
+        const results = [];
+        let totalCost = 0;
+
+        for (const slide of slides) {
+          if (!slide.text) continue;
+
+          try {
+            // Generate video
+            const result = await generateVideo({
+              prompt: slide.text,
+              duration: slide.duration,
+              aspectRatio: "9:16",
+            });
+
+            // Download and upload to S3
+            const videoResponse = await fetch(result.videoUrl);
+            const videoBuffer = Buffer.from(await videoResponse.arrayBuffer());
+            const fileKey = `reels/videos/${input.scriptId}/${slide.type}/${Date.now()}.mp4`;
+            const { url } = await storagePut(fileKey, videoBuffer, "video/mp4");
+
+            // Save to database
+            const existingSlides = await db.getReelSlidesByScript(input.scriptId);
+            const existingSlide = existingSlides.find(s => s.slideType === slide.type);
+
+            if (existingSlide) {
+              await db.updateReelSlide(existingSlide.id, {
+                videoUrl: url,
+                videoFileKey: fileKey,
+              });
+            } else {
+              await db.createReelSlides([{
+                scriptId: input.scriptId,
+                slideType: slide.type,
+                slideNumber: slide.number,
+                text: slide.text,
+                duration: result.duration,
+                videoUrl: url,
+                videoFileKey: fileKey,
+              }]);
+            }
+
+            results.push({
+              slideType: slide.type,
+              success: true,
+              videoUrl: url,
+              provider: result.provider,
+              cost: result.cost,
+            });
+
+            totalCost += result.cost;
+
+          } catch (error: any) {
+            results.push({
+              slideType: slide.type,
+              success: false,
+              error: error.message,
+            });
+          }
+        }
+
+        return {
+          results,
+          totalCost,
+          successCount: results.filter(r => r.success).length,
+          failCount: results.filter(r => !r.success).length,
+        };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
