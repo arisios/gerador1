@@ -138,3 +138,47 @@ export const referenceImages = mysqlTable("referenceImages", {
 
 export type ReferenceImage = typeof referenceImages.$inferSelect;
 export type InsertReferenceImage = typeof referenceImages.$inferInsert;
+
+/**
+ * Solution Insights - stores AI-generated insights about solutions
+ */
+export const solutionInsights = mysqlTable("solutionInsights", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  solutionType: varchar("solutionType", { length: 100 }).notNull(), // e-book, app, curso, etc.
+  solutionName: varchar("solutionName", { length: 255 }).notNull(),
+  solutionDescription: text("solutionDescription"),
+  benefits: json("benefits"), // Array of main benefits
+  targetAudience: text("targetAudience"),
+  toneOfVoice: text("toneOfVoice"),
+  keywords: json("keywords"), // Array of relevant keywords
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type SolutionInsight = typeof solutionInsights.$inferSelect;
+export type InsertSolutionInsight = typeof solutionInsights.$inferInsert;
+
+/**
+ * Approved Texts - stores user-approved carousel texts for reuse
+ */
+export const approvedTexts = mysqlTable("approvedTexts", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  projectId: int("projectId"),
+  carouselId: int("carouselId"),
+  niche: varchar("niche", { length: 255 }).notNull(),
+  painName: varchar("painName", { length: 255 }),
+  solutionType: varchar("solutionType", { length: 100 }),
+  title: text("title"),
+  description: text("description"),
+  hookText: text("hookText"),
+  slide1Text: text("slide1Text"),
+  slide2Text: text("slide2Text"),
+  msgSubText: text("msgSubText"),
+  ctaText: text("ctaText"),
+  usageCount: int("usageCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ApprovedText = typeof approvedTexts.$inferSelect;
+export type InsertApprovedText = typeof approvedTexts.$inferInsert;

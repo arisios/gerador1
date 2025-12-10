@@ -43,6 +43,13 @@
       "when": 1765357842750,
       "tag": "0005_plain_dracula",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1765359799027,
+      "tag": "0006_clever_mister_sinister",
+      "breakpoints": true
     }
   ]
 }

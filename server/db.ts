@@ -7,7 +7,9 @@ import {
   carousels, InsertCarousel, Carousel,
   images, InsertImage, Image,
   imageLibrary, InsertImageLibraryItem, ImageLibraryItem,
-  referenceImages, InsertReferenceImage, ReferenceImage
+  referenceImages, InsertReferenceImage, ReferenceImage,
+  solutionInsights, InsertSolutionInsight, SolutionInsight,
+  approvedTexts, InsertApprovedText, ApprovedText
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -510,4 +512,106 @@ export async function autoAssignImagesToCarousels(projectId: number): Promise<nu
   }
   
   return assignedCount;
+}
+
+// ============ SOLUTION INSIGHTS FUNCTIONS ============
+
+export async function saveSolutionInsights(data: {
+  projectId: number;
+  solutionType: string;
+  solutionName: string;
+  solutionDescription: string | null;
+  benefits: string;
+  targetAudience: string;
+  toneOfVoice: string;
+  keywords: string;
+}): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(solutionInsights).values({
+    projectId: data.projectId,
+    solutionType: data.solutionType,
+    solutionName: data.solutionName,
+    solutionDescription: data.solutionDescription,
+    benefits: data.benefits,
+    targetAudience: data.targetAudience,
+    toneOfVoice: data.toneOfVoice,
+    keywords: data.keywords,
+  });
+  
+  return result[0].insertId;
+}
+
+export async function getLatestSolutionInsights(projectId: number): Promise<SolutionInsight | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const results = await db.select().from(solutionInsights)
+    .where(eq(solutionInsights.projectId, projectId))
+    .orderBy(desc(solutionInsights.createdAt))
+    .limit(1);
+  
+  return results[0] || null;
+}
+
+// ============ APPROVED TEXTS FUNCTIONS ============
+
+export async function saveApprovedText(data: {
+  userId: number;
+  projectId: number;
+  carouselId: number;
+  niche: string;
+  painName: string;
+  solutionType: string | null;
+  title: string | null;
+  description: string | null;
+  hookText: string;
+  slide1Text: string;
+  slide2Text: string;
+  msgSubText: string;
+  ctaText: string;
+}): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(approvedTexts).values({
+    userId: data.userId,
+    projectId: data.projectId,
+    carouselId: data.carouselId,
+    niche: data.niche,
+    painName: data.painName,
+    solutionType: data.solutionType,
+    title: data.title,
+    description: data.description,
+    hookText: data.hookText,
+    slide1Text: data.slide1Text,
+    slide2Text: data.slide2Text,
+    msgSubText: data.msgSubText,
+    ctaText: data.ctaText,
+    usageCount: 1,
+  });
+  
+  return result[0].insertId;
+}
+
+export async function getApprovedTextsByProject(projectId: number): Promise<ApprovedText[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(approvedTexts)
+    .where(eq(approvedTexts.projectId, projectId))
+    .orderBy(desc(approvedTexts.createdAt));
+}
+
+export async function incrementApprovedTextUsage(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) return;
+  
+  const existing = await db.select().from(approvedTexts).where(eq(approvedTexts.id, id));
+  if (existing[0]) {
+    await db.update(approvedTexts)
+      .set({ usageCount: existing[0].usageCount + 1 })
+      .where(eq(approvedTexts.id, id));
+  }
 }

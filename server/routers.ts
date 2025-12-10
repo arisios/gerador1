@@ -182,6 +182,104 @@ Responda APENAS em JSON válido no seguinte formato:
 
   // ============ CAROUSEL GENERATION ROUTES ============
   carousel: router({
+    // Analyze solution with AI to generate insights
+    analyzeSolution: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        niche: z.string(),
+        solutionType: z.string(),
+        solutionName: z.string(),
+        solutionDescription: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const prompt = `Você é um especialista em marketing digital e copywriting.
+
+Analise a seguinte solução/produto e gere insights para criar conteúdo persuasivo:
+
+NICHO: ${input.niche}
+TIPO DE SOLUÇÃO: ${input.solutionType}
+NOME: ${input.solutionName}
+${input.solutionDescription ? `DESCRIÇÃO: ${input.solutionDescription}` : ""}
+
+Gere insights sobre:
+1. BENEFÍCIOS: Liste 4-5 principais benefícios que essa solução oferece
+2. PÚBLICO-ALVO: Descreva o perfil ideal de quem precisa dessa solução
+3. TOM DE VOZ: Qual tom de comunicação funciona melhor (empático, motivacional, educativo, etc)
+4. PALAVRAS-CHAVE: Liste 8-10 palavras/termos relevantes para usar nos textos
+
+Responda APENAS em JSON válido:
+{
+  "benefits": ["benefício 1", "benefício 2", ...],
+  "targetAudience": "descrição do público-alvo",
+  "toneOfVoice": "descrição do tom de voz recomendado",
+  "keywords": ["palavra1", "palavra2", ...]
+}`;
+
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: "Você é um especialista em marketing. Responda sempre em JSON válido." },
+            { role: "user", content: prompt }
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "solution_insights",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  benefits: { type: "array", items: { type: "string" } },
+                  targetAudience: { type: "string" },
+                  toneOfVoice: { type: "string" },
+                  keywords: { type: "array", items: { type: "string" } }
+                },
+                required: ["benefits", "targetAudience", "toneOfVoice", "keywords"],
+                additionalProperties: false
+              }
+            }
+          }
+        });
+
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') {
+          throw new Error("Erro ao analisar solução");
+        }
+
+        const insights = JSON.parse(content) as {
+          benefits: string[];
+          targetAudience: string;
+          toneOfVoice: string;
+          keywords: string[];
+        };
+
+        // Save insights to database
+        await db.saveSolutionInsights({
+          projectId: input.projectId,
+          solutionType: input.solutionType,
+          solutionName: input.solutionName,
+          solutionDescription: input.solutionDescription || null,
+          benefits: JSON.stringify(insights.benefits),
+          targetAudience: insights.targetAudience,
+          toneOfVoice: insights.toneOfVoice,
+          keywords: JSON.stringify(insights.keywords),
+        });
+
+        // Update project with solution info
+        await db.updateProject(input.projectId, {
+          solution: input.solutionName,
+          solutionDescription: input.solutionDescription || null,
+        });
+
+        return insights;
+      }),
+
+    // List approved texts for reuse
+    listApprovedTexts: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getApprovedTextsByProject(input.projectId);
+      }),
+
     generate: protectedProcedure
       .input(z.object({
         projectId: z.number(),
@@ -189,7 +287,16 @@ Responda APENAS em JSON válido no seguinte formato:
           painId: z.number(),
           painName: z.string(),
           count: z.number().min(1).max(50)
-        }))
+        })),
+        solutionType: z.string().optional(),
+        solutionName: z.string().optional(),
+        solutionDescription: z.string().optional(),
+        insights: z.object({
+          benefits: z.array(z.string()),
+          targetAudience: z.string(),
+          toneOfVoice: z.string(),
+          keywords: z.array(z.string()),
+        }).optional(),
       }))
       .mutation(async ({ input }) => {
         // Get project info for context

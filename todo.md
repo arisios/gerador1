@@ -224,3 +224,30 @@
 - [x] Adicionar botão "Aprovar Todos" na interface de Montagem
 - [x] Adicionar botão "Excluir Este" no carrossel atual
 - [x] Adicionar botão "Excluir Todos Pendentes" com confirmação
+
+## Fluxo Inteligente de Geração de Textos (Nova Funcionalidade)
+
+### 1. Modal de Especificação de Solução
+- [x] Criar modal que abre ao clicar em "Gerar Textos"
+- [x] Adicionar opções pré-definidas: e-book, app, curso, serviço, produto, consultoria
+- [x] Campo para digitar solução customizada
+- [x] Campo de descrição adicional (opcional)
+
+### 2. Análise Inteligente com IA
+- [x] Criar endpoint para analisar solução com IA
+- [x] Gerar insights: benefícios, público-alvo, tom de voz, palavras-chave
+- [x] Exibir insights para revisão antes de gerar textos
+
+### 3. Geração de Textos Contextualizada
+- [x] Atualizar prompt de geração para usar insights da IA
+- [x] Integrar solução como resposta/benefício principal
+- [x] Usar palavras-chave e tom de voz nos textos
+
+### 4. Armazenamento de Textos Aprovados
+- [x] Criar tabela para histórico de textos aprovados
+- [x] Salvar apenas textos que o usuário aprova
+- [x] Interface para ver e reutilizar textos anteriores
+
+### 5. Fluxo Completo
+- [x] Integrar todas as etapas no fluxo de geração
+- [ ] Testar fluxo completo end-to-end
