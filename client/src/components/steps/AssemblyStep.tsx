@@ -39,7 +39,7 @@ interface TextStyle {
   fontWeight: string;
   textAlign: "left" | "center" | "right";
   backgroundColor: string;
-  position: "top" | "center" | "bottom";
+  position: "top" | "top-center" | "center" | "center-bottom" | "bottom";
   padding: number;
 }
 
@@ -512,6 +512,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
           // Draw text background
           let yPosition = 1920 / 2;
           if (style.position === "top") yPosition = 200;
+          if (style.position === "top-center") yPosition = 1920 * 0.35;
+          if (style.position === "center-bottom") yPosition = 1920 * 0.65;
           if (style.position === "bottom") yPosition = 1720;
           
           ctx.fillStyle = style.backgroundColor;
@@ -740,6 +742,8 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
         // Draw text background - always draw if not transparent
         let yPosition = 1920 / 2;
         if (textStyle.position === "top") yPosition = 300;
+        if (textStyle.position === "top-center") yPosition = 1920 * 0.35;
+        if (textStyle.position === "center-bottom") yPosition = 1920 * 0.65;
         if (textStyle.position === "bottom") yPosition = 1620;
 
         // Calculate background height based on text lines
@@ -1553,9 +1557,13 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                       className="absolute inset-0 flex p-2"
                       style={{
                         alignItems: textStyle.position === "top" ? "flex-start" :
+                                   textStyle.position === "top-center" ? "flex-start" :
+                                   textStyle.position === "center-bottom" ? "flex-end" :
                                    textStyle.position === "bottom" ? "flex-end" : "center",
-                        paddingTop: textStyle.position === "top" ? "20px" : "8px",
-                        paddingBottom: textStyle.position === "bottom" ? "20px" : "8px",
+                        paddingTop: textStyle.position === "top" ? "20px" : 
+                                   textStyle.position === "top-center" ? "35%" : "8px",
+                        paddingBottom: textStyle.position === "bottom" ? "20px" : 
+                                       textStyle.position === "center-bottom" ? "35%" : "8px",
                       }}
                     >
                       <div 
@@ -1655,10 +1663,12 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                 {/* Position */}
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-purple-300 w-16">Posição:</span>
-                  <div className="flex gap-1">
+                  <div className="flex flex-wrap gap-1">
                     {[
                       { value: "top", label: "Topo" },
+                      { value: "top-center", label: "Alto" },
                       { value: "center", label: "Centro" },
+                      { value: "center-bottom", label: "Baixo" },
                       { value: "bottom", label: "Base" },
                     ].map((pos) => (
                       <button
@@ -1801,11 +1811,17 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                         alignItems:
                           textStyle.position === "top"
                             ? "flex-start"
+                            : textStyle.position === "top-center"
+                            ? "flex-start"
+                            : textStyle.position === "center-bottom"
+                            ? "flex-end"
                             : textStyle.position === "bottom"
                             ? "flex-end"
                             : "center",
-                        paddingTop: textStyle.position === "top" ? "40px" : "16px",
-                        paddingBottom: textStyle.position === "bottom" ? "40px" : "16px",
+                        paddingTop: textStyle.position === "top" ? "40px" : 
+                                   textStyle.position === "top-center" ? "35%" : "16px",
+                        paddingBottom: textStyle.position === "bottom" ? "40px" : 
+                                       textStyle.position === "center-bottom" ? "35%" : "16px",
                       }}
                     >
                       <div

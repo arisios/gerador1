@@ -251,3 +251,9 @@
 ### 5. Fluxo Completo
 - [x] Integrar todas as etapas no fluxo de geração
 - [ ] Testar fluxo completo end-to-end
+
+## Posições Intermediárias de Texto (Nova Funcionalidade)
+- [x] Adicionar posição "Topo-Centro" (Alto) entre Topo e Centro
+- [x] Adicionar posição "Centro-Base" (Baixo) entre Centro e Base
+- [x] Atualizar interface de edição com 5 opções de posição
+- [x] Atualizar renderização do download para suportar novas posições
