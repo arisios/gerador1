@@ -239,6 +239,25 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     },
   });
 
+  // Mutation separada para troca de imagem
+  const changeImageMutation = trpc.carousel.update.useMutation({
+    onSuccess: () => {
+      toast.success("Imagem trocada com sucesso!");
+      refetchPending();
+      refetchFinalized();
+      // Atualizar o carrossel em edição
+      if (editingCarousel) {
+        refetchFinalized().then((result) => {
+          const updated = result.data?.find((c: any) => c.id === editingCarousel.id);
+          if (updated) setEditingCarousel(updated);
+        });
+      }
+    },
+    onError: (error) => {
+      toast.error("Erro ao trocar imagem: " + error.message);
+    },
+  });
+
   const uploadImage = trpc.image.upload.useMutation({
     onSuccess: () => {
       refetchImages();
@@ -2120,7 +2139,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                       if (!editingCarousel || !pickingImageForSlide) return;
                       const updateData: any = { id: editingCarousel.id };
                       updateData[`${pickingImageForSlide}ImageUrl`] = img.url;
-                      updateCarouselMutation.mutate(updateData);
+                      changeImageMutation.mutate(updateData);
                       setShowSlideImagePicker(false);
                       setPickingImageForSlide(null);
                     }}
@@ -2146,7 +2165,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                       if (!editingCarousel || !pickingImageForSlide) return;
                       const updateData: any = { id: editingCarousel.id };
                       updateData[`${pickingImageForSlide}ImageUrl`] = img.url;
-                      updateCarouselMutation.mutate(updateData);
+                      changeImageMutation.mutate(updateData);
                       setShowSlideImagePicker(false);
                       setPickingImageForSlide(null);
                     }}

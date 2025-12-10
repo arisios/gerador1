@@ -538,3 +538,4 @@
 ## Bugs Reportados (Sessão Atual)
 
 - [x] BUG: Botão de trocar imagem não aparece no editor de slides do carrossel (corrigido: agora sempre visível no mobile)
+- [x] BUG: Trocar imagem não funciona - dialog não abre ou imagem não é trocada (corrigido: mutation separada com mensagem correta + atualização do preview)
