@@ -1,0 +1,14 @@
+Observações sobre o projeto "Meu Mecânico":
+
+1. Na tela mostra: "0 pendentes • 3 prontos"
+2. A aba "Pendentes (0)" está vazia
+3. A aba "Prontos (3)" tem apenas 3 carrosséis
+
+Problema identificado:
+- A query getPendingCarouselsByProject filtra por: isFinalized=0 AND status="approved"
+- Os carrosséis que sumiram provavelmente têm status="pending" (não aprovados)
+- Para aparecer na aba "Pendentes" da montagem, o carrossel precisa estar APROVADO mas NÃO FINALIZADO
+
+Solução:
+- Verificar se os carrosséis do projeto têm status="pending" (não aprovados na etapa de textos)
+- Se sim, o usuário precisa aprovar os textos primeiro na etapa "Textos"

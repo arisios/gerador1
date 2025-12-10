@@ -1,0 +1,20 @@
+{
+  "query": "SELECT * FROM projects WHERE id = 150001",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT * FROM projects WHERE id = 150001",
+  "rows": [
+    {
+      "id": "150001",
+      "userId": "1",
+      "name": "Meu Mecânico ",
+      "niche": "Donos e donas de carros que não tem conhecimento de mecânica... ",
+      "status": "images",
+      "totalCarousels": "73",
+      "createdAt": "2025-12-10 03:01:09",
+      "updatedAt": "2025-12-10 03:17:04"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tuserId\tname\tniche\tstatus\ttotalCarousels\tcreatedAt\tupdatedAt\n150001\t1\tMeu Mecânico \tDonos e donas de carros que não tem conhecimento de mecânica... \timages\t73\t2025-12-10 03:01:09\t2025-12-10 03:17:04\n",
+  "stderr": "",
+  "execution_time_ms": 59
+}

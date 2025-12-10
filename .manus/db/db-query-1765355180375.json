@@ -1,0 +1,360 @@
+{
+  "query": "SELECT c.id, c.status, c.isFinalized, LEFT(c.hookText, 50) as hook_preview, p.name as project_name \nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Mec%' OR p.name LIKE '%mec%'\nORDER BY c.status, c.id\nLIMIT 50",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT c.id, c.status, c.isFinalized, LEFT(c.hookText, 50) as hook_preview, p.name as project_name \nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Mec%' OR p.name LIKE '%mec%'\nORDER BY c.status, c.id\nLIMIT 50",
+  "rows": [
+    {
+      "id": "150117",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu estava com medo de ser enganado na oficina e nã",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150121",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu tinha medo de deixar o carro e ele voltar com m",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150122",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "O orçamento veio alto e eu senti aquela pressão pa",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150123",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu ficava mudo, sem saber como questionar o diagnó",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150124",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu sempre achei que se não fosse a peça mais cara,",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150125",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu me sentia refém da oficina depois que eles 'abr",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150126",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu tinha vergonha de perguntar como checar o óleo ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150127",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu paguei caro e o barulho voltou na semana seguin",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150128",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Fui trocar a pastilha e me disseram que eu precisa",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150129",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu saía da oficina sem saber se a peça realmente t",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150130",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "A luz acendeu e eu já imaginei o mecânico rindo do",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150131",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu caía no 'check-up grátis' e saía com uma lista ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150132",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "O mecânico disse que era 'urgente' e eu paguei sem",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150133",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Me disseram que minha bateria estava 'morrendo' e ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150134",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "O mecânico sempre empurrava a limpeza de bico, diz",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150135",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu trocava o fluido de freio todo ano por medo de ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150136",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu esquecia o que o mecânico tinha falado e ficava",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150137",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu estava tão desesperado que disse: 'Pode fazer o",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150138",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "O carro só fazia o barulho quando eu estava sozinh",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150139",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "O borracheiro disse que meus pneus estavam 'ressec",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150140",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu sempre aceitava os dois serviços juntos, mesmo ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150141",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu só ia na oficina mais perto e me ferrava sempre",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150142",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu estava ignorando um barulho estranho e agora es",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150143",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "A luz do painel acendeu e meu coração gelou, mas e",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150144",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Senti um cheiro forte de queimado, mas achei que e",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150145",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu estava com preguiça de calibrar e quase sofri u",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150146",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Meu freio estava chiando há meses, mas eu tinha me",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150147",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Vi um líquido verde escorrendo, mas jurei que era ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150148",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Meu volante estava vibrando na estrada, mas eu ach",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150149",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu vi o ponteiro da temperatura subindo, mas pense",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150150",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu estava forçando a marcha a entrar, achando que ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150151",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu vi fumaça azul, mas pensei que era só o frio da",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150152",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu vi que o nível de óleo estava baixo, mas adiei ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150153",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "O carro demorava pra ligar, mas eu achava que era ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150154",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Meu pedal do freio estava estranhamente mole, mas ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150155",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu estava ignorando as palhetas gastas e quase bat",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150156",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Meu carro estava fraco nas subidas, mas eu achei q",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150157",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu ouvia um 'clique' ao virar, mas achei que era s",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150158",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "A luz do ABS acendeu, mas eu pensei: 'Ah, o freio ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150159",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Senti cheiro de gasolina, mas achei que era só o p",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150160",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu estava ignorando que meu pneu estava 'comendo' ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150161",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Meu vidro elétrico estava lento, mas eu insisti em",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150162",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu estava sentindo o carro puxar, mas achava que e",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150163",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu ouvia um 'canto' vindo do motor, mas achei que ",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150164",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu estava ignorando o barulho e de repente o carro",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150165",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu achava que a luz amarela era só um 'bug' e cont",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150166",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu comprei a pastilha de freio mais barata para 'e",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150167",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu trocava pneu todo ano e não entendia por que el",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150168",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu sempre saía da oficina com um orçamento 3x maio",
+      "project_name": "Meu Mecânico "
+    },
+    {
+      "id": "150169",
+      "status": "pending",
+      "isFinalized": "0",
+      "hook_preview": "Eu só completava com água e meu carro começou a fe",
+      "project_name": "Meu Mecânico "
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tstatus\tisFinalized\thook_preview\tproject_name\n150117\tpending\t0\tEu estava com medo de ser enganado na oficina e nã\tMeu Mecânico \n150121\tpending\t0\tEu tinha medo de deixar o carro e ele voltar com m\tMeu Mecânico \n150122\tpending\t0\tO orçamento veio alto e eu senti aquela pressão pa\tMeu Mecânico \n150123\tpending\t0\tEu ficava mudo, sem saber como questionar o diagnó\tMeu Mecânico \n150124\tpending\t0\tEu sempre achei que se não fosse a peça mais cara,\tMeu Mecânico \n150125\tpending\t0\tEu me sentia refém da oficina depois que eles 'abr\tMeu Mecânico \n150126\tpending\t0\tEu tinha vergonha de perguntar como checar o óleo \tMeu Mecânico \n150127\tpending\t0\tEu paguei caro e o barulho voltou na semana seguin\tMeu Mecânico \n150128\tpending\t0\tFui trocar a pastilha e me disseram que eu precisa\tMeu Mecânico \n150129\tpending\t0\tEu saía da oficina sem saber se a peça realmente t\tMeu Mecânico \n150130\tpending\t0\tA luz acendeu e eu já imaginei o mecânico rindo do\tMeu Mecânico \n150131\tpending\t0\tEu caía no 'check-up grátis' e saía com uma lista \tMeu Mecânico \n150132\tpending\t0\tO mecânico disse que era 'urgente' e eu paguei sem\tMeu Mecânico \n150133\tpending\t0\tMe disseram que minha bateria estava 'morrendo' e \tMeu Mecânico \n150134\tpending\t0\tO mecânico sempre empurrava a limpeza de bico, diz\tMeu Mecânico \n150135\tpending\t0\tEu trocava o fluido de freio todo ano por medo de \tMeu Mecânico \n150136\tpending\t0\tEu esquecia o que o mecânico tinha falado e ficava\tMeu Mecânico \n150137\tpending\t0\tEu estava tão desesperado que disse: 'Pode fazer o\tMeu Mecânico \n150138\tpending\t0\tO carro só fazia o barulho quando eu estava sozinh\tMeu Mecânico \n150139\tpending\t0\tO borracheiro disse que meus pneus estavam 'ressec\tMeu Mecânico \n150140\tpending\t0\tEu sempre aceitava os dois serviços juntos, mesmo \tMeu Mecânico \n150141\tpending\t0\tEu só ia na oficina mais perto e me ferrava sempre\tMeu Mecânico \n150142\tpending\t0\tEu estava ignorando um barulho estranho e agora es\tMeu Mecânico \n150143\tpending\t0\tA luz do painel acendeu e meu coração gelou, mas e\tMeu Mecânico \n150144\tpending\t0\tSenti um cheiro forte de queimado, mas achei que e\tMeu Mecânico \n150145\tpending\t0\tEu estava com preguiça de calibrar e quase sofri u\tMeu Mecânico \n150146\tpending\t0\tMeu freio estava chiando há meses, mas eu tinha me\tMeu Mecânico \n150147\tpending\t0\tVi um líquido verde escorrendo, mas jurei que era \tMeu Mecânico \n150148\tpending\t0\tMeu volante estava vibrando na estrada, mas eu ach\tMeu Mecânico \n150149\tpending\t0\tEu vi o ponteiro da temperatura subindo, mas pense\tMeu Mecânico \n150150\tpending\t0\tEu estava forçando a marcha a entrar, achando que \tMeu Mecânico \n150151\tpending\t0\tEu vi fumaça azul, mas pensei que era só o frio da\tMeu Mecânico \n150152\tpending\t0\tEu vi que o nível de óleo estava baixo, mas adiei \tMeu Mecânico \n150153\tpending\t0\tO carro demorava pra ligar, mas eu achava que era \tMeu Mecânico \n150154\tpending\t0\tMeu pedal do freio estava estranhamente mole, mas \tMeu Mecânico \n150155\tpending\t0\tEu estava ignorando as palhetas gastas e quase bat\tMeu Mecânico \n150156\tpending\t0\tMeu carro estava fraco nas subidas, mas eu achei q\tMeu Mecânico \n150157\tpending\t0\tEu ouvia um 'clique' ao virar, mas achei que era s\tMeu Mecânico \n150158\tpending\t0\tA luz do ABS acendeu, mas eu pensei: 'Ah, o freio \tMeu Mecânico \n150159\tpending\t0\tSenti cheiro de gasolina, mas achei que era só o p\tMeu Mecânico \n150160\tpending\t0\tEu estava ignorando que meu pneu estava 'comendo' \tMeu Mecânico \n150161\tpending\t0\tMeu vidro elétrico estava lento, mas eu insisti em\tMeu Mecânico \n150162\tpending\t0\tEu estava sentindo o carro puxar, mas achava que e\tMeu Mecânico \n150163\tpending\t0\tEu ouvia um 'canto' vindo do motor, mas achei que \tMeu Mecânico \n150164\tpending\t0\tEu estava ignorando o barulho e de repente o carro\tMeu Mecânico \n150165\tpending\t0\tEu achava que a luz amarela era só um 'bug' e cont\tMeu Mecânico \n150166\tpending\t0\tEu comprei a pastilha de freio mais barata para 'e\tMeu Mecânico \n150167\tpending\t0\tEu trocava pneu todo ano e não entendia por que el\tMeu Mecânico \n150168\tpending\t0\tEu sempre saía da oficina com um orçamento 3x maio\tMeu Mecânico \n150169\tpending\t0\tEu só completava com água e meu carro começou a fe\tMeu Mecânico \n",
+  "stderr": "",
+  "execution_time_ms": 57
+}

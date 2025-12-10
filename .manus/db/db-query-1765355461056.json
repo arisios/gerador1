@@ -1,0 +1,16 @@
+{
+  "query": "SELECT id, name, status, totalCarousels FROM projects WHERE name LIKE '%Mec%'",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT id, name, status, totalCarousels FROM projects WHERE name LIKE '%Mec%'",
+  "rows": [
+    {
+      "id": "150001",
+      "name": "Meu Mecânico ",
+      "status": "images",
+      "totalCarousels": "73"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tname\tstatus\ttotalCarousels\n150001\tMeu Mecânico \timages\t73\n",
+  "stderr": "",
+  "execution_time_ms": 56
+}

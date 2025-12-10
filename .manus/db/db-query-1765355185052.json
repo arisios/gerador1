@@ -1,0 +1,20 @@
+{
+  "query": "SELECT c.status, c.isFinalized, COUNT(*) as total\nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Mec%' OR p.name LIKE '%mec%'\nGROUP BY c.status, c.isFinalized\nORDER BY c.status",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT c.status, c.isFinalized, COUNT(*) as total\nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Mec%' OR p.name LIKE '%mec%'\nGROUP BY c.status, c.isFinalized\nORDER BY c.status",
+  "rows": [
+    {
+      "status": "pending",
+      "isFinalized": "0",
+      "total": "186"
+    },
+    {
+      "status": "approved",
+      "isFinalized": "1",
+      "total": "3"
+    }
+  ],
+  "messages": [],
+  "stdout": "status\tisFinalized\ttotal\npending\t0\t186\napproved\t1\t3\n",
+  "stderr": "",
+  "execution_time_ms": 67
+}

@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import html2canvas from "html2canvas";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -83,6 +83,11 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   // Regeneration state
   const [regeneratingTitle, setRegeneratingTitle] = useState(false);
   const [regeneratingDescription, setRegeneratingDescription] = useState(false);
+  
+  // Prompt dialog state
+  const [showPromptDialog, setShowPromptDialog] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState("");
+  const [promptUseGemini, setPromptUseGemini] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLDivElement>(null);
@@ -226,44 +231,74 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  // Generate with default AI
-  const handleGenerateDefaultAI = async () => {
+  // Open prompt dialog for AI generation
+  const handleOpenPromptDialog = (useGemini: boolean) => {
+    setPromptUseGemini(useGemini);
+    setCustomPrompt("");
+    setShowPromptDialog(true);
+  };
+
+  // Get prompt suggestion based on slide type
+  const getPromptSuggestion = (type: string): string => {
+    const suggestions: Record<string, string> = {
+      hook: "GANCHO: Imagem de impacto emocional - pessoa com expressão de frustração, choque ou desespero relacionada ao problema",
+      slide1: "PROBLEMA: Imagem mostrando o erro ou situação negativa - pessoa cometendo um erro comum",
+      slide2: "SOLUÇÃO: Imagem de transformação positiva - pessoa feliz, resultado positivo",
+      msgSub: "APP: Mockup de celular mostrando interface de app ou dashboard",
+      cta: "ENGAJAMENTO: Pessoa curiosa ou interessada, pronta para agir",
+    };
+    return suggestions[type] || "Imagem relacionada ao nicho do projeto";
+  };
+
+  // Generate with custom prompt
+  const handleGenerateWithPrompt = async () => {
     if (!selectedType) return;
-    setGeneratingDefault(true);
+    setShowPromptDialog(false);
     
-    try {
-      await generateDefaultAI.mutateAsync({
-        projectId,
-        type: selectedType as any,
-        count: imageCount,
-        referenceImageId: selectedReferenceId || undefined,
-      });
-    } catch (error) {
-      console.error("Error generating:", error);
+    if (promptUseGemini) {
+      setGeneratingAI(true);
+      setGenerationProgress(0);
+      
+      const progressInterval = setInterval(() => {
+        setGenerationProgress(prev => Math.min(prev + 5, 90));
+      }, 1000);
+
+      try {
+        await geminiGenerateBatch.mutateAsync({
+          projectId,
+          type: selectedType as any,
+          count: imageCount,
+          referenceImageIds: selectedReferenceId ? [selectedReferenceId] : [],
+          customPrompt: customPrompt || undefined,
+        });
+        setGenerationProgress(100);
+      } finally {
+        clearInterval(progressInterval);
+      }
+    } else {
+      setGeneratingDefault(true);
+      try {
+        await generateDefaultAI.mutateAsync({
+          projectId,
+          type: selectedType as any,
+          count: imageCount,
+          referenceImageId: selectedReferenceId || undefined,
+          customPrompt: customPrompt || undefined,
+        });
+      } catch (error) {
+        console.error("Error generating:", error);
+      }
     }
   };
 
-  // Generate with Gemini
-  const handleGenerateWithGemini = async () => {
-    if (!selectedType) return;
-    setGeneratingAI(true);
-    setGenerationProgress(0);
-    
-    const progressInterval = setInterval(() => {
-      setGenerationProgress(prev => Math.min(prev + 5, 90));
-    }, 1000);
+  // Generate with default AI (legacy - now opens dialog)
+  const handleGenerateDefaultAI = () => {
+    handleOpenPromptDialog(false);
+  };
 
-    try {
-      await geminiGenerateBatch.mutateAsync({
-        projectId,
-        type: selectedType as any,
-        count: imageCount,
-        referenceImageIds: selectedReferenceId ? [selectedReferenceId] : [],
-      });
-      setGenerationProgress(100);
-    } finally {
-      clearInterval(progressInterval);
-    }
+  // Generate with Gemini (now opens dialog)
+  const handleGenerateWithGemini = () => {
+    handleOpenPromptDialog(true);
   };
 
   // Auto generate - simplified to just assign existing images
@@ -1684,6 +1719,69 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
               </p>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Prompt Dialog - Edit prompt before generating */}
+      <Dialog open={showPromptDialog} onOpenChange={setShowPromptDialog}>
+        <DialogContent className="bg-gray-900 border-white/20 text-white max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Wand2 className="h-5 w-5 text-purple-400" />
+              Gerar Imagens com {promptUseGemini ? "Gemini" : "IA Padrão"}
+            </DialogTitle>
+            <DialogDescription className="text-gray-400">
+              Personalize o prompt ou use a sugestão automática baseada no seu nicho
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Sugestão de tipo de imagem */}
+            <div className="bg-purple-900/30 rounded-lg p-3 border border-purple-500/30">
+              <p className="text-purple-300 text-sm font-medium mb-1">
+                💡 Sugestão para {selectedType ? SLIDE_LABELS[selectedType] : "este slide"}:
+              </p>
+              <p className="text-purple-200 text-sm">
+                {selectedType ? getPromptSuggestion(selectedType) : "Selecione um tipo de slide"}
+              </p>
+              {project?.niche && (
+                <p className="text-purple-400 text-xs mt-2">
+                  Nicho: {project.niche}
+                </p>
+              )}
+            </div>
+            
+            {/* Campo de prompt customizado */}
+            <div className="space-y-2">
+              <Label className="text-white">Prompt personalizado (opcional)</Label>
+              <Textarea
+                value={customPrompt}
+                onChange={(e) => setCustomPrompt(e.target.value)}
+                placeholder="Deixe em branco para usar prompts inteligentes baseados no seu nicho e carrosséis..."
+                className="bg-gray-800 border-gray-700 text-white min-h-[100px]"
+              />
+              <p className="text-gray-500 text-xs">
+                Se deixar em branco, a IA vai gerar prompts personalizados baseados no nicho do projeto e nos textos dos carrosséis
+              </p>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowPromptDialog(false)}
+              className="border-gray-600"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleGenerateWithPrompt}
+              className="bg-gradient-to-r from-purple-500 to-pink-500"
+            >
+              <Sparkles className="h-4 w-4 mr-2" />
+              Gerar {imageCount} Imagens
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

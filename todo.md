@@ -195,3 +195,12 @@
 - [x] Usar nicho do projeto dinamicamente em todos os prompts
 - [x] Adicionar campo editável de prompt na interface de imagens
 - [x] Mostrar sugestão de tipo de imagem esperado por slide (Gancho=impacto, etc)
+
+## Bugs Reportados (Sessão Atual)
+- [x] BUG: Dialog de prompt não aparece ao clicar em Gemini/IA Padrão - CORRIGIDO: adicionado dialog no AssemblyStep
+- [x] BUG: Carrosséis pendentes do projeto "Mecânico" sumiram - CAUSA: projeto pulou etapa de Textos sem aprovar carrosséis
+
+## Navegação entre Etapas (Nova Funcionalidade)
+- [x] Adicionar botão para voltar à etapa anterior - CORRIGIDO: etapas agora são clicáveis
+- [x] Criar endpoint para mudar status do projeto - JÁ EXISTIA: project.update
+- [x] Permitir navegar livremente entre etapas concluídas - IMPLEMENTADO

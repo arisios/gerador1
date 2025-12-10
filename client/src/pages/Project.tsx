@@ -3,10 +3,10 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight } from "lucide-react";
+import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight, ChevronLeft } from "lucide-react";
+import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useParams, Link } from "wouter";
-import { toast } from "sonner";
 import { DiscoveryStep } from "@/components/steps/DiscoveryStep";
 import { TextsStep } from "@/components/steps/TextsStep";
 import { AssemblyStep } from "@/components/steps/AssemblyStep";
@@ -28,6 +28,39 @@ export default function Project() {
     { id: projectId },
     { enabled: projectId > 0 }
   );
+
+  const updateProject = trpc.project.update.useMutation({
+    onSuccess: () => {
+      refetch();
+      toast.success("Etapa alterada com sucesso!");
+    },
+    onError: (error) => {
+      toast.error("Erro ao mudar etapa: " + error.message);
+    }
+  });
+
+  // Map status to step index and vice versa
+  const statusToStep: Record<string, number> = {
+    "discovery": 0,
+    "texts": 1,
+    "images": 2,
+    "assembly": 2,
+    "complete": 3
+  };
+
+  const stepToStatus: Record<number, string> = {
+    0: "discovery",
+    1: "texts",
+    2: "images",
+    3: "complete"
+  };
+
+  const handleGoToStep = (stepIndex: number) => {
+    const newStatus = stepToStatus[stepIndex];
+    if (newStatus && project) {
+      updateProject.mutate({ id: projectId, status: newStatus as any });
+    }
+  };
 
   // Map old status to new simplified steps
   const getStepIndex = (status: string) => {
@@ -88,33 +121,43 @@ export default function Project() {
             </div>
           </div>
 
-          {/* Progress Steps */}
+          {/* Progress Steps - Clicáveis para navegar */}
           <div className="space-y-3">
             <Progress value={progressPercent} className="h-2 bg-white/20" />
             <div className="flex justify-between">
               {STEPS.map((step, index) => {
                 const isComplete = index < currentStepIndex;
                 const isCurrent = index === currentStepIndex;
+                const isClickable = index <= currentStepIndex; // Pode clicar em etapas anteriores ou atual
                 const Icon = step.icon;
                 
                 return (
-                  <div 
+                  <button 
                     key={step.id}
-                    className={`flex flex-col items-center text-center ${
-                      isComplete ? 'text-green-400' :
+                    onClick={() => isClickable && handleGoToStep(index)}
+                    disabled={!isClickable || updateProject.isPending}
+                    className={`flex flex-col items-center text-center transition-all ${
+                      isComplete ? 'text-green-400 hover:text-green-300 cursor-pointer' :
                       isCurrent ? 'text-yellow-400' :
-                      'text-purple-400'
-                    }`}
+                      'text-purple-400 opacity-50 cursor-not-allowed'
+                    } ${isClickable ? 'hover:scale-110' : ''}`}
                   >
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-1 ${
-                      isComplete ? 'bg-green-500/20' :
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-1 transition-all ${
+                      isComplete ? 'bg-green-500/20 hover:bg-green-500/30' :
                       isCurrent ? 'bg-yellow-500/20' :
                       'bg-purple-500/20'
                     }`}>
-                      {isComplete ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
+                      {updateProject.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : isComplete ? (
+                        <Check className="h-4 w-4" />
+                      ) : (
+                        <Icon className="h-4 w-4" />
+                      )}
                     </div>
                     <span className="text-xs hidden sm:block">{step.label}</span>
-                  </div>
+                    {isComplete && <span className="text-[10px] text-green-300 hidden sm:block">(clique para voltar)</span>}
+                  </button>
                 );
               })}
             </div>

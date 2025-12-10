@@ -1,0 +1,20 @@
+{
+  "query": "SELECT \n  CASE WHEN c.isFinalized = 1 THEN 'Finalizado' ELSE 'Pendente' END as tipo,\n  c.status,\n  COUNT(*) as total\nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Mec%'\nGROUP BY c.isFinalized, c.status\nORDER BY c.isFinalized, c.status",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT \n  CASE WHEN c.isFinalized = 1 THEN 'Finalizado' ELSE 'Pendente' END as tipo,\n  c.status,\n  COUNT(*) as total\nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Mec%'\nGROUP BY c.isFinalized, c.status\nORDER BY c.isFinalized, c.status",
+  "rows": [
+    {
+      "tipo": "Pendente",
+      "status": "pending",
+      "total": "186"
+    },
+    {
+      "tipo": "Finalizado",
+      "status": "approved",
+      "total": "3"
+    }
+  ],
+  "messages": [],
+  "stdout": "tipo\tstatus\ttotal\nPendente\tpending\t186\nFinalizado\tapproved\t3\n",
+  "stderr": "",
+  "execution_time_ms": 149
+}
