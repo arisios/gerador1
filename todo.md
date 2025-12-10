@@ -184,3 +184,8 @@
 - [x] Usar IA para gerar prompts personalizados para cada carrossel
 - [x] Garantir variedade de prompts (100+ diferentes por projeto)
 - [x] Alinhar imagens com a proposta visual de cada slide
+
+## Correções Urgentes (Sessão Atual)
+- [x] Verificar por que botão de excluir projeto não aparece - CORRIGIDO: agora sempre visível
+- [x] Revisar geração de textos para usar nicho e dores selecionadas - CORRIGIDO: prompt inclui contexto completo
+- [x] Garantir que imagens são geradas baseadas no texto específico de cada slide - JÁ IMPLEMENTADO anteriormente

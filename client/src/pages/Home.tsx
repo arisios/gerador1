@@ -150,7 +150,7 @@ export default function Home() {
                     size="icon"
                     variant="ghost"
                     onClick={(e) => handleDeleteClick(e, { id: project.id, name: project.name })}
-                    className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-300 hover:bg-red-500/20"
+                    className="absolute top-2 right-2 h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/20 z-10"
                     title="Excluir projeto"
                   >
                     <Trash2 className="h-4 w-4" />

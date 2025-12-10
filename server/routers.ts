@@ -186,6 +186,16 @@ Responda APENAS em JSON válido no seguinte formato:
         }))
       }))
       .mutation(async ({ input }) => {
+        // Get project info for context
+        const project = await db.getProjectById(input.projectId);
+        if (!project) throw new Error("Projeto não encontrado");
+        const niche = project.niche;
+        
+        // Get all pains for full context
+        const allPains = await db.getPainsByProject(input.projectId);
+        const selectedPains = allPains.filter(p => p.isSelected === 1);
+        const painsContext = selectedPains.map(p => `- ${p.name}: ${p.description || ""}`).join("\n");
+        
         // Delete existing carousels for this project
         await db.deleteCarouselsByProject(input.projectId);
         
@@ -204,28 +214,61 @@ Responda APENAS em JSON válido no seguinte formato:
         }> = [];
         
         for (const pain of input.pains) {
+          // Find the full pain info
+          const painInfo = selectedPains.find(p => p.id === pain.painId);
+          const painDescription = painInfo?.description || "";
+          
           const prompt = `Você é um especialista em criar conteúdo viral para TikTok no estilo de carrosséis educativos.
 
-Crie ${pain.count} carrosséis sobre a dor "${pain.painName}".
+=== CONTEXTO DO PROJETO ===
+NICHO: ${niche}
+
+TODAS AS DORES DO PÚBLICO-ALVO:
+${painsContext}
+
+=== TAREFA ===
+Crie ${pain.count} carrosséis focados especificamente na dor: "${pain.painName}"
+Descrição da dor: ${painDescription}
+
+IMPORTANTE: Todos os textos devem estar 100% ALINHADOS com o nicho "${niche}" e a dor específica "${pain.painName}".
 
 Cada carrossel deve ter:
 
-1. TÍTULO VIRAL: Um título chamativo e curto para o carrossel (máximo 60 caracteres). Ex: "O erro que me fez engordar 5kg"
+1. TÍTULO VIRAL: Um título chamativo relacionado à dor (máximo 60 caracteres)
+   - Deve mencionar direta ou indiretamente a dor/problema
+   - Use gatilhos como "O erro que...", "Por que...", "Como eu..."
 
-2. DESCRIÇÃO/LEGENDA: Uma descrição persuasiva para a legenda do TikTok (máximo 200 caracteres). Deve ter emojis, hashtags relevantes e um CTA sutil. Ex: "😱 Eu cometi esse erro por ANOS... Salva esse vídeo pra não esquecer! #emagrecimento #dieta #fitness"
+2. DESCRIÇÃO/LEGENDA: Legenda para TikTok (máximo 200 caracteres)
+   - Emojis relevantes ao nicho ${niche}
+   - Hashtags do nicho (ex: se for emagrecimento: #dieta #emagrecimento #fitness)
+   - CTA sutil para salvar/compartilhar
 
-3. GANCHO: Frase impactante que prende atenção (máximo 100 caracteres). Ex: "Eu achei que ia emagrecer 10kg em 1 mês. O que aconteceu foi bem diferente..."
+3. GANCHO: Frase de IMPACTO que mostra a DOR vivida (máximo 100 caracteres)
+   - Deve causar identificação imediata com quem sofre essa dor
+   - Use emoção: frustração, desespero, confusão
+   - Ex: "Eu estava ${pain.painName.toLowerCase()} e não sabia o que fazer..."
 
-4. SLIDE 1: Desenvolvimento do problema (máximo 150 caracteres)
+4. SLIDE 1: O PROBLEMA/ERRO que a pessoa comete (máximo 150 caracteres)
+   - Descreva o comportamento errado ou situação negativa
+   - Relacionado diretamente à dor "${pain.painName}"
 
-5. SLIDE 2: A virada/solução descoberta (máximo 150 caracteres)
+5. SLIDE 2: A SOLUÇÃO/VIRADA descoberta (máximo 150 caracteres)
+   - O que mudou, o que funcionou
+   - Deve ser a solução para a dor apresentada
 
-6. MSG SUB: Mensagem subliminar mencionando uma ferramenta/app que ajudou (máximo 100 caracteres). NÃO mencione nome de app específico.
+6. MSG SUB: Mensagem subliminar sobre ferramenta/método (máximo 100 caracteres)
+   - Mencione que usou um app/método/ferramenta que ajudou
+   - NÃO mencione nome específico
 
-7. CTA: Pergunta que gera engajamento (máximo 100 caracteres). Ex: "Você também passou por isso?"
+7. CTA: Pergunta de engajamento (máximo 100 caracteres)
+   - Pergunte se a pessoa também sofre com essa dor
+   - Gere comentários e identificação
 
-Todos os textos devem ser em PRIMEIRA PESSOA (como se você tivesse vivido a experiência).
-Use ganchos variados e criativos. Evite repetições.
+REGRAS:
+- Todos os textos em PRIMEIRA PESSOA
+- Cada carrossel deve ser ÚNICO e DIFERENTE
+- Use vocabulário do nicho ${niche}
+- Evite repetições de estrutura e palavras
 
 Responda APENAS em JSON válido:
 {
@@ -361,18 +404,34 @@ const content = response.choices[0]?.message?.content;
       .input(z.object({
         id: z.number(),
         painName: z.string(),
+        projectId: z.number().optional(),
       }))
       .mutation(async ({ input }) => {
+        // Get project context if available
+        let niche = "";
+        let painDescription = "";
+        if (input.projectId) {
+          const project = await db.getProjectById(input.projectId);
+          if (project) niche = project.niche;
+          const pains = await db.getPainsByProject(input.projectId);
+          const pain = pains.find(p => p.name === input.painName);
+          if (pain) painDescription = pain.description || "";
+        }
+        
         const prompt = `Você é um especialista em criar conteúdo viral para TikTok.
 
-Crie 1 carrossel sobre a dor "${input.painName}".
+${niche ? `NICHO: ${niche}` : ""}
+DOR: "${input.painName}"
+${painDescription ? `Descrição: ${painDescription}` : ""}
+
+Crie 1 carrossel sobre essa dor. Todos os textos devem estar 100% alinhados com o nicho e a dor.
 
 O carrossel deve ter EXATAMENTE 5 textos em PRIMEIRA PESSOA:
-1. GANCHO: Frase impactante (máximo 100 caracteres)
-2. SLIDE 1: Desenvolvimento do problema (máximo 150 caracteres)
-3. SLIDE 2: A virada/solução (máximo 150 caracteres)
+1. GANCHO: Frase de IMPACTO mostrando a dor vivida (máximo 100 caracteres)
+2. SLIDE 1: O PROBLEMA/ERRO que a pessoa comete (máximo 150 caracteres)
+3. SLIDE 2: A SOLUÇÃO/VIRADA descoberta (máximo 150 caracteres)
 4. MSG SUB: Mensagem subliminar sobre ferramenta que ajudou (máximo 100 caracteres)
-5. CTA: Pergunta que gera engajamento (máximo 100 caracteres)
+5. CTA: Pergunta de engajamento sobre a dor (máximo 100 caracteres)
 
 Responda APENAS em JSON válido:
 {
