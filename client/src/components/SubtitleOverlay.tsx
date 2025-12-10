@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
 interface WordTimestamp {
   word: string;
@@ -9,13 +9,14 @@ interface WordTimestamp {
 interface SubtitleOverlayProps {
   subtitles: WordTimestamp[];
   currentTime: number;
-  style?: "tiktok" | "youtube" | "minimal";
+  style?: "tiktok" | "youtube" | "minimal" | "karaoke" | "bounce" | "glow" | "typewriter";
   wordsPerLine?: number;
-  fontSize?: "sm" | "md" | "lg" | "xl";
+  fontSize?: "sm" | "md" | "lg" | "xl" | "2xl";
   position?: "top" | "center" | "bottom";
   highlightColor?: string;
   textColor?: string;
   backgroundColor?: string;
+  fontFamily?: string;
 }
 
 export default function SubtitleOverlay({
@@ -28,6 +29,7 @@ export default function SubtitleOverlay({
   highlightColor = "#ff2d55",
   textColor = "#ffffff",
   backgroundColor = "rgba(0, 0, 0, 0.6)",
+  fontFamily = "inherit",
 }: SubtitleOverlayProps) {
   
   // Group words into lines
@@ -66,12 +68,22 @@ export default function SubtitleOverlay({
     );
   }, [currentLine, currentTime]);
   
+  // Calculate progress within current word (0-1)
+  const wordProgress = useMemo(() => {
+    if (!currentLine || currentWordIndex < 0) return 0;
+    const word = currentLine[currentWordIndex];
+    const duration = word.endTime - word.startTime;
+    if (duration <= 0) return 1;
+    return Math.min(1, (currentTime - word.startTime) / duration);
+  }, [currentLine, currentWordIndex, currentTime]);
+  
   // Font size classes
   const fontSizeClasses = {
     sm: "text-lg",
     md: "text-xl",
     lg: "text-2xl",
     xl: "text-3xl",
+    "2xl": "text-4xl",
   };
   
   // Position classes
@@ -85,13 +97,17 @@ export default function SubtitleOverlay({
     return null;
   }
   
+  const baseStyle = {
+    fontFamily,
+  };
+  
   // TikTok style - word by word highlight with pop animation
   if (style === "tiktok") {
     return (
       <div className={`absolute left-0 right-0 ${positionClasses[position]} px-4 text-center z-20`}>
         <div 
           className={`inline-block px-4 py-2 rounded-lg ${fontSizeClasses[fontSize]} font-bold`}
-          style={{ backgroundColor }}
+          style={{ ...baseStyle, backgroundColor }}
         >
           {currentLine.map((word, idx) => {
             const isActive = idx === currentWordIndex;
@@ -123,7 +139,7 @@ export default function SubtitleOverlay({
       <div className={`absolute left-0 right-0 ${positionClasses[position]} px-4 text-center z-20`}>
         <div 
           className={`inline-block px-6 py-3 rounded-md ${fontSizeClasses[fontSize]}`}
-          style={{ backgroundColor }}
+          style={{ ...baseStyle, backgroundColor }}
         >
           {currentLine.map((word, idx) => {
             const isActive = idx === currentWordIndex;
@@ -146,12 +162,149 @@ export default function SubtitleOverlay({
     );
   }
   
+  // Karaoke style - fill animation like karaoke machines
+  if (style === "karaoke") {
+    return (
+      <div className={`absolute left-0 right-0 ${positionClasses[position]} px-4 text-center z-20`}>
+        <div 
+          className={`inline-block px-6 py-3 rounded-lg ${fontSizeClasses[fontSize]} font-bold`}
+          style={{ ...baseStyle, backgroundColor }}
+        >
+          {currentLine.map((word, idx) => {
+            const isActive = idx === currentWordIndex;
+            const isPast = idx < currentWordIndex;
+            const progress = isActive ? wordProgress : isPast ? 1 : 0;
+            
+            return (
+              <span
+                key={`${word.word}-${idx}`}
+                className="inline-block mx-1 relative"
+                style={{ color: "rgba(255,255,255,0.3)" }}
+              >
+                {/* Background text */}
+                <span>{word.word}</span>
+                {/* Filled text overlay */}
+                <span
+                  className="absolute left-0 top-0 overflow-hidden whitespace-nowrap"
+                  style={{
+                    color: highlightColor,
+                    width: `${progress * 100}%`,
+                  }}
+                >
+                  {word.word}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+  
+  // Bounce style - words bounce when active
+  if (style === "bounce") {
+    return (
+      <div className={`absolute left-0 right-0 ${positionClasses[position]} px-4 text-center z-20`}>
+        <div 
+          className={`inline-block px-4 py-2 rounded-lg ${fontSizeClasses[fontSize]} font-bold`}
+          style={{ ...baseStyle, backgroundColor }}
+        >
+          {currentLine.map((word, idx) => {
+            const isActive = idx === currentWordIndex;
+            const isPast = idx < currentWordIndex;
+            
+            return (
+              <span
+                key={`${word.word}-${idx}`}
+                className={`inline-block mx-1 transition-transform duration-150 ${
+                  isActive ? "animate-bounce" : ""
+                }`}
+                style={{
+                  color: isActive ? highlightColor : isPast ? textColor : "rgba(255,255,255,0.5)",
+                  animationDuration: isActive ? "0.3s" : "0s",
+                }}
+              >
+                {word.word}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+  
+  // Glow style - neon glow effect
+  if (style === "glow") {
+    return (
+      <div className={`absolute left-0 right-0 ${positionClasses[position]} px-4 text-center z-20`}>
+        <div 
+          className={`inline-block px-6 py-3 ${fontSizeClasses[fontSize]} font-black uppercase tracking-wider`}
+          style={{ ...baseStyle }}
+        >
+          {currentLine.map((word, idx) => {
+            const isActive = idx === currentWordIndex;
+            const isPast = idx < currentWordIndex;
+            
+            return (
+              <span
+                key={`${word.word}-${idx}`}
+                className={`inline-block mx-1 transition-all duration-200`}
+                style={{
+                  color: isActive || isPast ? highlightColor : textColor,
+                  textShadow: isActive 
+                    ? `0 0 10px ${highlightColor}, 0 0 20px ${highlightColor}, 0 0 30px ${highlightColor}, 0 0 40px ${highlightColor}`
+                    : isPast 
+                      ? `0 0 5px ${highlightColor}`
+                      : "0 2px 4px rgba(0,0,0,0.5)",
+                }}
+              >
+                {word.word}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+  
+  // Typewriter style - words appear one by one
+  if (style === "typewriter") {
+    const visibleWords = currentLine.slice(0, currentWordIndex + 1);
+    
+    return (
+      <div className={`absolute left-0 right-0 ${positionClasses[position]} px-4 text-center z-20`}>
+        <div 
+          className={`inline-block px-6 py-3 rounded-lg ${fontSizeClasses[fontSize]} font-mono`}
+          style={{ ...baseStyle, backgroundColor }}
+        >
+          {visibleWords.map((word, idx) => {
+            const isActive = idx === currentWordIndex;
+            
+            return (
+              <span
+                key={`${word.word}-${idx}`}
+                className="inline-block mx-1"
+                style={{
+                  color: isActive ? highlightColor : textColor,
+                }}
+              >
+                {word.word}
+                {isActive && <span className="animate-pulse">|</span>}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+  
   // Minimal style - just the current word
   return (
     <div className={`absolute left-0 right-0 ${positionClasses[position]} px-4 text-center z-20`}>
       <span
         className={`inline-block px-4 py-2 rounded-lg ${fontSizeClasses[fontSize]} font-bold animate-pulse`}
         style={{ 
+          ...baseStyle,
           backgroundColor,
           color: highlightColor,
           textShadow: `0 0 20px ${highlightColor}`,
@@ -225,81 +378,37 @@ function formatVTTTime(seconds: number): string {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(ms).padStart(3, "0")}`;
 }
 
-// Utility function to generate ASS format (for FFmpeg) from word timestamps
-export function generateASS(
-  subtitles: WordTimestamp[], 
-  wordsPerLine: number = 3,
-  options: {
-    fontName?: string;
-    fontSize?: number;
-    primaryColor?: string;
-    highlightColor?: string;
-    outlineColor?: string;
-    videoWidth?: number;
-    videoHeight?: number;
-  } = {}
-): string {
-  const {
-    fontName = "Arial",
-    fontSize = 48,
-    primaryColor = "&H00FFFFFF",
-    highlightColor = "&H005555FF",
-    outlineColor = "&H00000000",
-    videoWidth = 1080,
-    videoHeight = 1920,
-  } = options;
-  
-  const header = `[Script Info]
-Title: Generated Subtitles
-ScriptType: v4.00+
-PlayResX: ${videoWidth}
-PlayResY: ${videoHeight}
-WrapStyle: 0
+// Available subtitle styles for UI selection
+export const SUBTITLE_STYLES = [
+  { id: "tiktok", name: "TikTok", description: "Destaque palavra por palavra com animação pop" },
+  { id: "youtube", name: "YouTube", description: "Linha completa com palavra destacada" },
+  { id: "karaoke", name: "Karaokê", description: "Preenchimento progressivo estilo karaokê" },
+  { id: "bounce", name: "Bounce", description: "Palavras pulam quando ativas" },
+  { id: "glow", name: "Neon", description: "Efeito de brilho neon" },
+  { id: "typewriter", name: "Máquina de Escrever", description: "Palavras aparecem uma por uma" },
+  { id: "minimal", name: "Minimalista", description: "Apenas a palavra atual" },
+] as const;
 
-[V4+ Styles]
-Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,${fontName},${fontSize},${primaryColor},${highlightColor},${outlineColor},&H80000000,1,0,0,0,100,100,0,0,1,3,2,2,20,20,50,1
-Style: Highlight,${fontName},${fontSize},${highlightColor},${primaryColor},${outlineColor},&H80000000,1,0,0,0,110,110,0,0,1,3,2,2,20,20,50,1
+// Available fonts for subtitles
+export const SUBTITLE_FONTS = [
+  { id: "inherit", name: "Padrão", family: "inherit" },
+  { id: "inter", name: "Inter", family: "'Inter', sans-serif" },
+  { id: "roboto", name: "Roboto", family: "'Roboto', sans-serif" },
+  { id: "montserrat", name: "Montserrat", family: "'Montserrat', sans-serif" },
+  { id: "poppins", name: "Poppins", family: "'Poppins', sans-serif" },
+  { id: "oswald", name: "Oswald", family: "'Oswald', sans-serif" },
+  { id: "bebas", name: "Bebas Neue", family: "'Bebas Neue', sans-serif" },
+  { id: "mono", name: "Monospace", family: "'Fira Code', 'Courier New', monospace" },
+] as const;
 
-[Events]
-Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-`;
-
-  const events: string[] = [];
-  
-  for (let i = 0; i < subtitles.length; i += wordsPerLine) {
-    const chunk = subtitles.slice(i, i + wordsPerLine);
-    if (chunk.length === 0) continue;
-    
-    const startTime = chunk[0].startTime;
-    const endTime = chunk[chunk.length - 1].endTime;
-    
-    // Create text with karaoke effect
-    let text = "";
-    let lastEnd = startTime;
-    
-    for (const word of chunk) {
-      const duration = Math.round((word.endTime - word.startTime) * 100);
-      const delay = Math.round((word.startTime - lastEnd) * 100);
-      
-      if (delay > 0) {
-        text += `{\\k${delay}}`;
-      }
-      text += `{\\kf${duration}}${word.word} `;
-      lastEnd = word.endTime;
-    }
-    
-    events.push(`Dialogue: 0,${formatASSTime(startTime)},${formatASSTime(endTime)},Default,,0,0,0,,${text.trim()}`);
-  }
-  
-  return header + events.join("\n");
-}
-
-function formatASSTime(seconds: number): string {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const secs = Math.floor(seconds % 60);
-  const cs = Math.floor((seconds % 1) * 100);
-  
-  return `${hours}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
-}
+// Color presets for subtitles
+export const SUBTITLE_COLORS = [
+  { id: "pink", name: "Rosa TikTok", highlight: "#ff2d55", text: "#ffffff" },
+  { id: "yellow", name: "Amarelo", highlight: "#ffcc00", text: "#ffffff" },
+  { id: "green", name: "Verde", highlight: "#00ff88", text: "#ffffff" },
+  { id: "blue", name: "Azul", highlight: "#00aaff", text: "#ffffff" },
+  { id: "purple", name: "Roxo", highlight: "#aa55ff", text: "#ffffff" },
+  { id: "orange", name: "Laranja", highlight: "#ff8800", text: "#ffffff" },
+  { id: "red", name: "Vermelho", highlight: "#ff3333", text: "#ffffff" },
+  { id: "white", name: "Branco", highlight: "#ffffff", text: "#000000" },
+] as const;

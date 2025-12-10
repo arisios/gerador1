@@ -2407,6 +2407,105 @@ Responda APENAS em JSON válido:
           downloadCount: reel.downloadCount,
         };
       }),
+
+    // Export Reel as MP4 using FFmpeg
+    exportReel: protectedProcedure
+      .input(z.object({ 
+        scriptId: z.number(),
+        subtitleStyle: z.enum(["tiktok", "youtube", "minimal"]).default("tiktok"),
+      }))
+      .mutation(async ({ input }) => {
+        const script = await db.getReelScriptById(input.scriptId);
+        if (!script) throw new Error("Roteiro não encontrado");
+
+        const slides = await db.getReelSlidesByScript(input.scriptId);
+        
+        // Check if all slides have videos
+        const requiredSlides = ["hook", "slide1", "slide2", "slide3", "cta"];
+        const missingVideos = requiredSlides.filter(
+          type => !slides.find(s => s.slideType === type && s.videoUrl)
+        );
+        
+        if (missingVideos.length > 0) {
+          throw new Error(`Vídeos faltando para: ${missingVideos.join(", ")}`);
+        }
+
+        // Parse subtitles
+        let subtitles: Array<{ word: string; startTime: number; endTime: number }> = [];
+        if (script.subtitlesJson) {
+          try {
+            subtitles = typeof script.subtitlesJson === 'string' 
+              ? JSON.parse(script.subtitlesJson) 
+              : script.subtitlesJson as any;
+          } catch {
+            subtitles = [];
+          }
+        }
+
+        // Build video list
+        const videos = slides
+          .sort((a, b) => a.slideNumber - b.slideNumber)
+          .map(s => ({
+            slideNumber: s.slideNumber,
+            slideType: s.slideType,
+            videoUrl: s.videoUrl!,
+            duration: s.duration,
+          }));
+
+        // Import FFmpeg service
+        const { composeReel, cleanupTempFiles } = await import("./_core/ffmpegService");
+        
+        // Compose the reel
+        const result = await composeReel({
+          videos,
+          audioUrl: script.audioUrl || null,
+          subtitles,
+          resolution: { width: 1080, height: 1920 },
+          subtitleStyle: {
+            fontName: "Arial",
+            fontSize: 48,
+            primaryColor: "&H00FFFFFF",
+            highlightColor: input.subtitleStyle === "tiktok" ? "&H005555FF" : "&H00FFFFFF",
+            position: "bottom",
+          },
+        });
+
+        if (!result.success || !result.outputPath) {
+          throw new Error(result.error || "Falha ao compor vídeo");
+        }
+
+        // Read the output file and upload to S3
+        const fs = await import("fs");
+        const videoBuffer = await fs.promises.readFile(result.outputPath);
+        
+        const { storagePut } = await import("./storage");
+        const fileKey = `reels/${script.projectId}/${script.id}-${Date.now()}.mp4`;
+        const { url } = await storagePut(fileKey, videoBuffer, "video/mp4");
+
+        // Clean up temp files
+        const path = await import("path");
+        await cleanupTempFiles(path.dirname(result.outputPath));
+
+        // Save to database
+        const reelId = await db.createGeneratedReel({
+          projectId: script.projectId,
+          scriptId: script.id,
+          title: script.title,
+          videoUrl: url,
+          videoFileKey: fileKey,
+          duration: result.duration || script.totalDuration,
+          fileSize: result.fileSize || null,
+          downloadCount: 0,
+        });
+
+        return {
+          success: true,
+          reelId,
+          videoUrl: url,
+          duration: result.duration,
+          fileSize: result.fileSize,
+        };
+      }),
   }),
 });
 

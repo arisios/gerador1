@@ -416,3 +416,102 @@
 - [x] Testes para upload de vídeos
 - [x] Testes para composição de vídeo
 - [x] Testes para Reels gerados
+
+
+## Melhorias Autônomas do Gerador de Reels
+
+### Exportação de Vídeo com FFmpeg
+- [ ] Instalar FFmpeg no ambiente
+- [ ] Criar endpoint de composição de vídeo
+- [ ] Concatenar vídeos dos slides em sequência
+- [ ] Adicionar áudio TTS ao vídeo
+- [ ] Renderizar legendas sincronizadas no vídeo
+- [ ] Gerar MP4 final pronto para download
+
+### Biblioteca de Vozes Pré-definidas
+- [ ] Criar vozes de demonstração (masculina/feminina)
+- [ ] Adicionar samples de áudio para preview
+- [ ] Interface de seleção de voz com preview
+- [ ] Categorizar vozes por gênero e estilo
+
+### Estilos de Legendas
+- [ ] Estilo TikTok (highlight palavra por palavra)
+- [ ] Estilo YouTube (fundo sólido)
+- [ ] Estilo Minimalista (apenas texto)
+- [ ] Estilo Karaokê (animação de preenchimento)
+- [ ] Configuração de fonte, cor e posição
+
+### Templates de Reels
+- [ ] Template Tutorial (passo a passo)
+- [ ] Template Antes/Depois (transformação)
+- [ ] Template Lista (top 5, 3 dicas)
+- [ ] Template Storytelling (narrativa)
+- [ ] Template Problema/Solução
+
+### Melhorias no Editor
+- [ ] Seletor de cores para legendas
+- [ ] Seletor de fontes
+- [ ] Ajuste de posição das legendas
+- [ ] Preview em tempo real das customizações
+- [ ] Salvar preferências de estilo
+
+
+## Melhorias Autônomas Implementadas (Sessão Atual)
+
+### Exportação de Vídeo com FFmpeg
+- [x] FFmpeg já instalado no ambiente
+- [x] Serviço de composição de vídeo (ffmpegService.ts)
+- [x] Concatenação de vídeos dos slides em sequência
+- [x] Adição de áudio TTS ao vídeo
+- [x] Renderização de legendas sincronizadas (ASS)
+- [x] Endpoint de exportação (composition.exportReel)
+- [x] Upload do vídeo final para S3
+- [x] Botão de exportar MP4 no editor
+
+### Biblioteca de Vozes Pré-definidas
+- [x] Script de seed para vozes (seed-voices.mjs)
+- [x] 3 vozes de navegador (offline, sem API)
+- [x] 6 vozes ElevenLabs pré-configuradas
+- [x] Vozes categorizadas por gênero e provider
+
+### Estilos de Legendas
+- [x] Estilo TikTok (highlight palavra por palavra)
+- [x] Estilo YouTube (fundo sólido)
+- [x] Estilo Karaokê (preenchimento progressivo)
+- [x] Estilo Bounce (palavras pulam)
+- [x] Estilo Neon/Glow (brilho)
+- [x] Estilo Typewriter (máquina de escrever)
+- [x] Estilo Minimal (apenas palavra atual)
+- [x] Seletor de estilo no editor
+- [x] Exportação de constantes (SUBTITLE_STYLES, SUBTITLE_FONTS, SUBTITLE_COLORS)
+
+### Templates de Reels
+- [x] Template Tutorial Rápido
+- [x] Template Antes e Depois
+- [x] Template Top 3 / Lista
+- [x] Template Mini História (Storytelling)
+- [x] Template Problema e Solução
+- [x] Template Derrubando Mitos
+- [x] Template Um Dia na Vida
+- [x] Seletor de template na criação de projeto
+- [x] Preview da estrutura do template
+- [x] Função generateScriptPrompt para IA
+
+### Melhorias no Editor
+- [x] Seletor de estilo de legendas (6 estilos)
+- [x] Botão de exportar MP4 funcional
+- [x] Indicador de progresso de exportação
+- [x] Download automático após exportação
+
+### Browser TTS (Vozes Offline)
+- [x] Serviço de TTS do navegador (browserTTS.ts)
+- [x] Suporte a vozes sem API externa
+- [x] Estimativa de duração de fala
+- [x] Geração de timestamps estimados
+
+### Testes Unitários
+- [x] Testes para templates de Reels
+- [x] Testes para estilos de legendas
+- [x] Testes para geração SRT/VTT
+- [x] Testes para vozes pré-definidas
+- [x] Testes para validação de composição

@@ -45,6 +45,8 @@ export default function ReelEditor() {
   const [isMuted, setIsMuted] = useState(false);
   const [showVoiceDialog, setShowVoiceDialog] = useState(false);
   const [showPreviewDialog, setShowPreviewDialog] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [subtitleStyle, setSubtitleStyle] = useState<"tiktok" | "youtube" | "minimal">("tiktok");
   
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRefs = useRef<{ [key: string]: HTMLVideoElement | null }>({});
@@ -88,6 +90,21 @@ export default function ReelEditor() {
     onError: (error) => {
       toast.error("Erro ao enviar vídeo: " + error.message);
       setUploadingSlide(null);
+    },
+  });
+
+  const exportReel = trpc.composition.exportReel.useMutation({
+    onSuccess: (data) => {
+      toast.success("Reel exportado com sucesso!");
+      setIsExporting(false);
+      // Open download link
+      if (data.videoUrl) {
+        window.open(data.videoUrl, "_blank");
+      }
+    },
+    onError: (error) => {
+      toast.error("Erro ao exportar: " + error.message);
+      setIsExporting(false);
     },
   });
   
@@ -263,11 +280,24 @@ export default function ReelEditor() {
             </Button>
             <Button
               size="sm"
-              disabled={!canPreview}
+              disabled={!hasAllVideos || isExporting}
+              onClick={() => {
+                setIsExporting(true);
+                exportReel.mutate({ scriptId: id, subtitleStyle });
+              }}
               className="bg-pink-500 hover:bg-pink-400 text-white"
             >
-              <Download className="h-4 w-4 mr-2" />
-              Exportar
+              {isExporting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Exportando...
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4 mr-2" />
+                  Exportar MP4
+                </>
+              )}
             </Button>
           </div>
         </div>
@@ -479,6 +509,38 @@ export default function ReelEditor() {
               </CardContent>
             </Card>
             
+            {/* Subtitle Style Selector */}
+            <Card className="bg-white/10 border-white/20 text-white">
+              <CardHeader>
+                <CardTitle className="text-lg">Estilo de Legendas</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: "tiktok", name: "TikTok", desc: "Destaque pop" },
+                    { id: "youtube", name: "YouTube", desc: "Fundo sólido" },
+                    { id: "karaoke", name: "Karaokê", desc: "Preenchimento" },
+                    { id: "bounce", name: "Bounce", desc: "Pula" },
+                    { id: "glow", name: "Neon", desc: "Brilho" },
+                    { id: "minimal", name: "Minimal", desc: "Só palavra" },
+                  ].map((style) => (
+                    <button
+                      key={style.id}
+                      onClick={() => setSubtitleStyle(style.id as any)}
+                      className={`p-2 rounded-lg text-left transition-all ${
+                        subtitleStyle === style.id
+                          ? "bg-pink-500 text-white"
+                          : "bg-white/5 hover:bg-white/10 text-purple-200"
+                      }`}
+                    >
+                      <p className="font-medium text-sm">{style.name}</p>
+                      <p className="text-xs opacity-70">{style.desc}</p>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Status */}
             <Card className="bg-white/10 border-white/20 text-white">
               <CardContent className="p-4">
