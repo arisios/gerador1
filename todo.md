@@ -170,3 +170,8 @@
 - [x] Adicionar botão de regenerar título via IA
 - [x] Adicionar botão de regenerar descrição via IA
 - [x] Criar endpoint de regeneração no servidor
+
+## Excluir Projeto (Nova Funcionalidade)
+- [x] Criar endpoint de exclusão de projeto no servidor (já existia)
+- [x] Adicionar botão de excluir na lista de projetos
+- [x] Implementar dialog de confirmação antes de excluir

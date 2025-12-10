@@ -1,17 +1,48 @@
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Plus, FolderOpen, Sparkles } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Loader2, Plus, FolderOpen, Sparkles, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { Link } from "wouter";
 
 export default function Home() {
   const { user, loading, isAuthenticated } = useAuth();
-  const { data: projects, isLoading: projectsLoading } = trpc.project.list.useQuery(
+  const { data: projects, isLoading: projectsLoading, refetch } = trpc.project.list.useQuery(
     undefined,
     { enabled: isAuthenticated }
   );
+  
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<{ id: number; name: string } | null>(null);
+  
+  const deleteProject = trpc.project.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Projeto excluído!");
+      refetch();
+      setDeleteDialogOpen(false);
+      setProjectToDelete(null);
+    },
+    onError: (error) => {
+      toast.error("Erro ao excluir: " + error.message);
+    },
+  });
+  
+  const handleDeleteClick = (e: React.MouseEvent, project: { id: number; name: string }) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setProjectToDelete(project);
+    setDeleteDialogOpen(true);
+  };
+  
+  const confirmDelete = () => {
+    if (projectToDelete) {
+      deleteProject.mutate({ id: projectToDelete.id });
+    }
+  };
 
   if (loading) {
     return (
@@ -114,9 +145,18 @@ export default function Home() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {projects.map((project) => (
               <Link key={project.id} href={`/project/${project.id}`}>
-                <Card className="bg-white/10 border-white/20 text-white hover:bg-white/20 transition-colors cursor-pointer">
+                <Card className="bg-white/10 border-white/20 text-white hover:bg-white/20 transition-colors cursor-pointer relative group">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={(e) => handleDeleteClick(e, { id: project.id, name: project.name })}
+                    className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-300 hover:bg-red-500/20"
+                    title="Excluir projeto"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
+                    <CardTitle className="flex items-center gap-2 pr-8">
                       <FolderOpen className="h-5 w-5 text-yellow-400" />
                       {project.name}
                     </CardTitle>
@@ -164,6 +204,44 @@ export default function Home() {
           </Card>
         )}
       </main>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="bg-gray-900 border-white/20 text-white">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-red-400">
+              <Trash2 className="h-5 w-5" />
+              Excluir Projeto
+            </DialogTitle>
+            <DialogDescription className="text-purple-200">
+              Tem certeza que deseja excluir o projeto <strong className="text-white">"{projectToDelete?.name}"</strong>?
+              <br /><br />
+              <span className="text-red-300">Esta ação não pode ser desfeita. Todos os carrosséis, textos e imagens serão excluídos permanentemente.</span>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={confirmDelete}
+              disabled={deleteProject.isPending}
+              className="bg-red-500 hover:bg-red-400 text-white"
+            >
+              {deleteProject.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-2" />
+              )}
+              Excluir
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
