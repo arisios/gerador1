@@ -155,6 +155,20 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     },
   });
 
+  const [savingTexts, setSavingTexts] = useState(false);
+  const updateCarouselMutation = trpc.carousel.update.useMutation({
+    onSuccess: () => {
+      toast.success("Textos salvos com sucesso!");
+      setSavingTexts(false);
+      refetchPending();
+      refetchFinalized();
+    },
+    onError: (error) => {
+      toast.error("Erro ao salvar: " + error.message);
+      setSavingTexts(false);
+    },
+  });
+
   const uploadImage = trpc.image.upload.useMutation({
     onSuccess: () => {
       refetchImages();
@@ -1497,11 +1511,39 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
               {/* Text editing */}
               <div>
-                <Label className="text-purple-200 text-sm">Texto do {SLIDE_LABELS[currentSlideType]}</Label>
+                <div className="flex items-center justify-between mb-1">
+                  <Label className="text-purple-200 text-sm">Texto do {SLIDE_LABELS[currentSlideType]}</Label>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      if (!editingCarousel) return;
+                      setSavingTexts(true);
+                      updateCarouselMutation.mutate({
+                        id: editingCarousel.id,
+                        title: editedTexts.title || editingCarousel.title || "",
+                        description: editedTexts.description || editingCarousel.description || "",
+                        hookText: editedTexts.hook || editingCarousel.hookText || "",
+                        slide1Text: editedTexts.slide1 || editingCarousel.slide1Text || "",
+                        slide2Text: editedTexts.slide2 || editingCarousel.slide2Text || "",
+                        msgSubText: editedTexts.msgSub || editingCarousel.msgSubText || "",
+                        ctaText: editedTexts.cta || editingCarousel.ctaText || "",
+                      });
+                    }}
+                    disabled={savingTexts}
+                    className="bg-green-600 hover:bg-green-500 text-white h-7 px-3"
+                  >
+                    {savingTexts ? (
+                      <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                    ) : (
+                      <Check className="h-3 w-3 mr-1" />
+                    )}
+                    Salvar Textos
+                  </Button>
+                </div>
                 <Textarea
                   value={editedTexts[currentSlideType] || ""}
                   onChange={(e) => setEditedTexts(prev => ({ ...prev, [currentSlideType]: e.target.value }))}
-                  className="mt-1 bg-white/10 border-white/20 text-white resize-none"
+                  className="bg-white/10 border-white/20 text-white resize-none"
                   rows={3}
                 />
               </div>

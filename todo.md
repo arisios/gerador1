@@ -204,3 +204,8 @@
 - [x] Adicionar botão para voltar à etapa anterior - CORRIGIDO: etapas agora são clicáveis
 - [x] Criar endpoint para mudar status do projeto - JÁ EXISTIA: project.update
 - [x] Permitir navegar livremente entre etapas concluídas - IMPLEMENTADO
+
+## Salvar Texto do Slide (Nova Funcionalidade)
+- [x] Adicionar botão de salvar no dialog de edição de texto
+- [x] Persistir alterações de texto no banco de dados
+- [x] Mostrar feedback visual quando texto for salvo
