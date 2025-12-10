@@ -709,46 +709,63 @@ Responda APENAS em JSON válido:
         type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
         count: z.number().min(1).max(10),
         referenceImageId: z.number().optional(),
+        customPrompt: z.string().optional(), // Allow user to provide custom prompt
       }))
       .mutation(async ({ ctx, input }) => {
-        // Multiple prompts for variety
-        const promptVariations: Record<string, string[]> = {
-          hook: [
-            "Uma mulher brasileira com expressão de frustração olhando para uma balança, iluminação natural, estilo fotográfico realista, fundo neutro",
-            "Close-up de uma pessoa com expressão de choque ao ver a balança, iluminação dramática, estilo fotográfico realista",
-            "Uma mulher brasileira cansada acordando de manhã, expressão de desanimo, iluminação suave, estilo fotográfico realista",
-            "Uma pessoa frustrada olhando para roupas que não servem mais, expressão triste, iluminação natural",
-            "Uma mulher brasileira com expressão de surpresa negativa, close-up do rosto, iluminação natural, fundo desfocado",
-          ],
-          slide1: [
-            "Uma pessoa comendo fast-food escondido à noite, ambiente escuro com luz de geladeira, estilo fotográfico realista",
-            "Geladeira aberta à noite com mão pegando comida, iluminação dramática, estilo fotográfico realista",
-            "Uma pessoa estressada comendo doces no trabalho, ambiente de escritório, iluminação artificial",
-            "Mesa cheia de embalagens de fast-food vazias, ambiente bagunçado, iluminação natural",
-            "Uma pessoa ansiosa olhando para comida, expressão de conflito interno, iluminação suave",
-          ],
-          slide2: [
-            "Uma mulher brasileira feliz preparando uma salada colorida na cozinha, sorrindo, iluminação natural, estilo fotográfico realista",
-            "Uma pessoa satisfeita comendo uma refeição saudável, expressão de prazer, iluminação natural",
-            "Cozinha organizada com frutas e legumes coloridos, ambiente acolhedor, iluminação natural",
-            "Uma mulher brasileira sorrindo enquanto cozinha, ambiente de cozinha moderna, iluminação natural",
-            "Prato colorido com comida saudável, apresentação bonita, iluminação profissional de comida",
-          ],
-          msgSub: [
-            "Mockup de celular moderno mostrando interface de app de receitas saudáveis, design limpo e profissional, fundo gradiente suave",
-            "Mockup de iPhone mostrando plano alimentar semanal colorido, design moderno, fundo roxo gradiente",
-            "Mockup de smartphone com app de dieta mostrando gráficos de progresso, design minimalista, fundo azul",
-            "Mockup de celular com lista de receitas saudáveis, fotos de comida, design moderno, fundo verde suave",
-            "Mockup de iPhone com dashboard de nutrição, cores vibrantes, design profissional, fundo gradiente",
-          ],
-          cta: [
-            "Uma mulher brasileira curiosa olhando para o celular com expressão de interesse, iluminação natural, estilo fotográfico realista",
-            "Uma pessoa sorrindo enquanto digita no celular, expressão de entusiasmo, iluminação natural",
-            "Uma mulher brasileira com expressão de descoberta olhando para o celular, iluminação suave",
-            "Close-up de mãos segurando celular com expressão de interesse no rosto ao fundo, iluminação natural",
-            "Uma pessoa animada mostrando algo no celular, expressão de empolgação, iluminação natural",
-          ],
+        // Get project info for context
+        const project = await db.getProjectById(input.projectId);
+        if (!project) throw new Error("Projeto não encontrado");
+        const niche = project.niche;
+        
+        // Get pains for additional context
+        const pains = await db.getPainsByProject(input.projectId);
+        const selectedPains = pains.filter(p => p.isSelected === 1);
+        const painNames = selectedPains.map(p => p.name).slice(0, 3).join(", ");
+        
+        // Generate dynamic prompts based on niche
+        const generateNichePrompts = (type: string): string[] => {
+          // Generic templates that work for any niche
+          const templates: Record<string, string[]> = {
+            hook: [
+              `Uma pessoa brasileira com expressão de frustração relacionada a ${niche}, iluminação natural, estilo fotográfico realista, fundo neutro`,
+              `Close-up de uma pessoa com expressão de choque ou preocupação, contexto de ${niche}, iluminação dramática`,
+              `Uma pessoa brasileira cansada e desanimada, expressão de desespero relacionado a ${niche}, iluminação suave`,
+              `Uma pessoa frustrada enfrentando um problema de ${niche}, expressão triste, iluminação natural`,
+              `Uma pessoa brasileira com expressão de surpresa negativa, close-up do rosto, contexto de ${niche}`,
+            ],
+            slide1: [
+              `Uma pessoa cometendo um erro comum relacionado a ${niche}, ambiente realista, estilo fotográfico`,
+              `Cena mostrando um hábito ruim ou problema de ${niche}, iluminação dramática`,
+              `Uma pessoa estressada lidando com problemas de ${niche}, ambiente do dia a dia`,
+              `Situação negativa relacionada a ${niche}, ambiente bagunçado ou caótico`,
+              `Uma pessoa ansiosa enfrentando dificuldades com ${niche}, expressão de conflito interno`,
+            ],
+            slide2: [
+              `Uma pessoa brasileira feliz após resolver problema de ${niche}, sorrindo, iluminação natural`,
+              `Uma pessoa satisfeita e realizada no contexto de ${niche}, expressão de prazer`,
+              `Ambiente organizado e positivo relacionado a ${niche}, iluminação natural`,
+              `Uma pessoa brasileira sorrindo com resultado positivo em ${niche}, ambiente agradavel`,
+              `Cena de sucesso e transformação relacionada a ${niche}, apresentação bonita`,
+            ],
+            msgSub: [
+              `Mockup de celular moderno mostrando app relacionado a ${niche}, design limpo e profissional, fundo gradiente suave`,
+              `Mockup de iPhone mostrando plano ou dashboard de ${niche}, design moderno, fundo roxo gradiente`,
+              `Mockup de smartphone com app de ${niche} mostrando gráficos de progresso, design minimalista`,
+              `Mockup de celular com conteúdo de ${niche}, design moderno, fundo colorido suave`,
+              `Mockup de iPhone com interface profissional sobre ${niche}, cores vibrantes, design profissional`,
+            ],
+            cta: [
+              `Uma pessoa brasileira curiosa olhando para o celular, interessada em ${niche}, iluminação natural`,
+              `Uma pessoa sorrindo enquanto digita no celular, contexto de ${niche}, expressão de entusiasmo`,
+              `Uma pessoa brasileira com expressão de descoberta, pronta para agir em ${niche}`,
+              `Close-up de mãos segurando celular, pessoa interessada em ${niche}, iluminação natural`,
+              `Uma pessoa animada mostrando algo no celular sobre ${niche}, expressão de empolgação`,
+            ],
+          };
+          return templates[type] || templates.hook;
         };
+        
+        const promptVariations = generateNichePrompts(input.type);
 
         // Get reference image if provided
         let originalImages: Array<{ url: string; mimeType: string }> = [];
@@ -762,7 +779,8 @@ Responda APENAS em JSON válido:
         }
 
         const results: Array<{ id: number; url: string }> = [];
-        const prompts = promptVariations[input.type] || [];
+        // Use custom prompt if provided, otherwise use generated prompts
+        const prompts = input.customPrompt ? [input.customPrompt] : promptVariations;
 
         for (let i = 0; i < input.count; i++) {
           // Select a different prompt for variety
@@ -829,17 +847,21 @@ Responda APENAS em JSON válido:
         saveToLibrary: z.boolean().default(true),
       }))
       .mutation(async ({ ctx, input }) => {
+        // Get project info for context
+        const project = await db.getProjectById(input.projectId);
+        const niche = project?.niche || "conteúdo digital";
+        
         // Build prompt based on type if not provided
         let prompt = input.prompt;
         if (!prompt) {
           const prompts: Record<string, string> = {
-            hook: "Uma mulher brasileira com expressão de frustração olhando para uma balança, iluminação natural, estilo fotográfico realista, fundo neutro",
-            slide1: "Uma pessoa comendo fast-food escondido à noite, ambiente escuro com luz de geladeira, estilo fotográfico realista",
-            slide2: "Uma mulher brasileira feliz preparando uma salada colorida na cozinha, sorrindo, iluminação natural, estilo fotográfico realista",
-            msgSub: "Mockup de celular moderno mostrando interface de app de receitas saudáveis, design limpo e profissional, fundo gradiente suave",
-            cta: "Uma mulher brasileira curiosa olhando para o celular com expressão de interesse, iluminação natural, estilo fotográfico realista",
+            hook: `Uma pessoa brasileira com expressão de frustração relacionada a ${niche}, iluminação natural, estilo fotográfico realista, fundo neutro`,
+            slide1: `Uma pessoa cometendo um erro comum relacionado a ${niche}, ambiente realista, estilo fotográfico`,
+            slide2: `Uma pessoa brasileira feliz após resolver problema de ${niche}, sorrindo, iluminação natural`,
+            msgSub: `Mockup de celular moderno mostrando app relacionado a ${niche}, design limpo e profissional, fundo gradiente suave`,
+            cta: `Uma pessoa brasileira curiosa olhando para o celular, interessada em ${niche}, iluminação natural`,
           };
-          prompt = prompts[input.type] || "Uma imagem profissional para carrossel de TikTok sobre emagrecimento";
+          prompt = prompts[input.type] || `Uma imagem profissional para carrossel de TikTok sobre ${niche}`;
         }
 
         // Get reference image if provided
@@ -897,28 +919,37 @@ Responda APENAS em JSON válido:
       .input(z.object({
         type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
         context: z.string().optional(),
+        projectId: z.number().optional(),
+        niche: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
+        // Get niche from project or input
+        let niche = input.niche || "conteúdo digital";
+        if (input.projectId && !input.niche) {
+          const project = await db.getProjectById(input.projectId);
+          if (project) niche = project.niche;
+        }
+        
         const response = await invokeLLM({
           messages: [
             {
               role: "system",
               content: `Você é um especialista em criar prompts para geração de imagens com IA. 
-              Crie prompts detalhados e específicos para gerar imagens de alta qualidade para carrosséis de TikTok sobre emagrecimento.
+              Crie prompts detalhados e específicos para gerar imagens de alta qualidade para carrosséis de TikTok.
               O prompt deve ser em português e descrever a cena, iluminação, estilo e composição.
               Retorne APENAS o prompt, sem explicações.`
             },
             {
               role: "user",
-              content: `Crie um prompt para gerar uma imagem do tipo "${input.type}" para um carrossel de TikTok sobre emagrecimento.
+              content: `Crie um prompt para gerar uma imagem do tipo "${input.type}" para um carrossel de TikTok sobre o nicho: ${niche}.
               ${input.context ? `Contexto adicional: ${input.context}` : ""}
               
-              Tipos:
-              - hook: Imagem de gancho que prende atenção (expressões fortes, situações relatáveis)
-              - slide1: Imagem que ilustra o problema
-              - slide2: Imagem de transformação/solução
-              - msgSub: Screenshot de app ou interface (mensagem subliminar)
-              - cta: Imagem que gera curiosidade e engajamento`
+              Tipos de imagem:
+              - hook: GANCHO - Imagem de impacto emocional que prende atenção (expressões de frustração, choque, desespero relacionado ao nicho)
+              - slide1: PROBLEMA - Imagem que ilustra o erro ou problema do nicho (situação negativa, hábito ruim)
+              - slide2: SOLUÇÃO - Imagem de transformação positiva (pessoa feliz, resultado positivo no nicho)
+              - msgSub: APP - Mockup de celular mostrando app ou interface relacionada ao nicho
+              - cta: ENGAJAMENTO - Imagem que gera curiosidade (pessoa interessada, pronta para agir)`
             }
           ],
         });
@@ -1029,6 +1060,10 @@ Responda APENAS em JSON válido:
         referenceImageIds: z.array(z.number()).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
+        // Get project info for context
+        const project = await db.getProjectById(input.projectId);
+        const niche = project?.niche || "conteúdo digital";
+        
         // Get reference images
         const referenceImages: string[] = [];
         if (input.referenceImageIds && input.referenceImageIds.length > 0) {
@@ -1040,13 +1075,13 @@ Responda APENAS em JSON válido:
           }
         }
 
-        // Default prompts for each type
+        // Default prompts for each type - dynamic based on niche
         const defaultPrompts: Record<string, string> = {
-          hook: "Uma mulher brasileira com expressão de frustração olhando para uma balança, iluminação natural, estilo fotográfico realista",
-          slide1: "Uma pessoa comendo fast-food escondido à noite, ambiente escuro com luz de geladeira, estilo fotográfico realista",
-          slide2: "Uma mulher brasileira feliz preparando uma salada colorida na cozinha, sorrindo, iluminação natural",
-          msgSub: "Mockup de celular moderno mostrando interface de app de receitas saudáveis, design limpo e profissional",
-          cta: "Uma mulher brasileira curiosa olhando para o celular com expressão de interesse, iluminação natural",
+          hook: `Uma pessoa brasileira com expressão de frustração relacionada a ${niche}, iluminação natural, estilo fotográfico realista`,
+          slide1: `Uma pessoa cometendo um erro comum relacionado a ${niche}, ambiente realista, estilo fotográfico`,
+          slide2: `Uma pessoa brasileira feliz após resolver problema de ${niche}, sorrindo, iluminação natural`,
+          msgSub: `Mockup de celular moderno mostrando app relacionado a ${niche}, design limpo e profissional`,
+          cta: `Uma pessoa brasileira curiosa olhando para o celular, interessada em ${niche}, iluminação natural`,
         };
 
         const prompt = input.prompt || defaultPrompts[input.type];
@@ -1097,6 +1132,7 @@ Responda APENAS em JSON válido:
         type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
         count: z.number().min(1).max(10),
         referenceImageIds: z.array(z.number()).optional(),
+        customPrompt: z.string().optional(), // Allow user to provide custom prompt
       }))
       .mutation(async ({ ctx, input }) => {
         // Get project info for context
@@ -1274,19 +1310,26 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
           return `Uma mulher brasileira com expressão ${emotion}, ${action}. ${nicheContext ? "Em " + nicheContext + "." : ""} ${nicheProps ? "Elementos visíveis: " + nicheProps + "." : ""} Estilo fotográfico realista, iluminação natural, fundo levemente desfocado. Relacionado a: ${painName || niche}.`;
         };
         
-        // Build prompts - use AI for approved carousels, fallback for others
+        // Build prompts - use custom prompt if provided, otherwise use AI for approved carousels
         const prompts: string[] = [];
         
-        for (let i = 0; i < input.count; i++) {
-          if (i < approvedCarousels.length) {
-            // Use AI to generate smart prompt based on carousel context
-            const carousel = approvedCarousels[i];
-            const smartPrompt = await generateSmartPrompt(carousel, input.type);
-            prompts.push(smartPrompt);
-          } else {
-            // Use context-aware default
-            const painName = selectedPains[i % selectedPains.length]?.name || "";
-            prompts.push(generateContextPrompt(input.type, niche, painName, ""));
+        // If user provided a custom prompt, use it for all images
+        if (input.customPrompt) {
+          for (let i = 0; i < input.count; i++) {
+            prompts.push(input.customPrompt);
+          }
+        } else {
+          for (let i = 0; i < input.count; i++) {
+            if (i < approvedCarousels.length) {
+              // Use AI to generate smart prompt based on carousel context
+              const carousel = approvedCarousels[i];
+              const smartPrompt = await generateSmartPrompt(carousel, input.type);
+              prompts.push(smartPrompt);
+            } else {
+              // Use context-aware default
+              const painName = selectedPains[i % selectedPains.length]?.name || "";
+              prompts.push(generateContextPrompt(input.type, niche, painName, ""));
+            }
           }
         }
         

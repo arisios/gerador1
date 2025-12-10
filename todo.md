@@ -189,3 +189,9 @@
 - [x] Verificar por que botão de excluir projeto não aparece - CORRIGIDO: agora sempre visível
 - [x] Revisar geração de textos para usar nicho e dores selecionadas - CORRIGIDO: prompt inclui contexto completo
 - [x] Garantir que imagens são geradas baseadas no texto específico de cada slide - JÁ IMPLEMENTADO anteriormente
+
+## Melhorias de Prompts de Imagem (Sessão Atual)
+- [x] Remover referências fixas a emagrecimento nos prompts padrão
+- [x] Usar nicho do projeto dinamicamente em todos os prompts
+- [x] Adicionar campo editável de prompt na interface de imagens
+- [x] Mostrar sugestão de tipo de imagem esperado por slide (Gancho=impacto, etc)

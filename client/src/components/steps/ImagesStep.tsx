@@ -97,6 +97,10 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
   const [mockupUrl, setMockupUrl] = useState("");
   const [mockupDescription, setMockupDescription] = useState("");
   const [generatingMockup, setGeneratingMockup] = useState(false);
+  const [showPromptDialog, setShowPromptDialog] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState("");
+  const [promptType, setPromptType] = useState<string>("");
+  const [useGemini, setUseGemini] = useState(false);
 
   const { data: images, refetch } = trpc.image.list.useQuery({ projectId });
   const { data: carousels } = trpc.carousel.list.useQuery({ projectId });
@@ -267,6 +271,63 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
         count,
         referenceImageIds,
       });
+      setGenerationProgress(100);
+    } finally {
+      clearInterval(progressInterval);
+    }
+  };
+
+  // Get default prompt suggestion for type
+  const getDefaultPromptSuggestion = (type: string): string => {
+    const suggestions: Record<string, string> = {
+      hook: "GANCHO: Imagem de impacto emocional - pessoa com expressão de frustração, choque ou desespero relacionada ao problema do nicho",
+      slide1: "PROBLEMA: Imagem mostrando o erro ou situação negativa - pessoa cometendo um erro comum ou enfrentando dificuldades",
+      slide2: "SOLUÇÃO: Imagem de transformação positiva - pessoa feliz, resultado positivo, ambiente acolhedor",
+      msgSub: "APP: Mockup de celular mostrando interface de app ou dashboard relacionado ao nicho",
+      cta: "ENGAJAMENTO: Pessoa curiosa ou interessada, pronta para agir, olhando para celular ou câmera",
+    };
+    return suggestions[type] || "";
+  };
+
+  // Open prompt dialog
+  const handleOpenPromptDialog = (type: string, withGemini: boolean) => {
+    setPromptType(type);
+    setUseGemini(withGemini);
+    setCustomPrompt("");
+    setShowPromptDialog(true);
+  };
+
+  // Generate with custom prompt
+  const handleGenerateWithCustomPrompt = async () => {
+    const needed = calculateNeededImages(promptType);
+    const count = Math.min(needed.imagesToGenerate || 5, 10);
+    
+    setShowPromptDialog(false);
+    setGeneratingAI(true);
+    setGenerationStatus(`Gerando ${count} imagens para ${IMAGE_TYPES.find(t => t.id === promptType)?.label}...`);
+    setGenerationProgress(10);
+
+    const progressInterval = setInterval(() => {
+      setGenerationProgress(prev => Math.min(prev + 5, 90));
+    }, 2000);
+
+    try {
+      if (useGemini) {
+        await geminiGenerateBatch.mutateAsync({
+          projectId,
+          type: promptType as any,
+          count,
+          customPrompt: customPrompt || undefined,
+        });
+      } else {
+        await generateBatch.mutateAsync({
+          projectId,
+          type: promptType as any,
+          count,
+          referenceImageId: selectedReferenceId || undefined,
+          customPrompt: customPrompt || undefined,
+        });
+      }
       setGenerationProgress(100);
     } finally {
       clearInterval(progressInterval);
@@ -591,9 +652,9 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                             variant="outline"
                             className="border-indigo-500/50 text-indigo-400 hover:bg-indigo-500/20"
                             disabled={generatingAI || hasEnough}
-                            onClick={() => handleGenerateWithGemini(type.id)}
+                            onClick={() => handleOpenPromptDialog(type.id, true)}
                           >
-                            {generatingAI && activeTab === type.id ? (
+                            {generatingAI && activeTab === type.id && useGemini ? (
                               <>
                                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                                 Gerando...
@@ -612,9 +673,9 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
                           variant="outline"
                           className="border-purple-500/50 text-purple-400 hover:bg-purple-500/20"
                           disabled={generatingAI || hasEnough}
-                          onClick={() => handleGenerateBatch(type.id)}
+                          onClick={() => handleOpenPromptDialog(type.id, false)}
                         >
-                          {generatingAI && activeTab === type.id ? (
+                          {generatingAI && activeTab === type.id && !useGemini ? (
                             <>
                               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                               Gerando...
@@ -894,6 +955,64 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
           </Button>
         </div>
       </CardContent>
+
+      {/* Dialog para editar prompt antes de gerar */}
+      <Dialog open={showPromptDialog} onOpenChange={setShowPromptDialog}>
+        <DialogContent className="bg-gray-900 border-gray-700 max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2">
+              <Wand2 className="h-5 w-5 text-purple-400" />
+              Gerar Imagens com {useGemini ? "Gemini" : "IA Padrão"}
+            </DialogTitle>
+            <DialogDescription className="text-gray-400">
+              Personalize o prompt ou use a sugestão automática baseada no seu nicho
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            {/* Sugestão de tipo de imagem */}
+            <div className="bg-purple-900/30 rounded-lg p-3 border border-purple-500/30">
+              <p className="text-purple-300 text-sm font-medium mb-1">
+                💡 Sugestão para {IMAGE_TYPES.find(t => t.id === promptType)?.label}:
+              </p>
+              <p className="text-purple-200 text-sm">
+                {getDefaultPromptSuggestion(promptType)}
+              </p>
+            </div>
+            
+            {/* Campo de prompt customizado */}
+            <div className="space-y-2">
+              <Label className="text-white">Prompt personalizado (opcional)</Label>
+              <Textarea
+                value={customPrompt}
+                onChange={(e) => setCustomPrompt(e.target.value)}
+                placeholder="Deixe em branco para usar prompts inteligentes baseados no seu nicho e carrosséis..."
+                className="bg-gray-800 border-gray-700 text-white min-h-[100px]"
+              />
+              <p className="text-gray-500 text-xs">
+                Se deixar em branco, a IA vai gerar prompts personalizados baseados no nicho do projeto e nos textos dos carrosséis
+              </p>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowPromptDialog(false)}
+              className="border-gray-600"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleGenerateWithCustomPrompt}
+              className="bg-gradient-to-r from-purple-500 to-pink-500"
+            >
+              <Sparkles className="h-4 w-4 mr-2" />
+              Gerar Imagens
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
