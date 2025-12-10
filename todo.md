@@ -257,3 +257,56 @@
 - [x] Adicionar posição "Centro-Base" (Baixo) entre Centro e Base
 - [x] Atualizar interface de edição com 5 opções de posição
 - [x] Atualizar renderização do download para suportar novas posições
+
+## GERADOR DE REELS (Novo Módulo)
+
+### Fase 1: Estrutura de Banco de Dados
+- [x] Criar tabela reelProjects (projetos de Reels)
+- [x] Criar tabela reelScripts (roteiros gerados)
+- [x] Criar tabela reelSlides (slides/cenas do Reel)
+- [x] Criar tabela userVoices (vozes clonadas do usuário)
+- [x] Criar tabela generatedReels (vídeos finais gerados)
+- [x] Criar tabela presetVoices (vozes pré-definidas)
+
+### Fase 2: Geração de Roteiros com IA
+- [x] Endpoint para gerar roteiro baseado em nicho e solução
+- [x] Estrutura: Gancho (3s) + Desenvolvimento (3-4 slides) + CTA (3s)
+- [x] Foco em ganchos ultra-impactantes para os primeiros 3 segundos
+- [x] Marcação de tempo por cena
+- [x] Interface de criação de projeto de Reels
+- [x] Página de projeto com visualização de roteiros
+- [x] Edição de roteiros
+- [x] Aprovação/rejeição de roteiros
+- [x] Abas separadas na Home (Carrosséis e Reels)
+
+### Fase 3: Text-to-Speech + Clonagem de Voz
+- [ ] Integrar ElevenLabs API
+- [ ] Oferecer 3-5 vozes pré-definidas
+- [ ] Implementar clonagem de voz (upload de 30-60s de áudio)
+- [ ] Armazenar voice IDs por usuário
+- [ ] Retornar timestamps por palavra para sincronização
+
+### Fase 4: Legendas Sincronizadas
+- [ ] Gerar legendas com timestamps do TTS
+- [ ] Estilo TikTok (palavra por palavra com destaque)
+- [ ] Posicionamento configurável (topo, centro, base)
+
+### Fase 5: Composição de Vídeo
+- [ ] Instalar FFmpeg no servidor
+- [ ] Concatenar vídeos/imagens em sequência
+- [ ] Adicionar áudio TTS
+- [ ] Adicionar legendas como overlay
+- [ ] Exportar em 1080x1920 (9:16)
+- [ ] Limite: 25 segundos total
+
+### Fase 6: Upload de Vídeos + Geração IA
+- [ ] Upload de vídeos (máx 5s cada)
+- [ ] Guia visual de referência por categoria
+- [ ] Integração com API de geração de vídeo IA (opcional)
+- [ ] Limite de 3s para vídeos gerados por IA
+
+### Fase 7: Interface do Gerador de Reels
+- [ ] Nova seção "Reels" na home
+- [ ] Fluxo: Projeto > Roteiro > Vídeos > Voz > Preview > Download
+- [ ] Preview do Reel antes de gerar
+- [ ] Download do vídeo final

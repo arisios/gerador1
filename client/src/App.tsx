@@ -7,6 +7,8 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import NewProject from "./pages/NewProject";
 import Project from "./pages/Project";
+import NewReelProject from "./pages/NewReelProject";
+import ReelProject from "./pages/ReelProject";
 
 function Router() {
   return (
@@ -14,6 +16,8 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/project/new" component={NewProject} />
       <Route path="/project/:id" component={Project} />
+      <Route path="/reel/new" component={NewReelProject} />
+      <Route path="/reel/:id" component={ReelProject} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

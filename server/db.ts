@@ -9,7 +9,13 @@ import {
   imageLibrary, InsertImageLibraryItem, ImageLibraryItem,
   referenceImages, InsertReferenceImage, ReferenceImage,
   solutionInsights, InsertSolutionInsight, SolutionInsight,
-  approvedTexts, InsertApprovedText, ApprovedText
+  approvedTexts, InsertApprovedText, ApprovedText,
+  reelProjects, InsertReelProject, ReelProject,
+  reelScripts, InsertReelScript, ReelScript,
+  reelSlides, InsertReelSlide, ReelSlide,
+  userVoices, InsertUserVoice, UserVoice,
+  generatedReels, InsertGeneratedReel, GeneratedReel,
+  presetVoices, InsertPresetVoice, PresetVoice
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -614,4 +620,241 @@ export async function incrementApprovedTextUsage(id: number): Promise<void> {
       .set({ usageCount: existing[0].usageCount + 1 })
       .where(eq(approvedTexts.id, id));
   }
+}
+
+// ============================================
+// GERADOR DE REELS - Funções de Banco de Dados
+// ============================================
+
+// ============ REEL PROJECT FUNCTIONS ============
+
+export async function createReelProject(project: InsertReelProject): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(reelProjects).values(project);
+  return result[0].insertId;
+}
+
+export async function getReelProjectsByUser(userId: number): Promise<ReelProject[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(reelProjects).where(eq(reelProjects.userId, userId)).orderBy(desc(reelProjects.updatedAt));
+}
+
+export async function getReelProjectById(id: number): Promise<ReelProject | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(reelProjects).where(eq(reelProjects.id, id)).limit(1);
+  return result[0];
+}
+
+export async function updateReelProject(id: number, data: Partial<InsertReelProject>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(reelProjects).set(data).where(eq(reelProjects.id, id));
+}
+
+export async function deleteReelProject(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Delete all related data
+  const scripts = await db.select().from(reelScripts).where(eq(reelScripts.projectId, id));
+  for (const script of scripts) {
+    await db.delete(reelSlides).where(eq(reelSlides.scriptId, script.id));
+  }
+  await db.delete(reelScripts).where(eq(reelScripts.projectId, id));
+  await db.delete(generatedReels).where(eq(generatedReels.projectId, id));
+  await db.delete(reelProjects).where(eq(reelProjects.id, id));
+}
+
+// ============ REEL SCRIPT FUNCTIONS ============
+
+export async function createReelScript(script: InsertReelScript): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(reelScripts).values(script);
+  return result[0].insertId;
+}
+
+export async function getReelScriptsByProject(projectId: number): Promise<ReelScript[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(reelScripts).where(eq(reelScripts.projectId, projectId)).orderBy(desc(reelScripts.createdAt));
+}
+
+export async function getReelScriptById(id: number): Promise<ReelScript | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(reelScripts).where(eq(reelScripts.id, id)).limit(1);
+  return result[0];
+}
+
+export async function updateReelScript(id: number, data: Partial<InsertReelScript>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(reelScripts).set(data).where(eq(reelScripts.id, id));
+}
+
+export async function deleteReelScript(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(reelSlides).where(eq(reelSlides.scriptId, id));
+  await db.delete(reelScripts).where(eq(reelScripts.id, id));
+}
+
+export async function approveReelScript(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(reelScripts).set({ status: "approved" }).where(eq(reelScripts.id, id));
+}
+
+export async function rejectReelScript(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(reelScripts).set({ status: "rejected" }).where(eq(reelScripts.id, id));
+}
+
+// ============ REEL SLIDE FUNCTIONS ============
+
+export async function createReelSlides(slides: InsertReelSlide[]): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  if (slides.length > 0) {
+    await db.insert(reelSlides).values(slides);
+  }
+}
+
+export async function getReelSlidesByScript(scriptId: number): Promise<ReelSlide[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(reelSlides).where(eq(reelSlides.scriptId, scriptId));
+}
+
+export async function updateReelSlide(id: number, data: Partial<InsertReelSlide>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(reelSlides).set(data).where(eq(reelSlides.id, id));
+}
+
+export async function deleteReelSlidesByScript(scriptId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(reelSlides).where(eq(reelSlides.scriptId, scriptId));
+}
+
+// ============ USER VOICE FUNCTIONS ============
+
+export async function createUserVoice(voice: InsertUserVoice): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(userVoices).values(voice);
+  return result[0].insertId;
+}
+
+export async function getUserVoicesByUser(userId: number): Promise<UserVoice[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(userVoices).where(eq(userVoices.userId, userId));
+}
+
+export async function getUserVoiceById(id: number): Promise<UserVoice | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(userVoices).where(eq(userVoices.id, id)).limit(1);
+  return result[0];
+}
+
+export async function deleteUserVoice(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(userVoices).where(eq(userVoices.id, id));
+}
+
+export async function setDefaultUserVoice(userId: number, voiceId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Reset all voices for user
+  await db.update(userVoices).set({ isDefault: 0 }).where(eq(userVoices.userId, userId));
+  // Set the selected one as default
+  await db.update(userVoices).set({ isDefault: 1 }).where(eq(userVoices.id, voiceId));
+}
+
+// ============ PRESET VOICE FUNCTIONS ============
+
+export async function getPresetVoices(): Promise<PresetVoice[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(presetVoices).where(eq(presetVoices.isActive, 1));
+}
+
+export async function createPresetVoice(voice: InsertPresetVoice): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(presetVoices).values(voice);
+  return result[0].insertId;
+}
+
+// ============ GENERATED REEL FUNCTIONS ============
+
+export async function createGeneratedReel(reel: InsertGeneratedReel): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(generatedReels).values(reel);
+  return result[0].insertId;
+}
+
+export async function getGeneratedReelsByProject(projectId: number): Promise<GeneratedReel[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(generatedReels).where(eq(generatedReels.projectId, projectId)).orderBy(desc(generatedReels.createdAt));
+}
+
+export async function getGeneratedReelById(id: number): Promise<GeneratedReel | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(generatedReels).where(eq(generatedReels.id, id)).limit(1);
+  return result[0];
+}
+
+export async function incrementReelDownloadCount(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const reel = await db.select().from(generatedReels).where(eq(generatedReels.id, id)).limit(1);
+  if (reel[0]) {
+    await db.update(generatedReels).set({ downloadCount: reel[0].downloadCount + 1 }).where(eq(generatedReels.id, id));
+  }
+}
+
+export async function deleteGeneratedReel(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(generatedReels).where(eq(generatedReels.id, id));
 }

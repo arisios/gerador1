@@ -182,3 +182,134 @@ export const approvedTexts = mysqlTable("approvedTexts", {
 
 export type ApprovedText = typeof approvedTexts.$inferSelect;
 export type InsertApprovedText = typeof approvedTexts.$inferInsert;
+
+
+// ============================================
+// GERADOR DE REELS - Módulo Separado
+// ============================================
+
+/**
+ * Reel Projects - stores Reel generation projects (separate from carousel projects)
+ */
+export const reelProjects = mysqlTable("reelProjects", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  niche: varchar("niche", { length: 255 }).notNull(),
+  solution: text("solution"), // Produto/solução promovido
+  solutionDescription: text("solutionDescription"),
+  status: mysqlEnum("status", ["script", "videos", "voice", "preview", "complete"]).default("script").notNull(),
+  totalReels: int("totalReels").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ReelProject = typeof reelProjects.$inferSelect;
+export type InsertReelProject = typeof reelProjects.$inferInsert;
+
+/**
+ * Reel Scripts - stores AI-generated scripts for Reels
+ */
+export const reelScripts = mysqlTable("reelScripts", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  hookText: text("hookText"), // Gancho inicial (3s)
+  hookDuration: int("hookDuration").default(3).notNull(), // segundos
+  slide1Text: text("slide1Text"),
+  slide1Duration: int("slide1Duration").default(3).notNull(),
+  slide2Text: text("slide2Text"),
+  slide2Duration: int("slide2Duration").default(3).notNull(),
+  slide3Text: text("slide3Text"),
+  slide3Duration: int("slide3Duration").default(3).notNull(),
+  ctaText: text("ctaText"), // Call to action final
+  ctaDuration: int("ctaDuration").default(3).notNull(),
+  totalDuration: int("totalDuration").default(15).notNull(), // máximo 25s
+  status: mysqlEnum("status", ["draft", "approved", "rejected"]).default("draft").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ReelScript = typeof reelScripts.$inferSelect;
+export type InsertReelScript = typeof reelScripts.$inferInsert;
+
+/**
+ * Reel Slides - stores individual slides/scenes for a Reel
+ */
+export const reelSlides = mysqlTable("reelSlides", {
+  id: int("id").autoincrement().primaryKey(),
+  scriptId: int("scriptId").notNull(),
+  slideNumber: int("slideNumber").notNull(), // 1-5
+  slideType: mysqlEnum("slideType", ["hook", "slide1", "slide2", "slide3", "cta"]).notNull(),
+  text: text("text"),
+  duration: int("duration").default(3).notNull(), // máximo 5s
+  videoUrl: text("videoUrl"), // URL do vídeo (upload ou gerado)
+  videoFileKey: varchar("videoFileKey", { length: 512 }),
+  videoSource: mysqlEnum("videoSource", ["upload", "ai_generated"]).default("upload"),
+  audioUrl: text("audioUrl"), // URL do áudio TTS
+  audioFileKey: varchar("audioFileKey", { length: 512 }),
+  subtitlesJson: json("subtitlesJson"), // Timestamps das legendas
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ReelSlide = typeof reelSlides.$inferSelect;
+export type InsertReelSlide = typeof reelSlides.$inferInsert;
+
+/**
+ * User Voices - stores cloned voices for users
+ */
+export const userVoices = mysqlTable("userVoices", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  voiceId: varchar("voiceId", { length: 255 }).notNull(), // ID da voz na API (ElevenLabs)
+  provider: varchar("provider", { length: 50 }).default("elevenlabs").notNull(),
+  sampleAudioUrl: text("sampleAudioUrl"), // Áudio original usado para clonagem
+  isDefault: int("isDefault").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type UserVoice = typeof userVoices.$inferSelect;
+export type InsertUserVoice = typeof userVoices.$inferInsert;
+
+/**
+ * Generated Reels - stores final rendered Reels
+ */
+export const generatedReels = mysqlTable("generatedReels", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  scriptId: int("scriptId").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  videoUrl: text("videoUrl").notNull(), // URL do vídeo final
+  videoFileKey: varchar("videoFileKey", { length: 512 }).notNull(),
+  thumbnailUrl: text("thumbnailUrl"),
+  duration: int("duration").notNull(), // segundos
+  fileSize: int("fileSize"), // bytes
+  voiceId: int("voiceId"), // Referência à voz usada
+  subtitleStyle: json("subtitleStyle"), // Estilo das legendas
+  downloadCount: int("downloadCount").default(0).notNull(),
+  expiresAt: timestamp("expiresAt"), // Para limpeza automática
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type GeneratedReel = typeof generatedReels.$inferSelect;
+export type InsertGeneratedReel = typeof generatedReels.$inferInsert;
+
+/**
+ * Preset Voices - stores pre-defined voices available for all users
+ */
+export const presetVoices = mysqlTable("presetVoices", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  voiceId: varchar("voiceId", { length: 255 }).notNull(), // ID na API
+  provider: varchar("provider", { length: 50 }).default("elevenlabs").notNull(),
+  gender: mysqlEnum("gender", ["male", "female", "neutral"]).notNull(),
+  language: varchar("language", { length: 10 }).default("pt-BR").notNull(),
+  description: text("description"),
+  sampleAudioUrl: text("sampleAudioUrl"),
+  isActive: int("isActive").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PresetVoice = typeof presetVoices.$inferSelect;
+export type InsertPresetVoice = typeof presetVoices.$inferInsert;

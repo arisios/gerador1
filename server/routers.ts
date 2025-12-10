@@ -1770,6 +1770,336 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
         }
       }),
   }),
+
+  // ============================================
+  // GERADOR DE REELS - Rotas
+  // ============================================
+
+  reelProject: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getReelProjectsByUser(ctx.user.id);
+    }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getReelProjectById(input.id);
+      }),
+
+    create: protectedProcedure
+      .input(z.object({ 
+        name: z.string().min(1),
+        niche: z.string().min(1),
+        solution: z.string().optional(),
+        solutionDescription: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const id = await db.createReelProject({
+          userId: ctx.user.id,
+          name: input.name,
+          niche: input.niche,
+          solution: input.solution || null,
+          solutionDescription: input.solutionDescription || null,
+          status: "script",
+          totalReels: 0,
+        });
+        return { id };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().optional(),
+        solution: z.string().optional(),
+        solutionDescription: z.string().optional(),
+        status: z.enum(["script", "videos", "voice", "preview", "complete"]).optional(),
+        totalReels: z.number().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await db.updateReelProject(id, data);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteReelProject(input.id);
+        return { success: true };
+      }),
+  }),
+
+  reelScript: router({
+    list: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getReelScriptsByProject(input.projectId);
+      }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getReelScriptById(input.id);
+      }),
+
+    generate: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        count: z.number().min(1).max(10).default(3),
+      }))
+      .mutation(async ({ input }) => {
+        const project = await db.getReelProjectById(input.projectId);
+        if (!project) throw new Error("Projeto não encontrado");
+
+        const prompt = `Você é um especialista em criar roteiros virais para Reels do TikTok e Instagram.
+
+Crie ${input.count} roteiros para vídeos curtos (Reels) sobre o nicho "${project.niche}".
+${project.solution ? `O produto/solução a ser promovido é: ${project.solution}` : ''}
+${project.solutionDescription ? `Descrição: ${project.solutionDescription}` : ''}
+
+CADA ROTEIRO DEVE TER:
+1. **GANCHO** (3 segundos): Frase impactante que prende a atenção imediatamente. Deve criar curiosidade ou choque.
+2. **SLIDE 1** (3-5 segundos): Desenvolvimento do problema ou situação.
+3. **SLIDE 2** (3-5 segundos): Aprofundamento ou virada.
+4. **SLIDE 3** (3-5 segundos): Solução ou revelação.
+5. **CTA** (3 segundos): Call-to-action final engajador.
+
+REGRAS:
+- Cada texto deve ser CURTO (máximo 15 palavras por slide)
+- Use linguagem coloquial e emocional
+- Crie urgência e curiosidade
+- O gancho deve ser MUITO impactante
+- Total máximo: 25 segundos por vídeo
+- Promova o produto de forma SUTIL, sem ser propaganda explícita
+
+Responda APENAS em JSON válido:
+{
+  "scripts": [
+    {
+      "title": "Título viral do Reel",
+      "hookText": "Texto do gancho (3s)",
+      "slide1Text": "Texto do slide 1 (3-5s)",
+      "slide2Text": "Texto do slide 2 (3-5s)",
+      "slide3Text": "Texto do slide 3 (3-5s)",
+      "ctaText": "Texto do CTA (3s)"
+    }
+  ]
+}`;
+
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: "Você é um especialista em criar conteúdo viral para TikTok e Instagram Reels. Responda APENAS em JSON válido." },
+            { role: "user", content: prompt }
+          ],
+          response_format: { type: "json_object" }
+        });
+
+        const rawContent = response.choices[0]?.message?.content || "{}";
+        const content = typeof rawContent === 'string' ? rawContent : JSON.stringify(rawContent);
+        let parsed;
+        try {
+          parsed = JSON.parse(content);
+        } catch {
+          throw new Error("Falha ao processar resposta da IA");
+        }
+
+        const scripts = parsed.scripts || [];
+        const createdIds: number[] = [];
+
+        for (const script of scripts) {
+          const id = await db.createReelScript({
+            projectId: input.projectId,
+            title: script.title || "Reel sem título",
+            hookText: script.hookText || "",
+            hookDuration: 3,
+            slide1Text: script.slide1Text || "",
+            slide1Duration: 4,
+            slide2Text: script.slide2Text || "",
+            slide2Duration: 4,
+            slide3Text: script.slide3Text || "",
+            slide3Duration: 4,
+            ctaText: script.ctaText || "",
+            ctaDuration: 3,
+            totalDuration: 18,
+            status: "draft",
+          });
+          createdIds.push(id);
+        }
+
+        // Update project total
+        const allScripts = await db.getReelScriptsByProject(input.projectId);
+        await db.updateReelProject(input.projectId, { totalReels: allScripts.length });
+
+        return { success: true, count: createdIds.length, ids: createdIds };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        title: z.string().optional(),
+        hookText: z.string().optional(),
+        hookDuration: z.number().optional(),
+        slide1Text: z.string().optional(),
+        slide1Duration: z.number().optional(),
+        slide2Text: z.string().optional(),
+        slide2Duration: z.number().optional(),
+        slide3Text: z.string().optional(),
+        slide3Duration: z.number().optional(),
+        ctaText: z.string().optional(),
+        ctaDuration: z.number().optional(),
+        totalDuration: z.number().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await db.updateReelScript(id, data);
+        return { success: true };
+      }),
+
+    approve: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.approveReelScript(input.id);
+        return { success: true };
+      }),
+
+    reject: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.rejectReelScript(input.id);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteReelScript(input.id);
+        return { success: true };
+      }),
+
+    approveAll: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .mutation(async ({ input }) => {
+        const scripts = await db.getReelScriptsByProject(input.projectId);
+        let count = 0;
+        for (const script of scripts) {
+          if (script.status === "draft") {
+            await db.approveReelScript(script.id);
+            count++;
+          }
+        }
+        return { success: true, count };
+      }),
+
+    deleteAll: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .mutation(async ({ input }) => {
+        const scripts = await db.getReelScriptsByProject(input.projectId);
+        for (const script of scripts) {
+          await db.deleteReelScript(script.id);
+        }
+        await db.updateReelProject(input.projectId, { totalReels: 0 });
+        return { success: true, count: scripts.length };
+      }),
+  }),
+
+  reelSlide: router({
+    list: protectedProcedure
+      .input(z.object({ scriptId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getReelSlidesByScript(input.scriptId);
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        text: z.string().optional(),
+        duration: z.number().optional(),
+        videoUrl: z.string().optional(),
+        videoFileKey: z.string().optional(),
+        videoSource: z.enum(["upload", "ai_generated"]).optional(),
+        audioUrl: z.string().optional(),
+        audioFileKey: z.string().optional(),
+        subtitlesJson: z.any().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await db.updateReelSlide(id, data);
+        return { success: true };
+      }),
+  }),
+
+  userVoice: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getUserVoicesByUser(ctx.user.id);
+    }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        voiceId: z.string().min(1),
+        provider: z.string().default("elevenlabs"),
+        sampleAudioUrl: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const id = await db.createUserVoice({
+          userId: ctx.user.id,
+          name: input.name,
+          voiceId: input.voiceId,
+          provider: input.provider,
+          sampleAudioUrl: input.sampleAudioUrl || null,
+          isDefault: 0,
+        });
+        return { id };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteUserVoice(input.id);
+        return { success: true };
+      }),
+
+    setDefault: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.setDefaultUserVoice(ctx.user.id, input.id);
+        return { success: true };
+      }),
+  }),
+
+  presetVoice: router({
+    list: protectedProcedure.query(async () => {
+      return db.getPresetVoices();
+    }),
+  }),
+
+  generatedReel: router({
+    list: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getGeneratedReelsByProject(input.projectId);
+      }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getGeneratedReelById(input.id);
+      }),
+
+    incrementDownload: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.incrementReelDownloadCount(input.id);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteGeneratedReel(input.id);
+        return { success: true };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
