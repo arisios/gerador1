@@ -14,7 +14,7 @@ import {
   Loader2, Layers, Download, ChevronLeft, ChevronRight, 
   Image as ImageIcon, Upload, Sparkles, Wand2, Check, 
   CheckCircle, UserCircle, Trash2, FolderOpen, X,
-  Palette, Edit3, Eye
+  Palette, Edit3, Eye, Copy, RefreshCw
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -80,6 +80,10 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
   const [previewCarousel, setPreviewCarousel] = useState<any>(null);
   const [previewSlideIndex, setPreviewSlideIndex] = useState(0);
   
+  // Regeneration state
+  const [regeneratingTitle, setRegeneratingTitle] = useState(false);
+  const [regeneratingDescription, setRegeneratingDescription] = useState(false);
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLDivElement>(null);
   const [showCaptureDialog, setShowCaptureDialog] = useState(false);
@@ -116,6 +120,34 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
   const incrementDownload = trpc.assembly.incrementDownload.useMutation({
     onSuccess: () => refetchFinalized(),
+  });
+
+  const regenerateTitleMutation = trpc.carousel.regenerateTitle.useMutation({
+    onSuccess: (data) => {
+      setEditedTexts(prev => ({ ...prev, title: data.title }));
+      toast.success("Novo título gerado!");
+      setRegeneratingTitle(false);
+      refetchPending();
+      refetchFinalized();
+    },
+    onError: (error) => {
+      toast.error("Erro ao gerar título: " + error.message);
+      setRegeneratingTitle(false);
+    },
+  });
+
+  const regenerateDescriptionMutation = trpc.carousel.regenerateDescription.useMutation({
+    onSuccess: (data) => {
+      setEditedTexts(prev => ({ ...prev, description: data.description }));
+      toast.success("Nova descrição gerada!");
+      setRegeneratingDescription(false);
+      refetchPending();
+      refetchFinalized();
+    },
+    onError: (error) => {
+      toast.error("Erro ao gerar descrição: " + error.message);
+      setRegeneratingDescription(false);
+    },
   });
 
   const uploadImage = trpc.image.upload.useMutation({
@@ -287,6 +319,26 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
     setPreviewCarousel(carousel);
     setPreviewSlideIndex(0);
     setShowPreviewDialog(true);
+  };
+
+  // Regenerate title via AI
+  const handleRegenerateTitle = () => {
+    if (!editingCarousel) return;
+    setRegeneratingTitle(true);
+    regenerateTitleMutation.mutate({
+      id: editingCarousel.id,
+      hookText: editedTexts.hook || editingCarousel.hookText || "",
+    });
+  };
+
+  // Regenerate description via AI
+  const handleRegenerateDescription = () => {
+    if (!editingCarousel) return;
+    setRegeneratingDescription(true);
+    regenerateDescriptionMutation.mutate({
+      id: editingCarousel.id,
+      hookText: editedTexts.hook || editingCarousel.hookText || "",
+    });
   };
 
   // Get image URL for a slide type
@@ -1250,27 +1302,85 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
               {/* Título e Descrição */}
               <div className="space-y-3 p-3 bg-white/5 rounded-lg border border-white/10">
                 <div>
-                  <Label className="text-yellow-400 text-sm font-semibold flex items-center gap-1">
-                    <Sparkles className="h-3 w-3" />
-                    Título Viral
-                  </Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-yellow-400 text-sm font-semibold flex items-center gap-1">
+                      <Sparkles className="h-3 w-3" />
+                      Título Viral
+                    </Label>
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          const title = editedTexts.title || editingCarousel.title || "";
+                          if (title) {
+                            navigator.clipboard.writeText(title);
+                            toast.success("Título copiado!");
+                          }
+                        }}
+                        className="h-6 px-2 text-yellow-400 hover:text-yellow-300 hover:bg-yellow-400/10"
+                        title="Copiar título"
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleRegenerateTitle()}
+                        disabled={regeneratingTitle}
+                        className="h-6 px-2 text-yellow-400 hover:text-yellow-300 hover:bg-yellow-400/10"
+                        title="Gerar novo título"
+                      >
+                        {regeneratingTitle ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                      </Button>
+                    </div>
+                  </div>
                   <input
                     type="text"
                     value={editedTexts.title || editingCarousel.title || ""}
                     onChange={(e) => setEditedTexts(prev => ({ ...prev, title: e.target.value }))}
-                    className="mt-1 w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white text-sm placeholder:text-gray-400"
+                    className="w-full px-3 py-2 bg-white/10 border border-white/20 rounded-lg text-white text-sm placeholder:text-gray-400"
                     placeholder="Ex: O erro que me fez engordar 5kg"
                   />
                 </div>
                 <div>
-                  <Label className="text-purple-300 text-sm font-semibold flex items-center gap-1">
-                    <Edit3 className="h-3 w-3" />
-                    Descrição/Legenda (para TikTok)
-                  </Label>
+                  <div className="flex items-center justify-between mb-1">
+                    <Label className="text-purple-300 text-sm font-semibold flex items-center gap-1">
+                      <Edit3 className="h-3 w-3" />
+                      Descrição/Legenda (para TikTok)
+                    </Label>
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          const desc = editedTexts.description || editingCarousel.description || "";
+                          if (desc) {
+                            navigator.clipboard.writeText(desc);
+                            toast.success("Descrição copiada!");
+                          }
+                        }}
+                        className="h-6 px-2 text-purple-300 hover:text-purple-200 hover:bg-purple-400/10"
+                        title="Copiar descrição"
+                      >
+                        <Copy className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleRegenerateDescription()}
+                        disabled={regeneratingDescription}
+                        className="h-6 px-2 text-purple-300 hover:text-purple-200 hover:bg-purple-400/10"
+                        title="Gerar nova descrição"
+                      >
+                        {regeneratingDescription ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                      </Button>
+                    </div>
+                  </div>
                   <Textarea
                     value={editedTexts.description || editingCarousel.description || ""}
                     onChange={(e) => setEditedTexts(prev => ({ ...prev, description: e.target.value }))}
-                    className="mt-1 bg-white/10 border-white/20 text-white resize-none text-sm"
+                    className="bg-white/10 border-white/20 text-white resize-none text-sm"
                     rows={2}
                     placeholder="Ex: 😱 Eu cometi esse erro por ANOS... #emagrecimento #dieta"
                   />

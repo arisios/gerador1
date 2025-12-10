@@ -163,3 +163,10 @@
 - [x] Exibir título e descrição na interface de edição
 - [x] Permitir edição manual do título e descrição
 - [x] Mostrar título e descrição no dashboard de carrosséis prontos
+
+## Melhorias de Título e Descrição (Sessão Atual)
+- [x] Adicionar botão de copiar título
+- [x] Adicionar botão de copiar descrição
+- [x] Adicionar botão de regenerar título via IA
+- [x] Adicionar botão de regenerar descrição via IA
+- [x] Criar endpoint de regeneração no servidor

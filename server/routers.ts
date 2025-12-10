@@ -425,6 +425,112 @@ Responda APENAS em JSON válido:
         
         return { success: true, carousel: parsed };
       }),
+
+    regenerateTitle: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        hookText: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const prompt = `Você é um especialista em criar títulos virais para TikTok.
+
+Baseado neste gancho de carrossel: "${input.hookText}"
+
+Crie 1 título viral, curto e chamativo (máximo 60 caracteres).
+O título deve ser impactante e gerar curiosidade.
+
+Exemplos:
+- "O erro que me fez engordar 5kg"
+- "Descobri isso depois de 3 anos"
+- "Ninguém me contou isso antes"
+
+Responda APENAS em JSON válido:
+{ "title": "seu título aqui" }`;
+
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: "Você é um copywriter especializado em títulos virais. Responda em JSON." },
+            { role: "user", content: prompt }
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "title_generation",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  title: { type: "string" }
+                },
+                required: ["title"],
+                additionalProperties: false
+              }
+            }
+          }
+        });
+
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error("Failed to regenerate title");
+
+        const parsed = JSON.parse(content) as { title: string };
+        
+        await db.updateCarousel(input.id, { title: parsed.title });
+        
+        return { success: true, title: parsed.title };
+      }),
+
+    regenerateDescription: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        hookText: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        const prompt = `Você é um especialista em criar legendas virais para TikTok.
+
+Baseado neste gancho de carrossel: "${input.hookText}"
+
+Crie 1 descrição/legenda persuasiva para TikTok (máximo 200 caracteres).
+Deve ter emojis, hashtags relevantes e um CTA sutil.
+
+Exemplos:
+- "😱 Eu cometi esse erro por ANOS... Salva esse vídeo! #emagrecimento #dieta #fitness"
+- "💡 Descobri isso e mudou tudo! Comenta 'EU' se quer saber mais #dicas #saude"
+- "⚠️ Cuidado com isso! Compartilha com quem precisa ver #alerta #fitness"
+
+Responda APENAS em JSON válido:
+{ "description": "sua descrição aqui" }`;
+
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: "Você é um copywriter especializado em legendas virais. Responda em JSON." },
+            { role: "user", content: prompt }
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "description_generation",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  description: { type: "string" }
+                },
+                required: ["description"],
+                additionalProperties: false
+              }
+            }
+          }
+        });
+
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error("Failed to regenerate description");
+
+        const parsed = JSON.parse(content) as { description: string };
+        
+        await db.updateCarousel(input.id, { description: parsed.description });
+        
+        return { success: true, description: parsed.description };
+      }),
   }),
 
   // ============ IMAGE ROUTES ============
