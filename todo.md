@@ -681,3 +681,12 @@
 - [ ] Atualizar Banco de Imagens para organizar por template/tipo de slide
 - [ ] Permitir selecionar template ao criar projeto ou carrossel
 - [ ] Mostrar tipos de imagem necessários baseado no template
+
+
+## Reorganização do Banco de Imagens por Templates (Nova Abordagem)
+- [x] Analisar estrutura de templates existentes no banco de dados
+- [x] Criar nova interface do Banco de Imagens organizado por templates
+- [x] Mostrar contagem de carrosséis por template (ex: "Educativo (93)")
+- [x] Calcular imagens necessérias por template baseado nos slides
+- [x] Permitir gerar imagens para todos os carrosséis de um template
+- [ ] Testar fluxo completo

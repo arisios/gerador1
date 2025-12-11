@@ -1,0 +1,38 @@
+{
+  "query": "SELECT c.templateType, COUNT(*) as count FROM carousels c WHERE c.status = 'pending' OR c.status = 'approved' GROUP BY c.templateType ORDER BY count DESC LIMIT 20;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT c.templateType, COUNT(*) as count FROM carousels c WHERE c.status = 'pending' OR c.status = 'approved' GROUP BY c.templateType ORDER BY count DESC LIMIT 20;",
+  "rows": [
+    {
+      "templateType": "educational",
+      "count": "368"
+    },
+    {
+      "templateType": "problem_solution",
+      "count": "11"
+    },
+    {
+      "templateType": "list",
+      "count": "8"
+    },
+    {
+      "templateType": "before_after",
+      "count": "5"
+    },
+    {
+      "templateType": "storytelling",
+      "count": "4"
+    },
+    {
+      "templateType": "comparative",
+      "count": "3"
+    },
+    {
+      "templateType": "myths",
+      "count": "2"
+    }
+  ],
+  "messages": [],
+  "stdout": "templateType\tcount\neducational\t368\nproblem_solution\t11\nlist\t8\nbefore_after\t5\nstorytelling\t4\ncomparative\t3\nmyths\t2\n",
+  "stderr": "",
+  "execution_time_ms": 1594
+}
