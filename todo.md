@@ -760,3 +760,10 @@
 - [x] Modo Rápido: Banco de imagens simples com 5 slots fixos (sem templates)
 - [x] Modo Assertivo: Manter página de templates variados
 - [x] Verificar se SmartImageBank respeita o modo de geração do projeto
+
+
+## Bug: Download de Imagens
+- [ ] Imagens dizem que foram baixadas mas não aparecem no álbum local do dispositivo
+- [ ] Implementar download em pasta organizada por projeto
+- [ ] Criar pasta com nome do projeto automaticamente
+- [ ] Salvar todas as imagens do projeto na mesma pasta

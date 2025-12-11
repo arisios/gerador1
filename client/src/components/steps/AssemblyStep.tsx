@@ -143,6 +143,9 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
   const [previewCarousel, setPreviewCarousel] = useState<any>(null);
   const [previewSlideIndex, setPreviewSlideIndex] = useState(0);
   
+  // Directory handle for saving files
+  const [directoryHandle, setDirectoryHandle] = useState<FileSystemDirectoryHandle | null>(null);
+  
   // Regeneration state
   const [regeneratingTitle, setRegeneratingTitle] = useState(false);
   const [regeneratingDescription, setRegeneratingDescription] = useState(false);
@@ -753,14 +756,14 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
     }
   };
 
-  // Download all slides - uses screenshot capture for each slide
+  // Download all slides - uses File System Access API to save to project folder
   const handleDownloadAll = async () => {
     if (!editingCarousel) return;
     
     setDownloadingId(editingCarousel.id);
     setDownloadProgress(0);
 
-    const projectName = project?.name?.replace(/[^a-zA-Z0-9]/g, "_") || "carrossel";
+    const projectName = project?.name?.replace(/[^a-zA-Z0-9\s]/g, "").replace(/\s+/g, "_") || "carrossel";
     
     // Get slides with images
     const slidesToDownload = SLIDE_TYPES.map((type, index) => ({
@@ -777,14 +780,14 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
       return;
     }
 
-    toast.info(`Baixando ${slidesToDownload.length} imagens...`);
+    toast.info(`Preparando ${slidesToDownload.length} imagens...`);
 
     try {
       const blobs: { blob: Blob; fileName: string }[] = [];
       
       for (let i = 0; i < slidesToDownload.length; i++) {
         const slide = slidesToDownload[i];
-        setDownloadProgress(Math.round((i / slidesToDownload.length) * 80));
+        setDownloadProgress(Math.round((i / slidesToDownload.length) * 70));
         
         // Fetch image via proxy to avoid CORS
         const proxyResult = await proxyMutation.mutateAsync({ url: slide.imageUrl! });
@@ -814,26 +817,22 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         let sx = 0, sy = 0, sw = img.width, sh = img.height;
         
         if (imgAspect > canvasAspect) {
-          // Image is wider - crop sides
           sw = img.height * canvasAspect;
           sx = (img.width - sw) / 2;
         } else {
-          // Image is taller - crop top/bottom
           sh = img.width / canvasAspect;
           sy = (img.height - sh) / 2;
         }
         
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1080, 1920);
 
-        // Draw text background - always draw if not transparent
+        // Draw text background
         let yPosition = 1920 / 2;
         if (textStyle.position === "top") yPosition = 300;
         if (textStyle.position === "top-center") yPosition = 1920 * 0.35;
         if (textStyle.position === "center-bottom") yPosition = 1920 * 0.65;
         if (textStyle.position === "bottom") yPosition = 1620;
 
-        // Calculate background height based on text lines
-        // Using same reduced multipliers: fontSize * 1.5, lineHeight * 1.8
         const tempFont = `${textStyle.fontWeight} ${textStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
         ctx.font = tempFont;
         const words = (slide.text || "").split(" ");
@@ -854,10 +853,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         }
         if (tempLine.trim()) lineCount++;
         
-        // Reduced minimum height and padding
         const bgHeight = Math.max(200, lineCount * lineHeight + 60);
-        
-        // Always draw background (default to dark if not set)
         const bgColor = textStyle.backgroundColor === "transparent" ? "rgba(0,0,0,0.6)" : textStyle.backgroundColor;
         ctx.fillStyle = bgColor;
         ctx.fillRect(0, yPosition - bgHeight / 2, 1080, bgHeight);
@@ -865,7 +861,6 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         // Draw text
         if (slide.text) {
           ctx.fillStyle = textStyle.color;
-          // Reduced font size multiplier from 2 to 1.5
           ctx.font = `${textStyle.fontWeight} ${textStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
           ctx.textAlign = textStyle.textAlign;
           ctx.textBaseline = "middle";
@@ -873,11 +868,9 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
           const xPosition = textStyle.textAlign === "left" ? 60 :
                            textStyle.textAlign === "right" ? 1020 : 540;
 
-          // Word wrap
           const words = slide.text.split(" ");
           let line = "";
           const maxWidth = 960;
-          // Reduced line height multiplier from 2.6 to 1.8
           const lineHeight = textStyle.fontSize * 1.8;
           const lines: string[] = [];
 
@@ -907,11 +900,11 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
           canvas.toBlob((b) => resolve(b!), "image/png", 1.0);
         });
 
-        const fileName = `${projectName}_${editingCarousel.id}_${slide.index + 1}_${slide.label}.png`;
+        const fileName = `${editingCarousel.id}_${slide.index + 1}_${slide.label}.png`;
         blobs.push({ blob, fileName });
       }
 
-      setDownloadProgress(90);
+      setDownloadProgress(75);
 
       if (blobs.length === 0) {
         toast.error("Nenhuma imagem foi gerada!");
@@ -919,22 +912,71 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         return;
       }
 
-      // Try Web Share API for multiple files (mobile)
+      // Try File System Access API first (allows saving to folder)
+      if ('showDirectoryPicker' in window) {
+        try {
+          let dirHandle = directoryHandle;
+          
+          // If no directory selected yet, ask user to select/create project folder
+          if (!dirHandle) {
+            toast.info(`Selecione ou crie a pasta "${projectName}" para salvar as imagens`);
+            dirHandle = await (window as any).showDirectoryPicker({
+              mode: 'readwrite',
+              startIn: 'pictures',
+              suggestedName: projectName,
+            });
+            setDirectoryHandle(dirHandle);
+          }
+          
+          setDownloadProgress(80);
+          
+          if (!dirHandle) {
+            throw new Error("No directory selected");
+          }
+          
+          // Save each file to the directory
+          for (let i = 0; i < blobs.length; i++) {
+            const { blob, fileName } = blobs[i];
+            const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            setDownloadProgress(80 + Math.round((i / blobs.length) * 15));
+          }
+          
+          setDownloadProgress(100);
+          incrementDownload.mutate({ id: editingCarousel.id });
+          toast.success(`${blobs.length} imagens salvas na pasta!`);
+          setDownloadingId(null);
+          setShowDownloadDialog(false);
+          return;
+        } catch (err: any) {
+          if (err.name === "AbortError") {
+            setDownloadingId(null);
+            return;
+          }
+          console.log("File System API not available or user cancelled, trying fallback...");
+        }
+      }
+
+      // Fallback: Try Web Share API for mobile
       if (navigator.share && navigator.canShare) {
         const files = blobs.map(b => new File([b.blob], b.fileName, { type: "image/png" }));
         const shareData = { files };
         
         if (navigator.canShare(shareData)) {
           try {
+            toast.info("📱 Toque em 'Salvar Imagem' ou 'Salvar em Arquivos' para baixar", { duration: 5000 });
             await navigator.share(shareData);
             setDownloadProgress(100);
             incrementDownload.mutate({ id: editingCarousel.id });
-            toast.success(`${blobs.length} imagens salvas!`);
+            toast.success(`✅ ${blobs.length} imagens prontas para salvar!`);
             setDownloadingId(null);
             setShowDownloadDialog(false);
             return;
           } catch (err: any) {
             if (err.name === "AbortError") {
+              toast.info("💡 Dica: Toque em 'Salvar Imagem' na próxima vez");
               setDownloadingId(null);
               return;
             }
@@ -942,17 +984,17 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         }
       }
 
-      // Fallback: download each file individually
+      // Final fallback: download each file individually
+      toast.info("Baixando arquivos para pasta Downloads...");
       for (const { blob, fileName } of blobs) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = fileName;
+        a.download = `${projectName}_${fileName}`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        // Small delay between downloads
         await new Promise(resolve => setTimeout(resolve, 300));
       }
 
