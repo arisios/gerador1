@@ -13,6 +13,7 @@ import ReelEditor from "./pages/ReelEditor";
 import ProjectQuiz from "./pages/ProjectQuiz";
 import ProjectDiscovery from "./pages/ProjectDiscovery";
 import ProjectTemplates from "./pages/ProjectTemplates";
+import SmartImageBank from "./pages/SmartImageBank";
 
 function Router() {
   return (
@@ -23,6 +24,7 @@ function Router() {
       <Route path="/project/:id" component={Project} />
       <Route path="/project/:id/discovery" component={ProjectDiscovery} />
       <Route path="/project/:id/templates" component={ProjectTemplates} />
+      <Route path="/project/:id/images" component={SmartImageBank} />
       <Route path="/reel/new" component={NewReelProject} />
       <Route path="/reel/:id" component={ReelProject} />
       <Route path="/reel/edit/:scriptId" component={ReelEditor} />

@@ -3071,6 +3071,137 @@ Responda APENAS em JSON válido:
         };
       }),
   }),
+  
+  // Endpoint para análise de prompts necessários
+  imageAnalysis: router({
+    analyzePrompts: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        // Get project, carousels and reels
+        const project = await db.getProjectById(input.projectId);
+        if (!project) throw new Error("Projeto não encontrado");
+        
+        const carousels = await db.getCarouselsByProject(input.projectId);
+        const pains = await db.getPainsByProject(input.projectId);
+        const painsMap = new Map(pains.map(p => [p.id, p]));
+        
+        // Collect all texts from carousels
+        const carouselTexts = carousels.map(c => ({
+          id: c.id,
+          type: 'carousel' as const,
+          pain: painsMap.get(c.painId || 0)?.name || '',
+          templateType: c.templateType || 'educativo',
+          texts: {
+            gancho: c.hookText || '',
+            slide1: c.slide1Text || '',
+            slide2: c.slide2Text || '',
+            msgSub: c.msgSubText || '',
+            cta: c.ctaText || '',
+          }
+        }));
+        
+        // Use AI to analyze and suggest image prompts
+        const response = await invokeLLM({
+          messages: [
+            {
+              role: "system",
+              content: `Você é um especialista em criar prompts de imagem para conteúdo de redes sociais.
+Analise os textos de carrosséis e sugira os tipos de imagens necessárias.
+
+Agrupe imagens similares para otimizar a geração.
+Para cada grupo, forneça:
+- category: categoria da imagem (ex: "pessoa_frustrada", "pessoa_feliz", "produto", "antes_depois", "mockup_celular")
+- prompt: prompt detalhado para gerar a imagem
+- count: quantas imagens desse tipo são necessárias
+- slideTypes: quais tipos de slide usarão essa imagem (GANCHO, SLIDE_1, SLIDE_2, MSG_SUB, CTA)
+- description: descrição curta para o usuário entender o que é essa imagem`
+            },
+            {
+              role: "user",
+              content: `Nicho: ${project.niche}\nSolução: ${project.solution || 'Não especificada'}\n\nTextos dos carrosséis:\n${JSON.stringify(carouselTexts, null, 2)}\n\nAnalise e sugira os tipos de imagens necessárias, agrupando por similaridade.`
+            }
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "image_prompts_analysis",
+              strict: true,
+              schema: {
+                type: "object",
+                properties: {
+                  carouselPrompts: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        category: { type: "string" },
+                        prompt: { type: "string" },
+                        count: { type: "integer" },
+                        slideTypes: { type: "array", items: { type: "string" } },
+                        description: { type: "string" }
+                      },
+                      required: ["category", "prompt", "count", "slideTypes", "description"],
+                      additionalProperties: false
+                    }
+                  },
+                  reelPrompts: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        category: { type: "string" },
+                        prompt: { type: "string" },
+                        count: { type: "integer" },
+                        slideTypes: { type: "array", items: { type: "string" } },
+                        description: { type: "string" }
+                      },
+                      required: ["category", "prompt", "count", "slideTypes", "description"],
+                      additionalProperties: false
+                    }
+                  },
+                  totalCarouselImages: { type: "integer" },
+                  totalReelImages: { type: "integer" }
+                },
+                required: ["carouselPrompts", "reelPrompts", "totalCarouselImages", "totalReelImages"],
+                additionalProperties: false
+              }
+            }
+          }
+        });
+        
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') throw new Error("Falha ao analisar prompts");
+        
+        const analysis = JSON.parse(content) as {
+          carouselPrompts: Array<{
+            category: string;
+            prompt: string;
+            count: number;
+            slideTypes: string[];
+            description: string;
+          }>;
+          reelPrompts: Array<{
+            category: string;
+            prompt: string;
+            count: number;
+            slideTypes: string[];
+            description: string;
+          }>;
+          totalCarouselImages: number;
+          totalReelImages: number;
+        };
+        
+        return {
+          projectId: input.projectId,
+          niche: project.niche,
+          solution: project.solution,
+          carouselCount: carousels.length,
+          ...analysis
+        };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

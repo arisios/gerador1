@@ -604,3 +604,24 @@
 - [x] Ajustar número de slides de acordo com o tipo de carrossel (adicionado slideCount ao schema e templates)
 - [x] Adicionado campos slide3Text, slide4Text, slide5Text, slide3ImageUrl, slide4ImageUrl, slide5ImageUrl ao schema de carousels
 - [x] Adicionado campo slidesJson para flexibilidade de slides dinâmicos
+
+
+## Novo Fluxo de Imagens Inteligente
+
+- [ ] Pular etapa de aprovação de textos - ir direto para imagens
+- [ ] Criar endpoint de análise de prompts necessários pela IA (analisa textos e sugere tipos de imagens)
+- [ ] Redesenhar banco de imagens dividido em Carrosséis e Reels
+- [ ] Mostrar prompts sugeridos visíveis para cada tipo de imagem
+- [ ] Permitir upload ou geração com prompt editável
+- [ ] IA agrupa textos similares para otimizar quantidade de prompts
+
+## Reestruturação do Fluxo (Nova Solicitação - Sessão Atual)
+- [x] Criar endpoint de análise de prompts necessários pela IA (imageAnalysis.analyzePrompts)
+- [x] Criar página SmartImageBank com divisão Carrosséis/Reels
+- [x] IA analisa textos e sugere prompts automaticamente
+- [x] Prompts visíveis e editáveis na interface
+- [x] Adicionar rota /project/:id/images no App.tsx
+- [x] Atualizar ProjectTemplates para redirecionar para /images após geração
+- [x] Remover etapa de aprovação de textos do fluxo (redirecionamento direto para /images)
+- [x] Atualizar navegação do projeto para incluir etapa de Imagens
+- [x] Testar fluxo completo: Quiz → Textos → Imagens → Montagem (testado com projeto Meu Mecânico)

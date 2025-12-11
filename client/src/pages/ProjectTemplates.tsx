@@ -57,8 +57,8 @@ export default function ProjectTemplates() {
 
   const generateContent = trpc.content.generateFromTemplates.useMutation({
     onSuccess: () => {
-      toast.success("Conteúdos gerados com sucesso!");
-      navigate(`/project/${projectId}`);
+      toast.success("Textos gerados! Agora vamos preparar as imagens.");
+      navigate(`/project/${projectId}/images`);
     },
     onError: (error) => {
       toast.error("Erro ao gerar conteúdos: " + error.message);
