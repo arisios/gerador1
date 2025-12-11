@@ -751,3 +751,5 @@
 - [x] Permitir definir quantidade de carrosséis por dor (usa DiscoveryStep existente)
 - [x] Gerar dores automaticamente se não existirem (usa DiscoveryStep existente)
 - [x] Integrar com fluxo de geração de textos (ambos os modos vão para discovery)
+
+- [x] Banco de Imagens não mostra os slides - deve aparecer como funcionava antes (Gancho, Slide 1, Slide 2, etc.) - Corrigido

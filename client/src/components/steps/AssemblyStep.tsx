@@ -1027,47 +1027,39 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
             </div>
           )}
 
-          {/* Preview de categorias - mostra as primeiras imagens de cada categoria */}
-          <div className="flex gap-2 overflow-x-auto pb-2">
-            {images && images.length > 0 ? (
-              // Agrupar por categoria
-              Object.entries(
-                images.reduce((acc, img) => {
-                  const cat = (img as any).category || img.type;
-                  if (!acc[cat]) acc[cat] = [];
-                  acc[cat].push(img);
-                  return acc;
-                }, {} as Record<string, typeof images>)
-              ).slice(0, 6).map(([category, categoryImages]) => (
+          {/* Preview dos slides - mostra os tipos de slide com suas imagens */}
+          <div className="grid grid-cols-5 gap-2">
+            {SLIDE_TYPES.map((slideType) => {
+              // Buscar imagens deste tipo
+              const slideImages = images?.filter(img => img.type === slideType) || [];
+              const hasImages = slideImages.length > 0;
+              
+              return (
                 <a
-                  key={category}
+                  key={slideType}
                   href={`/project/${projectId}/images`}
-                  className="flex-shrink-0 w-24 text-center"
+                  className="text-center"
                 >
-                  <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-dashed border-white/30 hover:border-yellow-400 transition-colors">
-                    {categoryImages[0] ? (
-                      <img src={categoryImages[0].url} alt="" className="w-full h-full object-cover" />
+                  <div className={`relative aspect-[9/16] rounded-lg overflow-hidden border-2 ${
+                    hasImages ? 'border-green-500/50' : 'border-dashed border-white/30'
+                  } hover:border-yellow-400 transition-colors`}>
+                    {hasImages ? (
+                      <>
+                        <img src={slideImages[0].url} alt="" className="w-full h-full object-cover" />
+                        <Badge className="absolute top-1 right-1 bg-green-500 text-white text-xs px-1">
+                          {slideImages.length}
+                        </Badge>
+                      </>
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-white/5">
-                        <ImageIcon className="h-6 w-6 text-purple-300" />
+                        <ImageIcon className="h-5 w-5 text-purple-300" />
                       </div>
                     )}
-                    <Badge className="absolute top-1 right-1 bg-yellow-500 text-black text-xs px-1">
-                      {categoryImages.length}
-                    </Badge>
                   </div>
-                  <p className="text-xs mt-1 text-purple-200 truncate">{category.replace(/_/g, ' ')}</p>
+                  <p className="text-xs mt-1 text-purple-200 truncate">{SLIDE_LABELS[slideType]}</p>
                 </a>
-              ))
-            ) : (
-              <a
-                href={`/project/${projectId}/images`}
-                className="flex-1 py-8 text-center border-2 border-dashed border-white/30 rounded-lg hover:border-yellow-400 transition-colors"
-              >
-                <Sparkles className="h-8 w-8 mx-auto text-yellow-400 mb-2" />
-                <p className="text-purple-200">Clique para gerar imagens com IA</p>
-              </a>
-            )}
+              );
+            })}
           </div>
         </CardContent>
       </Card>
