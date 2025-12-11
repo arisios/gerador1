@@ -177,6 +177,7 @@ export default function Project() {
         {project.status === "texts" && (
           <TextsStep 
             projectId={projectId}
+            generationMode={project.generationMode || "fast"}
             onComplete={() => refetch()}
           />
         )}
@@ -184,6 +185,7 @@ export default function Project() {
         {(project.status === "images" || project.status === "assembly" || project.status === "complete") && (
           <AssemblyStep 
             projectId={projectId}
+            generationMode={project.generationMode || "fast"}
             onComplete={() => refetch()}
           />
         )}

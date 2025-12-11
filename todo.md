@@ -706,3 +706,13 @@
 - [ ] Salvar prompt quando usuário editar antes de gerar
 - [ ] Carregar prompt salvo ao abrir o template
 - [ ] Testar exclusão e persistência de prompts
+
+
+## Dois Modos de Geração de Carrosséis (Nova Funcionalidade)
+- [x] Adicionar campo generationMode ao schema de projects (fast/assertive)
+- [x] Criar seleção de modo no quiz de criação de projeto
+- [x] Implementar Modo Rápido (5 slides fixos: Gancho → Slide 1 → Slide 2 → Msg Sub → CTA)
+- [x] Ajustar Modo Assertivo para templates variados com slides flexíveis
+- [x] Adaptar TextsStep para exibir slides conforme o modo
+- [x] Adaptar AssemblyStep para exibir slides conforme o modo
+- [ ] Testar fluxo completo de ambos os modos

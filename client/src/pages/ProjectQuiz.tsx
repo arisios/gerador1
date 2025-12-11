@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, ArrowLeft, ArrowRight, Sparkles, Building2, Users, Package, Check } from "lucide-react";
+import { Loader2, ArrowLeft, ArrowRight, Sparkles, Building2, Users, Package, Check, Zap, Target } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { Link } from "wouter";
@@ -33,6 +33,7 @@ export default function ProjectQuiz() {
   const [audienceDescription, setAudienceDescription] = useState("");
   const [solutionName, setSolutionName] = useState("");
   const [solutionDescription, setSolutionDescription] = useState("");
+  const [generationMode, setGenerationMode] = useState<"fast" | "assertive">("fast");
 
   const createProject = trpc.project.create.useMutation({
     onSuccess: (data) => {
@@ -89,6 +90,7 @@ export default function ProjectQuiz() {
       nicheDescription: audienceDescription || undefined,
       solution: solutionName || undefined,
       solutionDescription: solutionDescription || undefined,
+      generationMode: generationMode,
     });
   };
 
@@ -302,6 +304,60 @@ export default function ProjectQuiz() {
                     {solutionDescription && (
                       <p className="text-purple-200 text-sm mt-2">{solutionDescription}</p>
                     )}
+                  </div>
+                </div>
+
+                {/* Seleção de Modo de Geração */}
+                <div className="space-y-3">
+                  <Label className="text-white text-lg">Modo de Geração</Label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button
+                      type="button"
+                      onClick={() => setGenerationMode("fast")}
+                      className={cn(
+                        "p-4 rounded-lg border-2 text-left transition-all",
+                        generationMode === "fast"
+                          ? "border-yellow-500 bg-yellow-500/20"
+                          : "border-white/20 bg-white/5 hover:border-white/40"
+                      )}
+                    >
+                      <div className="flex items-center gap-3 mb-2">
+                        <Zap className={cn("h-6 w-6", generationMode === "fast" ? "text-yellow-400" : "text-white/60")} />
+                        <span className={cn("font-bold text-lg", generationMode === "fast" ? "text-yellow-400" : "text-white")}>
+                          Modo Rápido
+                        </span>
+                      </div>
+                      <p className="text-sm text-purple-200">
+                        5 slides fixos: Gancho → Slide 1 → Slide 2 → Msg Sub → CTA
+                      </p>
+                      <p className="text-xs text-purple-300 mt-2">
+                        Ideal para produção em massa rápida
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setGenerationMode("assertive")}
+                      className={cn(
+                        "p-4 rounded-lg border-2 text-left transition-all",
+                        generationMode === "assertive"
+                          ? "border-green-500 bg-green-500/20"
+                          : "border-white/20 bg-white/5 hover:border-white/40"
+                      )}
+                    >
+                      <div className="flex items-center gap-3 mb-2">
+                        <Target className={cn("h-6 w-6", generationMode === "assertive" ? "text-green-400" : "text-white/60")} />
+                        <span className={cn("font-bold text-lg", generationMode === "assertive" ? "text-green-400" : "text-white")}>
+                          Modo Assertivo
+                        </span>
+                      </div>
+                      <p className="text-sm text-purple-200">
+                        Templates variados com número flexível de slides
+                      </p>
+                      <p className="text-xs text-purple-300 mt-2">
+                        Mais controle e personalização por template
+                      </p>
+                    </button>
                   </div>
                 </div>
 

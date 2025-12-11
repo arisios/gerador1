@@ -9,16 +9,20 @@ import { toast } from "sonner";
 
 interface TextsStepProps {
   projectId: number;
+  generationMode: "fast" | "assertive";
   onComplete: () => void;
 }
 
-export function TextsStep({ projectId, onComplete }: TextsStepProps) {
+export function TextsStep({ projectId, generationMode, onComplete }: TextsStepProps) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({
     hookText: "",
     slide1Text: "",
     slide2Text: "",
+    slide3Text: "",
+    slide4Text: "",
+    slide5Text: "",
     msgSubText: "",
     ctaText: "",
   });
@@ -80,6 +84,9 @@ export function TextsStep({ projectId, onComplete }: TextsStepProps) {
       hookText: carousel.hookText || "",
       slide1Text: carousel.slide1Text || "",
       slide2Text: carousel.slide2Text || "",
+      slide3Text: carousel.slide3Text || "",
+      slide4Text: carousel.slide4Text || "",
+      slide5Text: carousel.slide5Text || "",
       msgSubText: carousel.msgSubText || "",
       ctaText: carousel.ctaText || "",
     });
@@ -244,6 +251,44 @@ export function TextsStep({ projectId, onComplete }: TextsStepProps) {
                               rows={2}
                             />
                           </div>
+                          {/* Slides 3-5 apenas no modo assertivo e se o carrossel tiver esses slides */}
+                          {generationMode === "assertive" && carousel.slideCount > 5 && (
+                            <>
+                              {carousel.slide3Text && (
+                                <div>
+                                  <label className="text-xs text-cyan-400 mb-1 block">SLIDE 3</label>
+                                  <Textarea
+                                    value={editForm.slide3Text}
+                                    onChange={(e) => setEditForm(prev => ({ ...prev, slide3Text: e.target.value }))}
+                                    className="bg-white/10 border-white/20 text-white text-sm"
+                                    rows={2}
+                                  />
+                                </div>
+                              )}
+                              {carousel.slide4Text && (
+                                <div>
+                                  <label className="text-xs text-pink-400 mb-1 block">SLIDE 4</label>
+                                  <Textarea
+                                    value={editForm.slide4Text}
+                                    onChange={(e) => setEditForm(prev => ({ ...prev, slide4Text: e.target.value }))}
+                                    className="bg-white/10 border-white/20 text-white text-sm"
+                                    rows={2}
+                                  />
+                                </div>
+                              )}
+                              {carousel.slide5Text && (
+                                <div>
+                                  <label className="text-xs text-teal-400 mb-1 block">SLIDE 5</label>
+                                  <Textarea
+                                    value={editForm.slide5Text}
+                                    onChange={(e) => setEditForm(prev => ({ ...prev, slide5Text: e.target.value }))}
+                                    className="bg-white/10 border-white/20 text-white text-sm"
+                                    rows={2}
+                                  />
+                                </div>
+                              )}
+                            </>
+                          )}
                           <div>
                             <label className="text-xs text-purple-400 mb-1 block">MSG SUBLIMINAR</label>
                             <Textarea
@@ -287,6 +332,14 @@ export function TextsStep({ projectId, onComplete }: TextsStepProps) {
                           <div className="grid gap-2 text-sm">
                             <p><span className="text-blue-400">Slide 1:</span> <span className="text-white">{carousel.slide1Text}</span></p>
                             <p><span className="text-green-400">Slide 2:</span> <span className="text-white">{carousel.slide2Text}</span></p>
+                            {/* Slides 3-5 apenas no modo assertivo */}
+                            {generationMode === "assertive" && carousel.slideCount > 5 && (
+                              <>
+                                {carousel.slide3Text && <p><span className="text-cyan-400">Slide 3:</span> <span className="text-white">{carousel.slide3Text}</span></p>}
+                                {carousel.slide4Text && <p><span className="text-pink-400">Slide 4:</span> <span className="text-white">{carousel.slide4Text}</span></p>}
+                                {carousel.slide5Text && <p><span className="text-teal-400">Slide 5:</span> <span className="text-white">{carousel.slide5Text}</span></p>}
+                              </>
+                            )}
                             <p><span className="text-purple-400">Msg Sub:</span> <span className="text-white">{carousel.msgSubText}</span></p>
                             <p><span className="text-orange-400">CTA:</span> <span className="text-white">{carousel.ctaText}</span></p>
                           </div>

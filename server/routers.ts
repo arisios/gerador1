@@ -48,6 +48,7 @@ export const appRouter = router({
         solution: z.string().optional(),
         solutionDescription: z.string().optional(),
         templateType: z.string().optional(),
+        generationMode: z.enum(["fast", "assertive"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const id = await db.createProject({
@@ -58,6 +59,7 @@ export const appRouter = router({
           solution: input.solution || null,
           solutionDescription: input.solutionDescription || null,
           templateType: input.templateType || "educational",
+          generationMode: input.generationMode || "fast",
           status: "quiz",
           totalCarousels: 0,
           totalReels: 0,

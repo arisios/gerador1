@@ -30,6 +30,7 @@ export const projects = mysqlTable("projects", {
   solution: text("solution"), // Produto/solução que será promovido
   solutionDescription: text("solutionDescription"), // Características que tornam o produto a solução
   templateType: varchar("templateType", { length: 50 }).default("educational"), // Tipo de template padrão
+  generationMode: mysqlEnum("generationMode", ["fast", "assertive"]).default("fast").notNull(), // Modo de geração: rápido (5 slides fixos) ou assertivo (templates variados)
   quizCompleted: int("quizCompleted").default(0).notNull(), // Se o quiz foi completado
   status: mysqlEnum("status", ["quiz", "discovery", "selection", "generation", "texts", "images", "assembly", "complete"]).default("quiz").notNull(),
   totalCarousels: int("totalCarousels").default(0).notNull(),
