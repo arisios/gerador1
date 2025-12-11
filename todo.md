@@ -541,3 +541,6 @@
 - [x] BUG: Trocar imagem não funciona - dialog não abre ou imagem não é trocada (corrigido: mutation separada com mensagem correta + atualização do preview)
 
 - [x] Configurar API de geração de vídeo por IA (Replicate/Luma/Kling) - Replicate configurado
+- [x] Configurar API do Luma AI para rodízio de geração de vídeo (cancelado - todas pedem pagamento)
+- [x] Configurar API do Kling AI para rodízio de geração de vídeo (cancelado - todas pedem pagamento)
+- [x] Implementar pseudo-vídeo com 3-4 imagens em sequência + efeitos de transição (alternativa gratuita)

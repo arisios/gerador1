@@ -175,3 +175,75 @@
     }
   }
 }
+
+/* Slideshow Animations */
+@keyframes zoom-in {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.2);
+  }
+}
+
+@keyframes zoom-out {
+  0% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pan-left {
+  0% {
+    transform: translateX(0) scale(1.1);
+  }
+  100% {
+    transform: translateX(-10%) scale(1.1);
+  }
+}
+
+@keyframes pan-right {
+  0% {
+    transform: translateX(-10%) scale(1.1);
+  }
+  100% {
+    transform: translateX(0) scale(1.1);
+  }
+}
+
+@keyframes fade-slide {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.8;
+  }
+}
+
+.animate-zoom-in {
+  animation: zoom-in linear forwards;
+}
+
+.animate-zoom-out {
+  animation: zoom-out linear forwards;
+}
+
+.animate-pan-left {
+  animation: pan-left linear forwards;
+}
+
+.animate-pan-right {
+  animation: pan-right linear forwards;
+}
+
+.animate-fade-in {
+  animation: fade-slide linear forwards;
+}

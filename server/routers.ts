@@ -2679,6 +2679,156 @@ Responda APENAS em JSON válido:
           failCount: results.filter(r => !r.success).length,
         };
       }),
+
+    // Generate slideshow (multiple images with effects) - FREE alternative
+    generateSlideshow: protectedProcedure
+      .input(z.object({
+        scriptId: z.number(),
+        slideType: z.enum(["hook", "slide1", "slide2", "slide3", "cta"]),
+        text: z.string(),
+        niche: z.string(),
+        imageCount: z.number().min(2).max(4).default(3),
+      }))
+      .mutation(async ({ input }) => {
+        const { generateSlideshow } = await import("./_core/slideshowGeneration");
+        const { storagePut } = await import("./storage");
+
+        const slideDuration = input.slideType === "hook" || input.slideType === "cta" ? 3 : 4;
+
+        // Generate slideshow images
+        const result = await generateSlideshow(
+          input.text,
+          input.slideType,
+          input.niche,
+          slideDuration,
+          input.imageCount
+        );
+
+        // Save slideshow data to database
+        const slideNumber = {
+          hook: 1,
+          slide1: 2,
+          slide2: 3,
+          slide3: 4,
+          cta: 5,
+        }[input.slideType];
+
+        // Check if slide exists
+        const existingSlides = await db.getReelSlidesByScript(input.scriptId);
+        const existingSlide = existingSlides.find(s => s.slideType === input.slideType);
+
+        // Store slideshow data as JSON
+        const slideshowData = JSON.stringify(result.images);
+
+        if (existingSlide) {
+          await db.updateReelSlide(existingSlide.id, {
+            text: input.text,
+            duration: result.totalDuration,
+            videoSource: "ai_generated" as const,
+            subtitlesJson: slideshowData, // Reusing this field to store slideshow data
+          });
+        } else {
+          await db.createReelSlides([{
+            scriptId: input.scriptId,
+            slideType: input.slideType,
+            slideNumber,
+            text: input.text,
+            duration: result.totalDuration,
+            videoSource: "ai_generated",
+            subtitlesJson: slideshowData,
+          }]);
+        }
+
+        return {
+          success: true,
+          images: result.images,
+          totalDuration: result.totalDuration,
+          cost: 0, // Free!
+        };
+      }),
+
+    // Generate all slideshows for a script - FREE alternative
+    generateAllSlideshows: protectedProcedure
+      .input(z.object({
+        scriptId: z.number(),
+        niche: z.string(),
+        imageCount: z.number().min(2).max(4).default(3),
+      }))
+      .mutation(async ({ input }) => {
+        const script = await db.getReelScriptById(input.scriptId);
+        if (!script) throw new Error("Roteiro não encontrado");
+
+        const { generateSlideshow } = await import("./_core/slideshowGeneration");
+
+        const slides = [
+          { type: "hook" as const, text: script.hookText, number: 1, duration: 3 },
+          { type: "slide1" as const, text: script.slide1Text, number: 2, duration: 4 },
+          { type: "slide2" as const, text: script.slide2Text, number: 3, duration: 4 },
+          { type: "slide3" as const, text: script.slide3Text, number: 4, duration: 4 },
+          { type: "cta" as const, text: script.ctaText, number: 5, duration: 3 },
+        ];
+
+        const results = [];
+
+        for (const slide of slides) {
+          if (!slide.text) continue;
+
+          try {
+            const result = await generateSlideshow(
+              slide.text,
+              slide.type,
+              input.niche,
+              slide.duration,
+              input.imageCount
+            );
+
+            // Save to database
+            const existingSlides = await db.getReelSlidesByScript(input.scriptId);
+            const existingSlide = existingSlides.find(s => s.slideType === slide.type);
+            const slideshowData = JSON.stringify(result.images);
+
+            if (existingSlide) {
+              await db.updateReelSlide(existingSlide.id, {
+                text: slide.text,
+                duration: result.totalDuration,
+                videoSource: "ai_generated" as const,
+                subtitlesJson: slideshowData,
+              });
+            } else {
+              await db.createReelSlides([{
+                scriptId: input.scriptId,
+                slideType: slide.type,
+                slideNumber: slide.number,
+                text: slide.text,
+                duration: result.totalDuration,
+                videoSource: "ai_generated",
+                subtitlesJson: slideshowData,
+              }]);
+            }
+
+            results.push({
+              slideType: slide.type,
+              success: true,
+              images: result.images,
+              totalDuration: result.totalDuration,
+            });
+
+          } catch (error: any) {
+            results.push({
+              slideType: slide.type,
+              success: false,
+              error: error.message,
+            });
+          }
+        }
+
+        return {
+          results,
+          successCount: results.filter(r => r.success).length,
+          failCount: results.filter(r => !r.success).length,
+          totalCost: 0, // Free!
+        };
+      }),
   }),
 });
 

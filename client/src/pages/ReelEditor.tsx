@@ -125,6 +125,35 @@ export default function ReelEditor() {
     },
   });
 
+  // Slideshow generation (FREE alternative)
+  const [generatingSlideshowSlide, setGeneratingSlideshowSlide] = useState<SlideType | null>(null);
+  const [isGeneratingAllSlideshows, setIsGeneratingAllSlideshows] = useState(false);
+
+  const generateSlideshow = trpc.videoGen.generateSlideshow.useMutation({
+    onSuccess: (data) => {
+      toast.success(`Slideshow gerado com ${data.images.length} imagens! (Grátis)`);
+      refetchSlides();
+      setGeneratingSlideshowSlide(null);
+    },
+    onError: (error) => {
+      toast.error("Erro ao gerar slideshow: " + error.message);
+      setGeneratingSlideshowSlide(null);
+    },
+  });
+
+  const generateAllSlideshows = trpc.videoGen.generateAllSlideshows.useMutation({
+    onSuccess: (data) => {
+      toast.success(`${data.successCount} slideshows gerados! (Grátis)`);
+      refetchSlides();
+      setIsGeneratingAllSlideshows(false);
+      setShowAIVideoDialog(false);
+    },
+    onError: (error) => {
+      toast.error("Erro ao gerar slideshows: " + error.message);
+      setIsGeneratingAllSlideshows(false);
+    },
+  });
+
   const exportReel = trpc.composition.exportReel.useMutation({
     onSuccess: (data) => {
       toast.success("Reel exportado com sucesso!");
@@ -415,22 +444,24 @@ export default function ReelEditor() {
                                 <div className="text-xs text-white/30">ou</div>
                                 <button
                                   onClick={() => {
-                                    if (!videoGenStatus?.available) {
-                                      toast.error("Configure uma API de vídeo nas configurações");
-                                      return;
-                                    }
-                                    setGeneratingVideoSlide(slide.type);
-                                    generateVideoForSlide.mutate({
+                                    setGeneratingSlideshowSlide(slide.type);
+                                    generateSlideshow.mutate({
                                       scriptId: id,
                                       slideType: slide.type,
-                                      prompt: slide.text || `Vídeo para ${slide.label}`,
+                                      text: slide.text || `Conteúdo para ${slide.label}`,
+                                      niche: script?.title || "geral",
+                                      imageCount: 3,
                                     });
                                   }}
-                                  disabled={!videoGenStatus?.available}
-                                  className="flex flex-col items-center gap-1 hover:text-pink-300 transition-colors disabled:opacity-50"
+                                  disabled={generatingSlideshowSlide === slide.type}
+                                  className="flex flex-col items-center gap-1 hover:text-green-300 transition-colors"
                                 >
-                                  <Sparkles className="h-6 w-6 text-pink-400" />
-                                  <span className="text-xs text-pink-300">Gerar com IA</span>
+                                  {generatingSlideshowSlide === slide.type ? (
+                                    <Loader2 className="h-6 w-6 text-green-400 animate-spin" />
+                                  ) : (
+                                    <Film className="h-6 w-6 text-green-400" />
+                                  )}
+                                  <span className="text-xs text-green-300">Slideshow (Grátis)</span>
                                 </button>
                               </>
                             )}
@@ -485,23 +516,49 @@ export default function ReelEditor() {
                         O sistema usa rodízio entre APIs gratuitas.
                       </p>
                       
-                      <Button
-                        onClick={() => setShowAIVideoDialog(true)}
-                        disabled={!videoGenStatus?.available || isGeneratingAllVideos}
-                        className="w-full bg-pink-500 hover:bg-pink-400 text-white"
-                      >
-                        {isGeneratingAllVideos ? (
-                          <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            Gerando vídeos...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-4 w-4 mr-2" />
-                            Gerar Todos com IA
-                          </>
-                        )}
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={() => setShowAIVideoDialog(true)}
+                          disabled={!videoGenStatus?.available || isGeneratingAllVideos}
+                          className="flex-1 bg-pink-500 hover:bg-pink-400 text-white"
+                        >
+                          {isGeneratingAllVideos ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Gerando...
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="h-4 w-4 mr-2" />
+                              Vídeos IA (Pago)
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          onClick={() => {
+                            setIsGeneratingAllSlideshows(true);
+                            generateAllSlideshows.mutate({
+                              scriptId: id,
+                              niche: script?.title || "geral",
+                              imageCount: 3,
+                            });
+                          }}
+                          disabled={isGeneratingAllSlideshows}
+                          className="flex-1 bg-green-600 hover:bg-green-500 text-white"
+                        >
+                          {isGeneratingAllSlideshows ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Gerando...
+                            </>
+                          ) : (
+                            <>
+                              <Film className="h-4 w-4 mr-2" />
+                              Slideshows (Grátis)
+                            </>
+                          )}
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 )}
