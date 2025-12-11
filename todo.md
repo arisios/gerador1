@@ -625,3 +625,18 @@
 - [x] Remover etapa de aprovação de textos do fluxo (redirecionamento direto para /images)
 - [x] Atualizar navegação do projeto para incluir etapa de Imagens
 - [x] Testar fluxo completo: Quiz → Textos → Imagens → Montagem (testado com projeto Meu Mecânico)
+
+## Banco de Imagens Inteligente (Sessão Atual)
+- [x] Criar página SmartImageBank.tsx com análise automática de prompts
+- [x] Implementar análise por IA dos textos dos carrosséis para sugerir categorias de imagens
+- [x] Mostrar prompts visíveis e editáveis para cada categoria
+- [x] Implementar geração individual por categoria (botão Gerar com IA)
+- [x] Implementar geração em lote (botão Gerar Todas)
+- [x] Mostrar progresso total de imagens (X/Y imagens)
+- [x] Mostrar miniaturas das imagens já geradas em cada card
+- [x] Implementar upload manual de imagens por categoria
+- [x] Separar abas Carrosséis/Reels
+- [x] Adicionar botão Continuar para ir para montagem
+- [x] Corrigir contagem de imagens por tipo de slide (mapeamento correto de tipos)
+- [x] Integrar rota /project/:id/images no App.tsx
+- [x] Adicionar link para Banco de Imagens Inteligente na Home (cards de projeto)

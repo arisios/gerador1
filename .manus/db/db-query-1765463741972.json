@@ -1,0 +1,150 @@
+{
+  "query": "SELECT id, projectId, type, filename, createdAt FROM images WHERE projectId = 330001 ORDER BY createdAt DESC LIMIT 20;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT id, projectId, type, filename, createdAt FROM images WHERE projectId = 330001 ORDER BY createdAt DESC LIMIT 20;",
+  "rows": [
+    {
+      "id": "930015",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463715302-5.png",
+      "createdAt": "2025-12-11 14:35:15"
+    },
+    {
+      "id": "930014",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463707246-4.png",
+      "createdAt": "2025-12-11 14:35:07"
+    },
+    {
+      "id": "930013",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463701265-8.png",
+      "createdAt": "2025-12-11 14:35:01"
+    },
+    {
+      "id": "930012",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463695227-3.png",
+      "createdAt": "2025-12-11 14:34:55"
+    },
+    {
+      "id": "930011",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463692900-7.png",
+      "createdAt": "2025-12-11 14:34:52"
+    },
+    {
+      "id": "930010",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463687934-2.png",
+      "createdAt": "2025-12-11 14:34:47"
+    },
+    {
+      "id": "930009",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463685203-6.png",
+      "createdAt": "2025-12-11 14:34:45"
+    },
+    {
+      "id": "930008",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463680453-1.png",
+      "createdAt": "2025-12-11 14:34:40"
+    },
+    {
+      "id": "930007",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463677484-5.png",
+      "createdAt": "2025-12-11 14:34:37"
+    },
+    {
+      "id": "930006",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463672903-0.png",
+      "createdAt": "2025-12-11 14:34:32"
+    },
+    {
+      "id": "930005",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463670821-4.png",
+      "createdAt": "2025-12-11 14:34:30"
+    },
+    {
+      "id": "930004",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463663307-3.png",
+      "createdAt": "2025-12-11 14:34:23"
+    },
+    {
+      "id": "930003",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463655883-2.png",
+      "createdAt": "2025-12-11 14:34:15"
+    },
+    {
+      "id": "930002",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463647714-1.png",
+      "createdAt": "2025-12-11 14:34:07"
+    },
+    {
+      "id": "930001",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765463639873-0.png",
+      "createdAt": "2025-12-11 14:33:59"
+    },
+    {
+      "id": "900024",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765461626482-2.png",
+      "createdAt": "2025-12-11 14:00:26"
+    },
+    {
+      "id": "900023",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765461618372-1.png",
+      "createdAt": "2025-12-11 14:00:18"
+    },
+    {
+      "id": "900022",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765461616599-8.png",
+      "createdAt": "2025-12-11 14:00:16"
+    },
+    {
+      "id": "900021",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765461610527-0.png",
+      "createdAt": "2025-12-11 14:00:10"
+    },
+    {
+      "id": "900020",
+      "projectId": "330001",
+      "type": "hook",
+      "filename": "ai-hook-1765461609853-7.png",
+      "createdAt": "2025-12-11 14:00:09"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tprojectId\ttype\tfilename\tcreatedAt\n930015\t330001\thook\tai-hook-1765463715302-5.png\t2025-12-11 14:35:15\n930014\t330001\thook\tai-hook-1765463707246-4.png\t2025-12-11 14:35:07\n930013\t330001\thook\tai-hook-1765463701265-8.png\t2025-12-11 14:35:01\n930012\t330001\thook\tai-hook-1765463695227-3.png\t2025-12-11 14:34:55\n930011\t330001\thook\tai-hook-1765463692900-7.png\t2025-12-11 14:34:52\n930010\t330001\thook\tai-hook-1765463687934-2.png\t2025-12-11 14:34:47\n930009\t330001\thook\tai-hook-1765463685203-6.png\t2025-12-11 14:34:45\n930008\t330001\thook\tai-hook-1765463680453-1.png\t2025-12-11 14:34:40\n930007\t330001\thook\tai-hook-1765463677484-5.png\t2025-12-11 14:34:37\n930006\t330001\thook\tai-hook-1765463672903-0.png\t2025-12-11 14:34:32\n930005\t330001\thook\tai-hook-1765463670821-4.png\t2025-12-11 14:34:30\n930004\t330001\thook\tai-hook-1765463663307-3.png\t2025-12-11 14:34:23\n930003\t330001\thook\tai-hook-1765463655883-2.png\t2025-12-11 14:34:15\n930002\t330001\thook\tai-hook-1765463647714-1.png\t2025-12-11 14:34:07\n930001\t330001\thook\tai-hook-1765463639873-0.png\t2025-12-11 14:33:59\n900024\t330001\thook\tai-hook-1765461626482-2.png\t2025-12-11 14:00:26\n900023\t330001\thook\tai-hook-1765461618372-1.png\t2025-12-11 14:00:18\n900022\t330001\thook\tai-hook-1765461616599-8.png\t2025-12-11 14:00:16\n900021\t330001\thook\tai-hook-1765461610527-0.png\t2025-12-11 14:00:10\n900020\t330001\thook\tai-hook-1765461609853-7.png\t2025-12-11 14:00:09\n",
+  "stderr": "",
+  "execution_time_ms": 52
+}

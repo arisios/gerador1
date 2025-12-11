@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useLocation } from "wouter";
+import { useParams, useLocation, Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, Upload, Sparkles, Image as ImageIcon, Video, Loader2, Check, Edit2, RefreshCw, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Upload, Sparkles, Image as ImageIcon, Video, Loader2, Check, Edit2, RefreshCw, Wand2, User, X } from "lucide-react";
 import { toast } from "sonner";
 
 interface PromptSuggestion {
@@ -35,9 +35,14 @@ export default function SmartImageBank() {
   const [editedPromptText, setEditedPromptText] = useState("");
   const [generatingIndex, setGeneratingIndex] = useState<number | null>(null);
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
+  const [isGeneratingAll, setIsGeneratingAll] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState(0);
+  const [referenceImage, setReferenceImage] = useState<string | null>(null);
+  const [showReferenceDialog, setShowReferenceDialog] = useState(false);
   
   const { data: project } = trpc.project.getById.useQuery({ id: projectId });
   const { data: existingImages, refetch: refetchImages } = trpc.image.list.useQuery({ projectId });
+  const { data: referenceImages } = trpc.referenceImage.list.useQuery();
   
   const analyzePromptsMutation = trpc.imageAnalysis.analyzePrompts.useMutation({
     onSuccess: (data) => {
@@ -54,13 +59,10 @@ export default function SmartImageBank() {
   
   const generateImageMutation = trpc.aiImage.generateBatch.useMutation({
     onSuccess: () => {
-      toast.success("Imagens geradas com sucesso!");
-      setGeneratingIndex(null);
       refetchImages();
     },
     onError: (error: { message: string }) => {
       toast.error("Erro ao gerar: " + error.message);
-      setGeneratingIndex(null);
     }
   });
   
@@ -130,11 +132,63 @@ export default function SmartImageBank() {
         count: prompt.count,
         customPrompt: prompt.prompt,
       });
+      toast.success("Imagens geradas com sucesso!");
     } catch (error) {
       console.error("Error generating images:", error);
     }
     
     setGeneratingIndex(null);
+  };
+  
+  // Generate all images in batch
+  const handleGenerateAll = async () => {
+    const prompts = activeTab === "carousels" ? carouselPrompts : reelPrompts;
+    const incompletePrompts = prompts.filter((p) => {
+      const images = getImagesForCategory(p.category, p.slideTypes);
+      return images.length < p.count;
+    });
+    
+    if (incompletePrompts.length === 0) {
+      toast.info("Todas as imagens já foram geradas!");
+      return;
+    }
+    
+    setIsGeneratingAll(true);
+    setGenerationProgress(0);
+    
+    let completed = 0;
+    const total = incompletePrompts.length;
+    
+    for (const prompt of incompletePrompts) {
+      const slideType = prompt.slideTypes[0]?.toLowerCase().replace('_', '') || "hook";
+      const validType = ["hook", "slide1", "slide2", "msgSub", "cta"].includes(slideType) 
+        ? slideType as "hook" | "slide1" | "slide2" | "msgSub" | "cta"
+        : "hook";
+      
+      const images = getImagesForCategory(prompt.category, prompt.slideTypes);
+      const needed = Math.max(0, prompt.count - images.length);
+      
+      if (needed > 0) {
+        try {
+          await generateImageMutation.mutateAsync({
+            projectId,
+            type: validType,
+            count: needed,
+            customPrompt: prompt.prompt,
+          });
+        } catch (error) {
+          console.error("Error generating images:", error);
+        }
+      }
+      
+      completed++;
+      setGenerationProgress(Math.round((completed / total) * 100));
+    }
+    
+    setIsGeneratingAll(false);
+    setGenerationProgress(0);
+    toast.success("Geração em lote concluída!");
+    refetchImages();
   };
   
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, index: number, type: "carousel" | "reel") => {
@@ -164,22 +218,75 @@ export default function SmartImageBank() {
       };
       reader.readAsDataURL(file);
     }
+  };
+  
+  const handleReferenceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
     
-    setUploadingIndex(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      setReferenceImage(reader.result as string);
+      setShowReferenceDialog(false);
+      toast.success("Imagem de referência selecionada!");
+    };
+    reader.readAsDataURL(file);
   };
   
   const getImagesForCategory = (category: string, slideTypes: string[]) => {
     if (!existingImages) return [];
+    // Map slideTypes to database enum values
+    const typeMapping: Record<string, string> = {
+      'gancho': 'hook',
+      'slide_1': 'slide1',
+      'slide_2': 'slide2',
+      'msg_sub': 'msgSub',
+      'cta': 'cta',
+      'hook': 'hook',
+      'slide1': 'slide1',
+      'slide2': 'slide2',
+      'msgsub': 'msgSub',
+    };
+    
+    const mappedTypes = slideTypes.map(st => {
+      const normalized = st.toLowerCase().replace(' ', '_');
+      return typeMapping[normalized] || normalized;
+    });
+    
     return existingImages.filter((img) => 
-      slideTypes.some(st => img.type?.toLowerCase() === st.toLowerCase().replace('_', ''))
+      mappedTypes.includes(img.type?.toLowerCase() || '')
     );
   };
+  
+  // Calculate total progress
+  const calculateTotalProgress = () => {
+    const prompts = activeTab === "carousels" ? carouselPrompts : reelPrompts;
+    if (prompts.length === 0) return { total: 0, completed: 0, percentage: 0 };
+    
+    let total = 0;
+    let completed = 0;
+    
+    for (const prompt of prompts) {
+      total += prompt.count;
+      const images = getImagesForCategory(prompt.category, prompt.slideTypes);
+      completed += Math.min(images.length, prompt.count);
+    }
+    
+    return {
+      total,
+      completed,
+      percentage: total > 0 ? Math.round((completed / total) * 100) : 0
+    };
+  };
+  
+  const progress = calculateTotalProgress();
+  const isAllComplete = progress.percentage === 100;
   
   const renderPromptCard = (prompt: PromptSuggestion, index: number, type: "carousel" | "reel") => {
     const images = getImagesForCategory(prompt.category, prompt.slideTypes);
     const isGenerating = generatingIndex === index;
     const isUploading = uploadingIndex === index;
-    const progress = Math.min((images.length / prompt.count) * 100, 100);
+    const cardProgress = Math.min((images.length / prompt.count) * 100, 100);
     const isComplete = images.length >= prompt.count;
     
     return (
@@ -214,7 +321,7 @@ export default function SmartImageBank() {
           
           {/* Progress */}
           <div className="space-y-1">
-            <Progress value={progress} className="h-2" />
+            <Progress value={cardProgress} className="h-2" />
             <p className="text-xs text-gray-400">
               {images.length} de {prompt.count} imagens
             </p>
@@ -246,7 +353,7 @@ export default function SmartImageBank() {
               size="sm"
               className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500"
               onClick={() => handleGenerate(index, type)}
-              disabled={isGenerating || isComplete}
+              disabled={isGenerating || isComplete || isGeneratingAll}
             >
               {isGenerating ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -293,7 +400,7 @@ export default function SmartImageBank() {
       {/* Header */}
       <div className="sticky top-0 z-10 bg-purple-900/80 backdrop-blur-sm border-b border-purple-700/50">
         <div className="container py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-4">
               <Button variant="ghost" size="icon" onClick={() => navigate(`/project/${projectId}`)}>
                 <ArrowLeft className="w-5 h-5" />
@@ -303,25 +410,91 @@ export default function SmartImageBank() {
                 <p className="text-sm text-purple-300">Banco de Imagens Inteligente</p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleAnalyze}
-              disabled={isAnalyzing}
-            >
-              {isAnalyzing ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <RefreshCw className="w-4 h-4 mr-2" />
-              )}
-              Reanalisar
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleAnalyze}
+                disabled={isAnalyzing}
+              >
+                {isAnalyzing ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                )}
+                Reanalisar
+              </Button>
+              <Button
+                variant="default"
+                size="sm"
+                className="bg-green-600 hover:bg-green-700"
+                onClick={() => navigate(`/project/${projectId}`)}
+              >
+                Continuar
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            </div>
           </div>
         </div>
       </div>
       
+      {/* Progress Bar */}
+      <div className="container py-4">
+        <Card className="bg-purple-800/50 border-purple-700">
+          <CardContent className="py-4">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-4">
+                <span className="text-sm font-medium">Progresso Total:</span>
+                <Badge variant={isAllComplete ? "default" : "secondary"} className={isAllComplete ? "bg-green-500" : ""}>
+                  {progress.completed}/{progress.total} imagens
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2">
+                {/* Reference Image Selector */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowReferenceDialog(true)}
+                  className={referenceImage ? "border-green-500 text-green-400" : ""}
+                >
+                  <User className="w-4 h-4 mr-2" />
+                  {referenceImage ? "Referência ✓" : "Selecionar Referência"}
+                </Button>
+                
+                {/* Generate All Button */}
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600"
+                  onClick={handleGenerateAll}
+                  disabled={isGeneratingAll || isAllComplete}
+                >
+                  {isGeneratingAll ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Gerando... {generationProgress}%
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Gerar Todas
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+            <Progress value={progress.percentage} className="h-3" />
+            {isGeneratingAll && (
+              <p className="text-xs text-purple-300 mt-2 text-center">
+                Gerando imagens em lote... Por favor, aguarde.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+      
       {/* Content */}
-      <div className="container py-6">
+      <div className="container py-2 pb-8">
         {isAnalyzing ? (
           <div className="flex flex-col items-center justify-center py-20">
             <Loader2 className="w-12 h-12 animate-spin text-purple-400 mb-4" />
@@ -401,6 +574,77 @@ export default function SmartImageBank() {
             </Button>
             <Button onClick={handleSavePrompt}>
               Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Reference Image Dialog */}
+      <Dialog open={showReferenceDialog} onOpenChange={setShowReferenceDialog}>
+        <DialogContent className="bg-purple-900 border-purple-700">
+          <DialogHeader>
+            <DialogTitle>Imagem de Referência</DialogTitle>
+            <DialogDescription>
+              Selecione uma imagem de referência para manter consistência visual nas imagens geradas (mesma pessoa, estilo, etc.)
+            </DialogDescription>
+          </DialogHeader>
+          
+          {referenceImage && (
+            <div className="relative">
+              <img src={referenceImage} alt="Referência" className="w-full h-48 object-cover rounded-lg" />
+              <Button
+                variant="destructive"
+                size="icon"
+                className="absolute top-2 right-2"
+                onClick={() => setReferenceImage(null)}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          )}
+          
+          {/* Existing Reference Images */}
+          {referenceImages && referenceImages.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm text-purple-300">Imagens de referência salvas:</p>
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                {referenceImages.map((img: { id: number; url: string }) => (
+                  <img
+                    key={img.id}
+                    src={img.url}
+                    alt="Referência"
+                    className={`w-16 h-16 object-cover rounded-lg cursor-pointer border-2 ${
+                      referenceImage === img.url ? 'border-green-500' : 'border-transparent'
+                    }`}
+                    onClick={() => {
+                      setReferenceImage(img.url);
+                      setShowReferenceDialog(false);
+                      toast.success("Imagem de referência selecionada!");
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+          
+          <Label className="cursor-pointer">
+            <Input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleReferenceUpload}
+            />
+            <Button variant="outline" className="w-full" asChild>
+              <span>
+                <Upload className="w-4 h-4 mr-2" />
+                Fazer Upload de Nova Referência
+              </span>
+            </Button>
+          </Label>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowReferenceDialog(false)}>
+              Fechar
             </Button>
           </DialogFooter>
         </DialogContent>
