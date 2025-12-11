@@ -690,3 +690,10 @@
 - [x] Calcular imagens necessérias por template baseado nos slides
 - [x] Permitir gerar imagens para todos os carrosséis de um template
 - [ ] Testar fluxo completo
+
+
+## Melhorias do Banco de Imagens por Templates
+- [ ] Adicionar botão de upload ao lado do botão Gerar
+- [ ] Mostrar prompt como orientação para upload
+- [ ] Exibir miniaturas das imagens geradas/enviadas em cada tipo de slide
+- [ ] Permitir visualizar todas as imagens de um tipo de slide

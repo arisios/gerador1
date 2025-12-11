@@ -61,10 +61,26 @@ export default function SmartImageBank() {
   const [showPromptDialog, setShowPromptDialog] = useState(false);
   const [currentPrompt, setCurrentPrompt] = useState("");
   const [currentSlideType, setCurrentSlideType] = useState("");
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [showImagesDialog, setShowImagesDialog] = useState(false);
+  const [uploadingSlideType, setUploadingSlideType] = useState<string | null>(null);
+  const [selectedSlideImages, setSelectedSlideImages] = useState<any[]>([]);
   
   const { data: project } = trpc.project.getById.useQuery({ id: projectId });
   const { data: carousels } = trpc.carousel.list.useQuery({ projectId });
   const { data: existingImages, refetch: refetchImages } = trpc.image.list.useQuery({ projectId });
+  
+  const uploadImageMutation = trpc.image.upload.useMutation({
+    onSuccess: () => {
+      toast.success("Imagem enviada com sucesso!");
+      refetchImages();
+      setShowUploadDialog(false);
+      setUploadingSlideType(null);
+    },
+    onError: (error) => {
+      toast.error("Erro ao enviar imagem: " + error.message);
+    }
+  });
   
   const generateImageMutation = trpc.aiImage.generateBatch.useMutation({
     onSuccess: (data) => {
@@ -174,6 +190,42 @@ export default function SmartImageBank() {
       customPrompt: currentPrompt,
       count,
     });
+  };
+  
+  const handleUploadForSlide = (slideType: string) => {
+    const slideInfo = SLIDE_IMAGE_TYPES[slideType as keyof typeof SLIDE_IMAGE_TYPES];
+    const prompt = `${slideInfo?.description || 'Imagem para o slide'}. Nicho: ${project?.niche || 'geral'}. Estilo profissional para TikTok/Instagram.`;
+    setCurrentPrompt(prompt);
+    setCurrentSlideType(slideType);
+    setShowUploadDialog(true);
+  };
+  
+  const handleViewImages = (slideType: string) => {
+    const images = existingImages?.filter(img => img.type === slideType) || [];
+    setSelectedSlideImages(images);
+    setCurrentSlideType(slideType);
+    setShowImagesDialog(true);
+  };
+  
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    setUploadingSlideType(currentSlideType);
+    
+    // Converter para base64
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = reader.result as string;
+      uploadImageMutation.mutate({
+        projectId,
+        type: currentSlideType as any,
+        filename: file.name,
+        base64Data: base64,
+        mimeType: file.type || 'image/jpeg',
+      });
+    };
+    reader.readAsDataURL(file);
   };
   
   const updateGenerateCount = (templateId: string, slideType: string, delta: number) => {
@@ -286,14 +338,58 @@ export default function SmartImageBank() {
                           const count = generateCount[`${template.templateId}-${slideType}`] || 3;
                           const isGenerating = generatingTemplate === `${template.templateId}-${slideType}`;
                           
+                          // Pegar imagens deste tipo
+                          const slideImages = existingImages?.filter(img => img.type === slideType) || [];
+                          
                           return (
                             <div key={slideType} className={`p-3 rounded-lg border ${isComplete ? 'bg-green-900/30 border-green-700' : 'bg-purple-900/30 border-purple-700'}`}>
                               <div className="flex items-center justify-between mb-2">
                                 <span className="text-sm font-medium text-white">{slideInfo?.label || slideType}</span>
-                                <Badge variant={isComplete ? "default" : "outline"} className={isComplete ? "bg-green-600" : "text-yellow-400 border-yellow-600"}>
-                                  {existing}/{needed}
-                                </Badge>
+                                <div className="flex items-center gap-1">
+                                  <Badge variant={isComplete ? "default" : "outline"} className={isComplete ? "bg-green-600" : "text-yellow-400 border-yellow-600"}>
+                                    {existing}/{needed}
+                                  </Badge>
+                                  {existing > 0 && (
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-6 w-6 text-purple-300 hover:text-white"
+                                      onClick={() => handleViewImages(slideType)}
+                                      title="Ver imagens"
+                                    >
+                                      <ImageIcon className="w-4 h-4" />
+                                    </Button>
+                                  )}
+                                </div>
                               </div>
+                              
+                              {/* Prompt como orientação */}
+                              <p className="text-xs text-purple-400 mb-2 line-clamp-2">
+                                {slideInfo?.description}
+                              </p>
+                              
+                              {/* Miniaturas das imagens existentes */}
+                              {slideImages.length > 0 && (
+                                <div className="flex gap-1 mb-2 overflow-x-auto pb-1">
+                                  {slideImages.slice(0, 4).map((img, idx) => (
+                                    <img
+                                      key={img.id}
+                                      src={img.url}
+                                      alt={`Imagem ${idx + 1}`}
+                                      className="w-10 h-10 rounded object-cover flex-shrink-0 cursor-pointer hover:ring-2 ring-purple-400"
+                                      onClick={() => handleViewImages(slideType)}
+                                    />
+                                  ))}
+                                  {slideImages.length > 4 && (
+                                    <div
+                                      className="w-10 h-10 rounded bg-purple-800 flex items-center justify-center text-xs text-white cursor-pointer hover:bg-purple-700"
+                                      onClick={() => handleViewImages(slideType)}
+                                    >
+                                      +{slideImages.length - 4}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                               
                               {!isComplete && (
                                 <div className="space-y-2">
@@ -319,26 +415,47 @@ export default function SmartImageBank() {
                                       </Button>
                                     </div>
                                   </div>
-                                  <Button
-                                    size="sm"
-                                    className="w-full bg-purple-600 hover:bg-purple-700"
-                                    onClick={() => handleGenerateForTemplate(template.templateId, slideType)}
-                                    disabled={isGenerating}
-                                  >
-                                    {isGenerating ? (
-                                      <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                                    ) : (
-                                      <Sparkles className="w-4 h-4 mr-1" />
-                                    )}
-                                    Gerar
-                                  </Button>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      size="sm"
+                                      className="flex-1 bg-purple-600 hover:bg-purple-700"
+                                      onClick={() => handleGenerateForTemplate(template.templateId, slideType)}
+                                      disabled={isGenerating}
+                                    >
+                                      {isGenerating ? (
+                                        <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                                      ) : (
+                                        <Sparkles className="w-4 h-4 mr-1" />
+                                      )}
+                                      Gerar
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="border-purple-600 text-purple-300 hover:bg-purple-800"
+                                      onClick={() => handleUploadForSlide(slideType)}
+                                    >
+                                      <Upload className="w-4 h-4" />
+                                    </Button>
+                                  </div>
                                 </div>
                               )}
                               
                               {isComplete && (
-                                <div className="flex items-center justify-center text-green-400 text-xs">
-                                  <Check className="w-4 h-4 mr-1" />
-                                  Completo
+                                <div className="space-y-2">
+                                  <div className="flex items-center justify-center text-green-400 text-xs">
+                                    <Check className="w-4 h-4 mr-1" />
+                                    Completo
+                                  </div>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="w-full border-purple-600 text-purple-300 hover:bg-purple-800"
+                                    onClick={() => handleUploadForSlide(slideType)}
+                                  >
+                                    <Upload className="w-4 h-4 mr-1" />
+                                    Adicionar mais
+                                  </Button>
                                 </div>
                               )}
                             </div>
@@ -390,6 +507,91 @@ export default function SmartImageBank() {
               <Button onClick={handleConfirmGenerate} className="bg-purple-600 hover:bg-purple-700">
                 <Sparkles className="w-4 h-4 mr-2" />
                 Gerar Imagens
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        
+        {/* Dialog de Upload */}
+        <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+          <DialogContent className="bg-gray-900 border-gray-700">
+            <DialogHeader>
+              <DialogTitle className="text-white">Enviar Imagem</DialogTitle>
+              <DialogDescription className="text-purple-300">
+                Envie uma imagem para {SLIDE_IMAGE_TYPES[currentSlideType as keyof typeof SLIDE_IMAGE_TYPES]?.label || currentSlideType}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label className="text-purple-200">Orientação para a imagem:</Label>
+                <p className="text-sm text-purple-400 mt-1 p-3 bg-purple-900/30 rounded-lg">
+                  {currentPrompt}
+                </p>
+              </div>
+              <div>
+                <Label className="text-purple-200">Selecione a imagem</Label>
+                <Input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileUpload}
+                  className="bg-gray-800 border-gray-600 text-white mt-1"
+                  disabled={uploadingSlideType !== null}
+                />
+              </div>
+              {uploadingSlideType && (
+                <div className="flex items-center justify-center py-4">
+                  <Loader2 className="w-6 h-6 animate-spin text-purple-400 mr-2" />
+                  <span className="text-purple-300">Enviando imagem...</span>
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowUploadDialog(false)} disabled={uploadingSlideType !== null}>
+                Cancelar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        
+        {/* Dialog de Visualização de Imagens */}
+        <Dialog open={showImagesDialog} onOpenChange={setShowImagesDialog}>
+          <DialogContent className="bg-gray-900 border-gray-700 max-w-4xl">
+            <DialogHeader>
+              <DialogTitle className="text-white">
+                Imagens de {SLIDE_IMAGE_TYPES[currentSlideType as keyof typeof SLIDE_IMAGE_TYPES]?.label || currentSlideType}
+              </DialogTitle>
+              <DialogDescription className="text-purple-300">
+                {selectedSlideImages.length} imagens disponíveis
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-3 md:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto p-2">
+              {selectedSlideImages.map((img) => (
+                <div key={img.id} className="relative group">
+                  <img
+                    src={img.url}
+                    alt={`Imagem ${img.id}`}
+                    className="w-full aspect-square rounded-lg object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                    <a
+                      href={img.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-white text-xs bg-purple-600 px-2 py-1 rounded"
+                    >
+                      Abrir
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowImagesDialog(false)}>
+                Fechar
+              </Button>
+              <Button onClick={() => { setShowImagesDialog(false); handleUploadForSlide(currentSlideType); }} className="bg-purple-600 hover:bg-purple-700">
+                <Upload className="w-4 h-4 mr-2" />
+                Adicionar mais
               </Button>
             </DialogFooter>
           </DialogContent>
