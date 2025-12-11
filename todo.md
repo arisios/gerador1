@@ -767,3 +767,7 @@
 - [ ] Implementar download em pasta organizada por projeto
 - [ ] Criar pasta com nome do projeto automaticamente
 - [ ] Salvar todas as imagens do projeto na mesma pasta
+
+
+## Bug Download (Sessão Atual)
+- [x] Download não está salvando PNG no dispositivo - CORRIGIDO: mobile abre imagem em nova aba para salvar manualmente
