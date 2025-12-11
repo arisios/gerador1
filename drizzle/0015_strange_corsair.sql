@@ -1,0 +1,2 @@
+ALTER TABLE `imageLibrary` MODIFY COLUMN `type` enum('hook','slide1','slide2','slide3','slide4','slide5','msgSub','cta') NOT NULL;--> statement-breakpoint
+ALTER TABLE `images` MODIFY COLUMN `type` enum('hook','slide1','slide2','slide3','slide4','slide5','msgSub','cta') NOT NULL;

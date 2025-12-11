@@ -804,7 +804,7 @@ Responda APENAS em JSON válido:
     listByType: protectedProcedure
       .input(z.object({ 
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"])
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"])
       }))
       .query(async ({ input }) => {
         return db.getImagesByType(input.projectId, input.type);
@@ -813,7 +813,7 @@ Responda APENAS em JSON válido:
     create: protectedProcedure
       .input(z.object({
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         filename: z.string(),
         url: z.string(),
         fileKey: z.string(),
@@ -829,7 +829,7 @@ Responda APENAS em JSON válido:
     upload: protectedProcedure
       .input(z.object({
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         filename: z.string(),
         base64Data: z.string(),
         mimeType: z.string(),
@@ -878,7 +878,7 @@ Responda APENAS em JSON válido:
     calculateNeeded: protectedProcedure
       .input(z.object({
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
       }))
       .query(async ({ input }) => {
         // Get total carousels for this project
@@ -907,7 +907,7 @@ Responda APENAS em JSON válido:
     generateBatch: protectedProcedure
       .input(z.object({
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         count: z.number().min(1).max(10),
         referenceImageId: z.number().optional(),
         customPrompt: z.string().optional(), // Allow user to provide custom prompt
@@ -1042,7 +1042,7 @@ Responda APENAS em JSON válido:
     generate: protectedProcedure
       .input(z.object({
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         prompt: z.string().optional(),
         referenceImageId: z.number().optional(),
         saveToLibrary: z.boolean().default(true),
@@ -1118,7 +1118,7 @@ Responda APENAS em JSON válido:
 
     generatePrompt: protectedProcedure
       .input(z.object({
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         context: z.string().optional(),
         projectId: z.number().optional(),
         niche: z.string().optional(),
@@ -1165,7 +1165,7 @@ Responda APENAS em JSON válido:
   imageLibrary: router({
     list: protectedProcedure
       .input(z.object({
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]).optional(),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]).optional(),
       }).optional())
       .query(async ({ ctx, input }) => {
         if (input?.type) {
@@ -1178,7 +1178,7 @@ Responda APENAS em JSON válido:
       .input(z.object({
         libraryItemId: z.number(),
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
       }))
       .mutation(async ({ input }) => {
         // Get library item
@@ -1256,7 +1256,7 @@ Responda APENAS em JSON válido:
     generate: protectedProcedure
       .input(z.object({
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         prompt: z.string().optional(),
         referenceImageIds: z.array(z.number()).optional(),
       }))
@@ -1330,7 +1330,7 @@ Responda APENAS em JSON válido:
     generateBatch: protectedProcedure
       .input(z.object({
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "msgSub", "cta"]),
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         count: z.number().min(1).max(10),
         referenceImageIds: z.array(z.number()).optional(),
         customPrompt: z.string().optional(), // Allow user to provide custom prompt
