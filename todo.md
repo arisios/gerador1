@@ -716,3 +716,13 @@
 - [x] Adaptar TextsStep para exibir slides conforme o modo
 - [x] Adaptar AssemblyStep para exibir slides conforme o modo
 - [ ] Testar fluxo completo de ambos os modos
+
+
+## Reorganização do Fluxo Inicial (Nova Solicitação)
+- [x] Usuário não logado → Tela de cadastro/login
+- [x] Após cadastro → Redireciona para login
+- [x] Após login → Redireciona para criar projeto (não mostra lista de projetos)
+- [x] Criar projeto → Escolhe entre Geração Rápida ou Geração Assertiva
+- [x] Ajustar Home para mostrar lista de projetos apenas para usuários com projetos existentes
+- [x] Criar página SelectMode com cards visuais para escolher o modo
+- [x] Adicionar indicador do modo no header das páginas de criação

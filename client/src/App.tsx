@@ -14,12 +14,14 @@ import ProjectQuiz from "./pages/ProjectQuiz";
 import ProjectDiscovery from "./pages/ProjectDiscovery";
 import ProjectTemplates from "./pages/ProjectTemplates";
 import SmartImageBank from "./pages/SmartImageBank";
+import SelectMode from "./pages/SelectMode";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/project/new" component={NewProject} />
+      <Route path="/project/select-mode" component={SelectMode} />
       <Route path="/project/quiz" component={ProjectQuiz} />
       <Route path="/project/:id" component={Project} />
       <Route path="/project/:id/discovery" component={ProjectDiscovery} />

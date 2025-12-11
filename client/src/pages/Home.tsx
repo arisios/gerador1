@@ -1,5 +1,6 @@
 import { useAuth } from "@/_core/hooks/useAuth";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,7 +13,9 @@ import { Link } from "wouter";
 
 export default function Home() {
   const { user, loading, isAuthenticated } = useAuth();
+  const [, setLocation] = useLocation();
   const [activeTab, setActiveTab] = useState<"carousels" | "reels">("carousels");
+  const [hasCheckedProjects, setHasCheckedProjects] = useState(false);
   
   // Carrossel projects
   const { data: projects, isLoading: projectsLoading, refetch } = trpc.project.list.useQuery(
@@ -69,6 +72,18 @@ export default function Home() {
       }
     }
   };
+
+  // Redirecionar para criar projeto se usuário logado não tem projetos
+  useEffect(() => {
+    if (isAuthenticated && !projectsLoading && !reelProjectsLoading && !hasCheckedProjects) {
+      setHasCheckedProjects(true);
+      const hasProjects = (projects && projects.length > 0) || (reelProjects && reelProjects.length > 0);
+      if (!hasProjects) {
+        // Usuário novo sem projetos - redireciona para selecionar modo
+        setLocation('/project/select-mode');
+      }
+    }
+  }, [isAuthenticated, projectsLoading, reelProjectsLoading, projects, reelProjects, hasCheckedProjects, setLocation]);
 
   if (loading) {
     return (

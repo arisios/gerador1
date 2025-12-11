@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, ArrowLeft, Sparkles, ArrowRight, Check } from "lucide-react";
+import { Loader2, ArrowLeft, Sparkles, ArrowRight, Check, Zap } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -68,12 +68,17 @@ const CAROUSEL_TEMPLATES = [
 export default function NewProject() {
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
+  const searchString = useSearch();
+  const urlParams = new URLSearchParams(searchString);
+  const modeFromUrl = urlParams.get('mode') as "fast" | "assertive" | null;
+  
   const [step, setStep] = useState<"template" | "details">("template");
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [niche, setNiche] = useState("");
   const [solution, setSolution] = useState("");
   const [solutionDescription, setSolutionDescription] = useState("");
+  const generationMode = modeFromUrl || "fast";
 
   const createProject = trpc.project.create.useMutation({
     onSuccess: (data) => {
@@ -97,6 +102,7 @@ export default function NewProject() {
       solution: solution || undefined, 
       solutionDescription: solutionDescription || undefined,
       templateType: selectedTemplate || "educational",
+      generationMode: generationMode,
     });
   };
 
@@ -117,6 +123,15 @@ export default function NewProject() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-6 w-6 text-yellow-400" />
             <span className="text-xl font-bold text-white">Novo Projeto</span>
+            <span className={cn(
+              "px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1",
+              generationMode === "fast" 
+                ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/50"
+                : "bg-green-500/20 text-green-400 border border-green-500/50"
+            )}>
+              <Zap className="h-3 w-3" />
+              {generationMode === "fast" ? "Modo Rápido" : "Modo Assertivo"}
+            </span>
           </div>
         </div>
       </header>

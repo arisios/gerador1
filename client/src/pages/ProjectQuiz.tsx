@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Loader2, ArrowLeft, ArrowRight, Sparkles, Building2, Users, Package, Check, Zap, Target } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { useLocation } from "wouter";
+import { useLocation, useSearch } from "wouter";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,10 @@ const STEPS: { id: QuizStep; title: string; icon: React.ReactNode }[] = [
 export default function ProjectQuiz() {
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
+  const searchString = useSearch();
+  const urlParams = new URLSearchParams(searchString);
+  const modeFromUrl = urlParams.get('mode') as "fast" | "assertive" | null;
+  
   const [currentStep, setCurrentStep] = useState<QuizStep>("brand");
   
   // Form data
@@ -33,7 +37,7 @@ export default function ProjectQuiz() {
   const [audienceDescription, setAudienceDescription] = useState("");
   const [solutionName, setSolutionName] = useState("");
   const [solutionDescription, setSolutionDescription] = useState("");
-  const [generationMode, setGenerationMode] = useState<"fast" | "assertive">("fast");
+  const [generationMode, setGenerationMode] = useState<"fast" | "assertive">(modeFromUrl || "assertive");
 
   const createProject = trpc.project.create.useMutation({
     onSuccess: (data) => {
@@ -111,6 +115,15 @@ export default function ProjectQuiz() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-6 w-6 text-yellow-400" />
             <span className="text-xl font-bold text-white">Novo Projeto</span>
+            <span className={cn(
+              "px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1",
+              generationMode === "fast" 
+                ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/50"
+                : "bg-green-500/20 text-green-400 border border-green-500/50"
+            )}>
+              {generationMode === "fast" ? <Zap className="h-3 w-3" /> : <Target className="h-3 w-3" />}
+              {generationMode === "fast" ? "Modo Rápido" : "Modo Assertivo"}
+            </span>
           </div>
         </div>
       </header>
