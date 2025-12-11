@@ -71,17 +71,25 @@ export const carousels = mysqlTable("carousels", {
   painId: int("painId").notNull(),
   number: varchar("number", { length: 20 }).notNull(),
   templateType: varchar("templateType", { length: 50 }).default("educational"), // Tipo de template do carrossel
+  slideCount: int("slideCount").default(5).notNull(), // Número de slides baseado no template
   title: text("title"),
   description: text("description"),
   hookText: text("hookText"),
   slide1Text: text("slide1Text"),
   slide2Text: text("slide2Text"),
+  slide3Text: text("slide3Text"), // Para templates com mais slides
+  slide4Text: text("slide4Text"), // Para templates com mais slides
+  slide5Text: text("slide5Text"), // Para templates com mais slides
   msgSubText: text("msgSubText"),
   ctaText: text("ctaText"),
+  slidesJson: json("slidesJson"), // JSON com todos os slides para flexibilidade
   status: mysqlEnum("status", ["pending", "approved", "rejected"]).default("pending").notNull(),
   hookImageUrl: text("hookImageUrl"),
   slide1ImageUrl: text("slide1ImageUrl"),
   slide2ImageUrl: text("slide2ImageUrl"),
+  slide3ImageUrl: text("slide3ImageUrl"), // Para templates com mais slides
+  slide4ImageUrl: text("slide4ImageUrl"), // Para templates com mais slides
+  slide5ImageUrl: text("slide5ImageUrl"), // Para templates com mais slides
   msgSubImageUrl: text("msgSubImageUrl"),
   ctaImageUrl: text("ctaImageUrl"),
   textStyle: json("textStyle"),

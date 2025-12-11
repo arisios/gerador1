@@ -583,3 +583,24 @@
 
 - [x] Adicionar botão "Novo Projeto" na Home que leva para /project/quiz
 - [x] Manter botão "Novo Carrossel" existente funcionando
+
+
+## Bugs e Melhorias (Sessão Atual)
+
+- [ ] BUG: Reels não aparecem na lista de aprovação do novo fluxo
+- [ ] MELHORIA: Ajustar número de slides de acordo com o tipo de carrossel
+  - Lista (Top 5) → 7 slides (capa + 5 itens + CTA)
+  - Antes/Depois → 4 slides (antes, depois, explicação, CTA)
+  - Educativo → 5 slides (problema, 3 passos, CTA)
+  - Comparativo → 5 slides (intro, opção A, opção B, vencedor, CTA)
+  - Storytelling → 6 slides (início, desenvolvimento x3, clímax, CTA)
+  - Mitos → 6 slides (intro, mito1+verdade, mito2+verdade, mito3+verdade, CTA)
+  - Problema/Solução → 5 slides (problema, agravamento, solução, benefício, CTA)
+
+
+## Correções da Sessão Atual (Quiz + Templates)
+
+- [x] BUG: Reels não aparecem na lista de aprovação após geração via quiz (corrigido: rota generateFromTemplates agora cria Reels)
+- [x] Ajustar número de slides de acordo com o tipo de carrossel (adicionado slideCount ao schema e templates)
+- [x] Adicionado campos slide3Text, slide4Text, slide5Text, slide3ImageUrl, slide4ImageUrl, slide5ImageUrl ao schema de carousels
+- [x] Adicionado campo slidesJson para flexibilidade de slides dinâmicos

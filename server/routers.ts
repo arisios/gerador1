@@ -8,6 +8,7 @@ import * as db from "./db";
 import { storagePut } from "./storage";
 import { generateImage } from "./_core/imageGeneration";
 import { generateImageWithGemini, generateBatchWithGemini } from "./_core/geminiImageGeneration";
+import { CAROUSEL_TEMPLATES } from "../shared/carouselTemplates";
 
 export const appRouter = router({
   system: systemRouter,
@@ -409,10 +410,8 @@ Responda APENAS em JSON válido:
 === TIPO DE CARROSSEL ===
 TIPO: ${template.name} (${template.id})
 DESCRIÇÃO: ${template.description}
-ESTRUTURA:
-- GANCHO: ${template.structure.hook}
-- SLIDES: ${template.structure.slides.join(" | ")}
-- CTA: ${template.structure.cta}
+ESTRUTURA (${template.slideCount} slides):
+${template.slides.map((s, i) => `- ${s.label}: ${s.description}`).join('\n')}
 
 INSTRUÇÕES DO TEMPLATE:
 ${template.promptInstructions}
@@ -3018,15 +3017,44 @@ Responda APENAS em JSON válido:
           const pain = painsMap.get(item.painId);
           if (!pain) continue;
           
+          // Get template to determine slide count
+          const template = CAROUSEL_TEMPLATES.find(t => t.id === item.templateType);
+          const slideCount = template?.slideCount || 5;
+          
           await db.createCarousels([{
             projectId: input.projectId,
             painId: item.painId,
             number: `C${String(carouselNumber++).padStart(3, "0")}`,
             templateType: item.templateType,
+            slideCount: slideCount,
             status: "pending",
             isFinalized: 0,
             downloadCount: 0,
           }]);
+        }
+        
+        // Generate reels
+        let reelNumber = 1;
+        for (const item of reelItems) {
+          const pain = painsMap.get(item.painId);
+          if (!pain) continue;
+          
+          await db.createReelScript({
+            projectId: input.projectId,
+            title: `Reel ${reelNumber} - ${pain.name}`,
+            hookText: "",
+            hookDuration: 3,
+            slide1Text: "",
+            slide1Duration: 4,
+            slide2Text: "",
+            slide2Duration: 4,
+            slide3Text: "",
+            slide3Duration: 4,
+            ctaText: "",
+            ctaDuration: 3,
+            status: "draft",
+          });
+          reelNumber++;
         }
         
         // Update project status and totals
