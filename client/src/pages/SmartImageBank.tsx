@@ -82,6 +82,30 @@ export default function SmartImageBank() {
     }
   });
   
+  const deleteImageMutation = trpc.imageDelete.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Imagem excluída com sucesso!");
+      refetchImages();
+    },
+    onError: (error) => {
+      toast.error("Erro ao excluir imagem: " + error.message);
+    }
+  });
+  
+  const savePromptMutation = trpc.template.saveTemplatePrompt.useMutation({
+    onSuccess: () => {
+      toast.success("Prompt salvo com sucesso!");
+    },
+    onError: (error) => {
+      toast.error("Erro ao salvar prompt: " + error.message);
+    }
+  });
+  
+  const { data: savedPrompts } = trpc.template.getTemplatePrompts.useQuery(
+    { projectId, templateType: selectedTemplate || "educativo" },
+    { enabled: !!selectedTemplate }
+  );
+  
   const generateImageMutation = trpc.aiImage.generateBatch.useMutation({
     onSuccess: (data) => {
       toast.success(`${data.generated} imagens geradas com sucesso!`);
@@ -167,8 +191,11 @@ export default function SmartImageBank() {
     const count = generateCount[`${templateId}-${slideType}`] || 3;
     const slideInfo = SLIDE_IMAGE_TYPES[slideType as keyof typeof SLIDE_IMAGE_TYPES];
     
-    // Gerar prompt baseado no template e tipo de slide
-    const prompt = `${slideInfo.description}. Nicho: ${project?.niche || 'geral'}. Estilo profissional para TikTok/Instagram.`;
+    // Verificar se existe prompt salvo para este template/slide
+    const savedPrompt = savedPrompts?.find(p => p.slideType === slideType);
+    
+    // Usar prompt salvo ou gerar novo baseado no template e tipo de slide
+    const prompt = savedPrompt?.prompt || `${slideInfo.description}. Nicho: ${project?.niche || 'geral'}. Estilo profissional para TikTok/Instagram.`;
     
     setCurrentPrompt(prompt);
     setCurrentSlideType(slideType);
@@ -183,6 +210,14 @@ export default function SmartImageBank() {
     
     setGeneratingTemplate(`${selectedTemplate}-${currentSlideType}`);
     setShowPromptDialog(false);
+    
+    // Salvar o prompt para reutilização futura
+    savePromptMutation.mutate({
+      projectId,
+      templateType: selectedTemplate,
+      slideType: currentSlideType,
+      prompt: currentPrompt,
+    });
     
     generateImageMutation.mutate({
       projectId,
@@ -572,15 +607,32 @@ export default function SmartImageBank() {
                     alt={`Imagem ${img.id}`}
                     className="w-full aspect-square rounded-lg object-cover"
                   />
-                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex flex-col items-center justify-center gap-2">
                     <a
                       href={img.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-white text-xs bg-purple-600 px-2 py-1 rounded"
+                      className="text-white text-xs bg-purple-600 px-3 py-1 rounded hover:bg-purple-700"
                     >
                       Abrir
                     </a>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (confirm("Tem certeza que deseja excluir esta imagem?")) {
+                          deleteImageMutation.mutate({ id: img.id });
+                        }
+                      }}
+                      className="text-white text-xs bg-red-600 px-3 py-1 rounded hover:bg-red-700 flex items-center gap-1"
+                      disabled={deleteImageMutation.isPending}
+                    >
+                      {deleteImageMutation.isPending ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <X className="w-3 h-3" />
+                      )}
+                      Excluir
+                    </button>
                   </div>
                 </div>
               ))}

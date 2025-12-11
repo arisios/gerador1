@@ -402,3 +402,20 @@ export const projectImageTypes = mysqlTable("projectImageTypes", {
 
 export type ProjectImageType = typeof projectImageTypes.$inferSelect;
 export type InsertProjectImageType = typeof projectImageTypes.$inferInsert;
+
+
+/**
+ * Template Prompts - stores customized prompts for each slide type per project/template
+ */
+export const templatePrompts = mysqlTable("templatePrompts", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  templateType: varchar("templateType", { length: 100 }).notNull(), // Ex: "educational", "list", "before_after"
+  slideType: varchar("slideType", { length: 50 }).notNull(), // Ex: "hook", "slide1", "slide2", "msgSub", "cta"
+  prompt: text("prompt").notNull(), // Prompt customizado pelo usuário
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type TemplatePrompt = typeof templatePrompts.$inferSelect;
+export type InsertTemplatePrompt = typeof templatePrompts.$inferInsert;

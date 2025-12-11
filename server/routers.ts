@@ -3299,6 +3299,50 @@ Para cada grupo, forneça:
         });
         return { success: true, id };
       }),
+
+    // Get template prompts for a project/template
+    getTemplatePrompts: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        templateType: z.string(),
+      }))
+      .query(async ({ input }) => {
+        return db.getTemplatePrompts(input.projectId, input.templateType);
+      }),
+
+    // Get single template prompt
+    getTemplatePrompt: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        templateType: z.string(),
+        slideType: z.string(),
+      }))
+      .query(async ({ input }) => {
+        return db.getTemplatePrompt(input.projectId, input.templateType, input.slideType);
+      }),
+
+    // Save template prompt
+    saveTemplatePrompt: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        templateType: z.string(),
+        slideType: z.string(),
+        prompt: z.string(),
+      }))
+      .mutation(async ({ input }) => {
+        await db.saveTemplatePrompt(input.projectId, input.templateType, input.slideType, input.prompt);
+        return { success: true };
+      }),
+  }),
+
+  // ============ IMAGE DELETE ROUTE ============
+  imageDelete: router({
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteImage(input.id);
+        return { success: true };
+      }),
   }),
 });
 

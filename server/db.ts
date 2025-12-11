@@ -18,7 +18,8 @@ import {
   presetVoices, InsertPresetVoice, PresetVoice,
   carouselTemplates, InsertCarouselTemplate, CarouselTemplate,
   reelTemplates, InsertReelTemplate, ReelTemplate,
-  projectImageTypes, InsertProjectImageType, ProjectImageType
+  projectImageTypes, InsertProjectImageType, ProjectImageType,
+  templatePrompts, InsertTemplatePrompt, TemplatePrompt
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1188,3 +1189,62 @@ export async function saveProjectImageTypes(projectId: number, types: InsertProj
     await db.insert(projectImageTypes).values(types);
   }
 }
+
+
+// ============ TEMPLATE PROMPTS FUNCTIONS ============
+
+export async function getTemplatePrompts(projectId: number, templateType: string): Promise<TemplatePrompt[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(templatePrompts).where(
+    and(
+      eq(templatePrompts.projectId, projectId),
+      eq(templatePrompts.templateType, templateType)
+    )
+  );
+}
+
+export async function getTemplatePrompt(projectId: number, templateType: string, slideType: string): Promise<TemplatePrompt | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(templatePrompts).where(
+    and(
+      eq(templatePrompts.projectId, projectId),
+      eq(templatePrompts.templateType, templateType),
+      eq(templatePrompts.slideType, slideType)
+    )
+  ).limit(1);
+  
+  return result[0] || null;
+}
+
+export async function saveTemplatePrompt(projectId: number, templateType: string, slideType: string, prompt: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Verificar se já existe
+  const existing = await getTemplatePrompt(projectId, templateType, slideType);
+  
+  if (existing) {
+    // Atualizar
+    await db.update(templatePrompts).set({ prompt }).where(eq(templatePrompts.id, existing.id));
+  } else {
+    // Criar novo
+    await db.insert(templatePrompts).values({
+      projectId,
+      templateType,
+      slideType,
+      prompt
+    });
+  }
+}
+
+export async function deleteTemplatePrompt(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(templatePrompts).where(eq(templatePrompts.id, id));
+}
+

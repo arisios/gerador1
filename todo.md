@@ -697,3 +697,12 @@
 - [ ] Mostrar prompt como orientação para upload
 - [ ] Exibir miniaturas das imagens geradas/enviadas em cada tipo de slide
 - [ ] Permitir visualizar todas as imagens de um tipo de slide
+
+
+## Excluir Fotos e Salvar Prompts (Nova Funcionalidade)
+- [ ] Criar endpoint para excluir imagem do banco de dados
+- [ ] Adicionar botão de excluir em cada imagem na galeria
+- [ ] Criar tabela para salvar prompts customizados por template/slide
+- [ ] Salvar prompt quando usuário editar antes de gerar
+- [ ] Carregar prompt salvo ao abrir o template
+- [ ] Testar exclusão e persistência de prompts
