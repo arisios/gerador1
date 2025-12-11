@@ -33,10 +33,17 @@ export const appRouter = router({
         return db.getProjectById(input.id);
       }),
 
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getProjectById(input.id);
+      }),
+
     create: protectedProcedure
       .input(z.object({ 
         name: z.string().min(1),
         niche: z.string().min(1),
+        nicheDescription: z.string().optional(),
         solution: z.string().optional(),
         solutionDescription: z.string().optional(),
         templateType: z.string().optional(),
@@ -46,11 +53,13 @@ export const appRouter = router({
           userId: ctx.user.id,
           name: input.name,
           niche: input.niche,
+          nicheDescription: input.nicheDescription || null,
           solution: input.solution || null,
           solutionDescription: input.solutionDescription || null,
           templateType: input.templateType || "educational",
-          status: "discovery",
+          status: "quiz",
           totalCarousels: 0,
+          totalReels: 0,
         });
         return { id };
       }),
@@ -61,8 +70,9 @@ export const appRouter = router({
         name: z.string().optional(),
         solution: z.string().optional(),
         solutionDescription: z.string().optional(),
-        status: z.enum(["discovery", "texts", "images", "assembly", "complete"]).optional(),
+        status: z.enum(["quiz", "discovery", "selection", "generation", "texts", "images", "assembly", "complete"]).optional(),
         totalCarousels: z.number().optional(),
+        totalReels: z.number().optional(),
       }))
       .mutation(async ({ input }) => {
         const { id, ...data } = input;
@@ -83,17 +93,42 @@ export const appRouter = router({
     discover: protectedProcedure
       .input(z.object({ 
         projectId: z.number(),
-        niche: z.string().min(1)
+        niche: z.string().min(1),
+        nicheDescription: z.string().optional(),
+        solution: z.string().optional(),
+        solutionDescription: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
-        const prompt = `Você é um especialista em marketing digital e copywriting para redes sociais.
+        const contextParts = [];
+        if (input.nicheDescription) contextParts.push(`Detalhes do público: ${input.nicheDescription}`);
+        if (input.solution) contextParts.push(`Solução/Produto: ${input.solution}`);
+        if (input.solutionDescription) contextParts.push(`Características da solução: ${input.solutionDescription}`);
+        const additionalContext = contextParts.length > 0 ? `\n\nCONTEXTO ADICIONAL:\n${contextParts.join("\n")}` : "";
+        
+        const prompt = `Você é um especialista em marketing digital, psicologia do consumidor e copywriting para redes sociais.
 
-Analise o nicho "${input.niche}" e identifique as 5-10 principais DORES (problemas, frustrações, desafios) que as pessoas nesse nicho enfrentam.
+Analise PROFUNDAMENTE o nicho "${input.niche}" e identifique as DORES (problemas, frustrações, desafios) que as pessoas nesse nicho enfrentam.${additionalContext}
+
+DIVIDA AS DORES EM 3 CATEGORIAS:
+
+1. DORES COMUNS (3-5 dores): As dores mais óbvias e frequentemente discutidas. Todo mundo fala sobre elas.
+   - Intensidade: 7-10 (muito sentidas)
+   - Exemplo: "Não consigo emagrecer" para nicho de emagrecimento
+
+2. DORES SECUNDÁRIAS (3-5 dores): Dores relacionadas, mas menos óbvias. Consequencias das dores principais.
+   - Intensidade: 5-8 (moderadamente sentidas)
+   - Exemplo: "Roupa não serve mais" para nicho de emagrecimento
+
+3. DORES INEXPLORADAS (2-4 dores): Dores profundas que existem mas são pouco discutidas. Oportunidade de diferenciação.
+   - Intensidade: 4-7 (latentes, mas reais)
+   - Exemplo: "Medo de fotos em grupo" para nicho de emagrecimento
 
 Para cada dor, forneça:
 1. Nome curto da dor (máximo 50 caracteres)
-2. Descrição detalhada (2-3 frases)
-3. Quantidade recomendada de carrosséis (10-25, baseado na relevância)
+2. Descrição detalhada (2-3 frases explicando a dor)
+3. Categoria: "common", "secondary" ou "unexplored"
+4. Intensidade: 1-10 (quão forte é essa dor)
+5. Quantidade recomendada de conteúdos (5-20, baseado na relevância)
 
 Responda APENAS em JSON válido no seguinte formato:
 {
@@ -101,7 +136,9 @@ Responda APENAS em JSON válido no seguinte formato:
     {
       "name": "Nome da Dor",
       "description": "Descrição detalhada da dor...",
-      "recommendedCount": 20
+      "category": "common",
+      "intensity": 8,
+      "recommendedCount": 15
     }
   ]
 }`;
@@ -126,9 +163,11 @@ Responda APENAS em JSON válido no seguinte formato:
                       properties: {
                         name: { type: "string" },
                         description: { type: "string" },
+                        category: { type: "string", enum: ["common", "secondary", "unexplored"] },
+                        intensity: { type: "integer" },
                         recommendedCount: { type: "integer" }
                       },
-                      required: ["name", "description", "recommendedCount"],
+                      required: ["name", "description", "category", "intensity", "recommendedCount"],
                       additionalProperties: false
                     }
                   }
@@ -143,22 +182,29 @@ Responda APENAS em JSON válido no seguinte formato:
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') throw new Error("Failed to get AI response");
 
-        const parsed = JSON.parse(content) as { pains: Array<{ name: string; description: string; recommendedCount: number }> };
+        const parsed = JSON.parse(content) as { pains: Array<{ name: string; description: string; category: "common" | "secondary" | "unexplored"; intensity: number; recommendedCount: number }> };
         
         // Delete existing pains for this project
         await db.deletePainsByProject(input.projectId);
         
-        // Create new pains
+        // Create new pains with category and intensity
         const painsToCreate = parsed.pains.map(pain => ({
           projectId: input.projectId,
           name: pain.name,
           description: pain.description,
+          category: pain.category,
+          intensity: pain.intensity,
           recommendedCount: pain.recommendedCount,
           selectedCount: 0,
+          selectedCarousels: 0,
+          selectedReels: 0,
           isSelected: 0,
         }));
         
         await db.createPains(painsToCreate);
+        
+        // Update project status to discovery
+        await db.updateProject(input.projectId, { status: "discovery" });
         
         return { success: true, count: parsed.pains.length };
       }),
@@ -178,6 +224,22 @@ Responda APENAS em JSON válido no seguinte formato:
       .mutation(async ({ input }) => {
         const { id, ...data } = input;
         await db.updatePain(id, data);
+        return { success: true };
+      }),
+
+    updateSelection: protectedProcedure
+      .input(z.object({
+        painId: z.number(),
+        selectedCarousels: z.number(),
+        selectedReels: z.number(),
+        isSelected: z.number(),
+      }))
+      .mutation(async ({ input }) => {
+        await db.updatePain(input.painId, {
+          selectedCarousels: input.selectedCarousels,
+          selectedReels: input.selectedReels,
+          isSelected: input.isSelected,
+        });
         return { success: true };
       }),
   }),
@@ -2846,6 +2908,138 @@ Responda APENAS em JSON válido:
           successCount: results.filter(r => r.success).length,
           failCount: results.filter(r => !r.success).length,
           totalCost: 0, // Free!
+        };
+      }),
+  }),
+
+  // ============ CONTENT GENERATION ROUTES ============
+  content: router({
+    suggestTemplates: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        niche: z.string(),
+        solution: z.string().optional(),
+        pains: z.array(z.object({
+          id: z.number(),
+          name: z.string(),
+          description: z.string(),
+          category: z.enum(["common", "secondary", "unexplored"]),
+          carousels: z.number(),
+          reels: z.number(),
+        })),
+      }))
+      .mutation(async ({ input }) => {
+        const items: Array<{
+          id: string;
+          painId: number;
+          painName: string;
+          type: "carousel" | "reel";
+          suggestedTemplate: string;
+          selectedTemplate: string;
+          index: number;
+        }> = [];
+        
+        let index = 0;
+        
+        // Templates de carrossel por categoria de dor
+        const carouselTemplatesByCategory = {
+          common: ["problem_solution", "educational", "list"],
+          secondary: ["before_after", "storytelling", "myths"],
+          unexplored: ["comparative", "storytelling", "myths"],
+        };
+        
+        // Templates de reel por categoria de dor
+        const reelTemplatesByCategory = {
+          common: ["problem_solution", "tutorial", "list"],
+          secondary: ["before_after", "storytelling", "day_in_life"],
+          unexplored: ["myths", "storytelling", "problem_solution"],
+        };
+        
+        for (const pain of input.pains) {
+          const carouselTemplates = carouselTemplatesByCategory[pain.category];
+          const reelTemplates = reelTemplatesByCategory[pain.category];
+          
+          // Add carousels
+          for (let i = 0; i < pain.carousels; i++) {
+            const template = carouselTemplates[i % carouselTemplates.length];
+            items.push({
+              id: `carousel-${pain.id}-${i}`,
+              painId: pain.id,
+              painName: pain.name,
+              type: "carousel",
+              suggestedTemplate: template,
+              selectedTemplate: template,
+              index: index++,
+            });
+          }
+          
+          // Add reels
+          for (let i = 0; i < pain.reels; i++) {
+            const template = reelTemplates[i % reelTemplates.length];
+            items.push({
+              id: `reel-${pain.id}-${i}`,
+              painId: pain.id,
+              painName: pain.name,
+              type: "reel",
+              suggestedTemplate: template,
+              selectedTemplate: template,
+              index: index++,
+            });
+          }
+        }
+        
+        return { items };
+      }),
+
+    generateFromTemplates: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        items: z.array(z.object({
+          painId: z.number(),
+          type: z.enum(["carousel", "reel"]),
+          templateType: z.string(),
+        })),
+      }))
+      .mutation(async ({ input }) => {
+        // Get project and pains
+        const project = await db.getProjectById(input.projectId);
+        if (!project) throw new Error("Projeto não encontrado");
+        
+        const pains = await db.getPainsByProject(input.projectId);
+        const painsMap = new Map(pains.map(p => [p.id, p]));
+        
+        // Group items by type
+        const carouselItems = input.items.filter(i => i.type === "carousel");
+        const reelItems = input.items.filter(i => i.type === "reel");
+        
+        // Generate carousels
+        let carouselNumber = 1;
+        for (const item of carouselItems) {
+          const pain = painsMap.get(item.painId);
+          if (!pain) continue;
+          
+          await db.createCarousels([{
+            projectId: input.projectId,
+            painId: item.painId,
+            number: `C${String(carouselNumber++).padStart(3, "0")}`,
+            templateType: item.templateType,
+            status: "pending",
+            isFinalized: 0,
+            downloadCount: 0,
+          }]);
+        }
+        
+        // Update project status and totals
+        await db.updateProject(input.projectId, {
+          status: "texts",
+          totalCarousels: carouselItems.length,
+          totalReels: reelItems.length,
+        });
+        
+        return { 
+          success: true,
+          carouselsCreated: carouselItems.length,
+          reelsCreated: reelItems.length,
         };
       }),
   }),

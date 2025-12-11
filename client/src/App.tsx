@@ -10,13 +10,19 @@ import Project from "./pages/Project";
 import NewReelProject from "./pages/NewReelProject";
 import ReelProject from "./pages/ReelProject";
 import ReelEditor from "./pages/ReelEditor";
+import ProjectQuiz from "./pages/ProjectQuiz";
+import ProjectDiscovery from "./pages/ProjectDiscovery";
+import ProjectTemplates from "./pages/ProjectTemplates";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/project/new" component={NewProject} />
+      <Route path="/project/quiz" component={ProjectQuiz} />
       <Route path="/project/:id" component={Project} />
+      <Route path="/project/:id/discovery" component={ProjectDiscovery} />
+      <Route path="/project/:id/templates" component={ProjectTemplates} />
       <Route path="/reel/new" component={NewReelProject} />
       <Route path="/reel/:id" component={ReelProject} />
       <Route path="/reel/edit/:scriptId" component={ReelEditor} />

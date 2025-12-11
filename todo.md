@@ -552,3 +552,28 @@
 - [x] Implementar 7 tipos: Educativo, Lista, Storytelling, Antes/Depois, Mitos vs Verdades, Problema/Solução, Comparativo
 - [x] Atualizar geração de roteiros para usar templates
 - [x] Atualizar interface de criação de projeto com seleção de template
+
+
+## Novo Fluxo de Criação de Projeto (Quiz)
+
+- [ ] Atualizar estrutura do banco para suportar novo fluxo
+- [ ] Criar sistema de quiz com etapas progressivas
+- [ ] Etapa 1: Nome da Marca
+- [ ] Etapa 2: Cliente Ideal (nicho/público-alvo)
+- [ ] Etapa 3: Solução/Produto e características
+- [ ] Implementar descoberta de dores categorizadas (comuns, secundárias, inexploradas)
+- [ ] Criar interface de seleção de dores com quantidade de Reels/Carrosséis para cada
+- [ ] Implementar sugestão de templates pela IA para cada conteúdo
+- [ ] Permitir usuário alterar tipo de template sugerido
+
+
+## Novo Fluxo de Criação de Projeto - Quiz Completo (Implementado)
+
+- [x] Criar sistema de quiz com etapas progressivas (ProjectQuiz.tsx)
+- [x] Implementar descoberta de dores categorizadas (comuns, secundárias, inexploradas)
+- [x] Criar interface de seleção de dores com quantidade de Reels/Carrosséis (ProjectDiscovery.tsx)
+- [x] Implementar sugestão de templates pela IA para cada conteúdo (ProjectTemplates.tsx)
+- [x] Unificar fluxo de criação de Carrosséis e Reels
+- [x] Adicionar rotas: /project/quiz, /project/:id/discovery, /project/:id/templates
+- [x] Atualizar banco de dados com novos campos (category, intensity, selectedCarousels, selectedReels)
+- [x] Criar rotas de content.suggestTemplates e content.generateFromTemplates

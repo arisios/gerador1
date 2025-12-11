@@ -24,13 +24,16 @@ export type InsertUser = typeof users.$inferInsert;
 export const projects = mysqlTable("projects", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
-  name: varchar("name", { length: 255 }).notNull(),
-  niche: varchar("niche", { length: 255 }).notNull(),
-  solution: text("solution"), // Produto/solução que será promovido nos carrosséis
-  solutionDescription: text("solutionDescription"), // Descrição detalhada do produto/solução
-  templateType: varchar("templateType", { length: 50 }).default("educational"), // Tipo de template do carrossel
-  status: mysqlEnum("status", ["discovery", "texts", "images", "assembly", "complete"]).default("discovery").notNull(),
+  name: varchar("name", { length: 255 }).notNull(), // Nome da marca
+  niche: varchar("niche", { length: 255 }).notNull(), // Cliente ideal / público-alvo
+  nicheDescription: text("nicheDescription"), // Descrição detalhada do cliente ideal
+  solution: text("solution"), // Produto/solução que será promovido
+  solutionDescription: text("solutionDescription"), // Características que tornam o produto a solução
+  templateType: varchar("templateType", { length: 50 }).default("educational"), // Tipo de template padrão
+  quizCompleted: int("quizCompleted").default(0).notNull(), // Se o quiz foi completado
+  status: mysqlEnum("status", ["quiz", "discovery", "selection", "generation", "texts", "images", "assembly", "complete"]).default("quiz").notNull(),
   totalCarousels: int("totalCarousels").default(0).notNull(),
+  totalReels: int("totalReels").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
@@ -46,8 +49,12 @@ export const pains = mysqlTable("pains", {
   projectId: int("projectId").notNull(),
   name: varchar("name", { length: 255 }).notNull(),
   description: text("description"),
+  category: mysqlEnum("category", ["common", "secondary", "unexplored"]).default("common").notNull(), // Categoria da dor
+  intensity: int("intensity").default(5).notNull(), // Intensidade da dor (1-10)
   recommendedCount: int("recommendedCount").default(20).notNull(),
   selectedCount: int("selectedCount").default(0).notNull(),
+  selectedCarousels: int("selectedCarousels").default(0).notNull(), // Quantidade de carrosséis selecionados
+  selectedReels: int("selectedReels").default(0).notNull(), // Quantidade de reels selecionados
   isSelected: int("isSelected").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
@@ -63,6 +70,7 @@ export const carousels = mysqlTable("carousels", {
   projectId: int("projectId").notNull(),
   painId: int("painId").notNull(),
   number: varchar("number", { length: 20 }).notNull(),
+  templateType: varchar("templateType", { length: 50 }).default("educational"), // Tipo de template do carrossel
   title: text("title"),
   description: text("description"),
   hookText: text("hookText"),
