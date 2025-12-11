@@ -289,7 +289,9 @@ export default function SmartImageBank() {
             </Button>
             <div>
               <h1 className="text-2xl font-bold text-white">{project.name}</h1>
-              <p className="text-purple-300">Banco de Imagens por Template</p>
+              <p className="text-purple-300">
+                {project.generationMode === 'fast' ? 'Banco de Imagens' : 'Banco de Imagens por Template'}
+              </p>
             </div>
           </div>
           <Button onClick={() => navigate(`/project/${projectId}`)} className="bg-green-600 hover:bg-green-700">
@@ -311,18 +313,140 @@ export default function SmartImageBank() {
           </CardContent>
         </Card>
         
-        {/* Abas */}
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
-          <TabsList className="bg-purple-800/50 border-purple-600 mb-4">
-            <TabsTrigger value="carousels" className="data-[state=active]:bg-purple-600">
-              <ImageIcon className="w-4 h-4 mr-2" />
-              Templates de Carrossel ({templateStats.length})
-            </TabsTrigger>
-            <TabsTrigger value="reels" className="data-[state=active]:bg-purple-600">
-              <Video className="w-4 h-4 mr-2" />
-              Templates de Vídeo (0)
-            </TabsTrigger>
-          </TabsList>
+        {/* Modo Rápido - Interface Simplificada */}
+        {project.generationMode === 'fast' ? (
+          <Card className="bg-gray-900/80 border-gray-700">
+            <CardHeader>
+              <CardTitle className="text-white flex items-center gap-2">
+                <ImageIcon className="w-5 h-5 text-yellow-400" />
+                Imagens por Tipo de Slide
+              </CardTitle>
+              <CardDescription className="text-purple-300">
+                Gere ou faça upload de imagens para cada posição do carrossel
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                {(['hook', 'slide1', 'slide2', 'msgSub', 'cta'] as const).map((slideType) => {
+                  const slideInfo = SLIDE_IMAGE_TYPES[slideType];
+                  const slideImages = existingImages?.filter(img => img.type === slideType) || [];
+                  const count = generateCount[slideType] || 3;
+                  const isGenerating = generatingTemplate === slideType;
+                  const hasImages = slideImages.length > 0;
+                  
+                  return (
+                    <div key={slideType} className={`p-4 rounded-lg border ${
+                      hasImages ? 'bg-green-900/30 border-green-700' : 'bg-purple-900/30 border-purple-700'
+                    }`}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-medium text-white">{slideInfo.label}</span>
+                        <Badge variant={hasImages ? "default" : "outline"} className={hasImages ? "bg-green-600" : "text-yellow-400 border-yellow-600"}>
+                          {slideImages.length}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-purple-400 mb-3 line-clamp-2">{slideInfo.description}</p>
+                      
+                      {/* Quantidade */}
+                      <div className="flex items-center justify-center gap-2 mb-3">
+                        <span className="text-xs text-purple-300">Quantidade:</span>
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-6 w-6 border-purple-600"
+                          onClick={() => {
+                            const key = slideType;
+                            const current = generateCount[key] || 3;
+                            setGenerateCount({ ...generateCount, [key]: Math.max(1, current - 1) });
+                          }}
+                        >
+                          <Minus className="w-3 h-3" />
+                        </Button>
+                        <span className="text-white font-bold w-6 text-center">{count}</span>
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-6 w-6 border-purple-600"
+                          onClick={() => {
+                            const key = slideType;
+                            const current = generateCount[key] || 3;
+                            setGenerateCount({ ...generateCount, [key]: Math.min(20, current + 1) });
+                          }}
+                        >
+                          <Plus className="w-3 h-3" />
+                        </Button>
+                      </div>
+                      
+                      {/* Botões */}
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          className="flex-1 bg-yellow-500 hover:bg-yellow-600 text-black"
+                          disabled={isGenerating}
+                          onClick={() => {
+                            const prompt = `${slideInfo.description}. Nicho: ${project?.niche || 'geral'}. Estilo profissional para TikTok/Instagram.`;
+                            setCurrentPrompt(prompt);
+                            setCurrentSlideType(slideType);
+                            setSelectedTemplate('fast');
+                            setShowPromptDialog(true);
+                          }}
+                        >
+                          {isGenerating ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <><Sparkles className="w-4 h-4 mr-1" /> Gerar</>
+                          )}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-purple-600"
+                          onClick={() => handleUploadForSlide(slideType)}
+                        >
+                          <Upload className="w-4 h-4" />
+                        </Button>
+                      </div>
+                      
+                      {/* Preview de imagens */}
+                      {hasImages && (
+                        <div className="mt-3 flex gap-1 overflow-x-auto">
+                          {slideImages.slice(0, 3).map((img, idx) => (
+                            <img
+                              key={idx}
+                              src={img.url}
+                              alt=""
+                              className="w-12 h-16 object-cover rounded cursor-pointer hover:opacity-80"
+                              onClick={() => handleViewImages(slideType)}
+                            />
+                          ))}
+                          {slideImages.length > 3 && (
+                            <div
+                              className="w-12 h-16 bg-purple-800/50 rounded flex items-center justify-center cursor-pointer hover:bg-purple-700/50"
+                              onClick={() => handleViewImages(slideType)}
+                            >
+                              <span className="text-xs text-white">+{slideImages.length - 3}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          /* Modo Assertivo - Interface com Templates */
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+            <TabsList className="bg-purple-800/50 border-purple-600 mb-4">
+              <TabsTrigger value="carousels" className="data-[state=active]:bg-purple-600">
+                <ImageIcon className="w-4 h-4 mr-2" />
+                Templates de Carrossel ({templateStats.length})
+              </TabsTrigger>
+              <TabsTrigger value="reels" className="data-[state=active]:bg-purple-600">
+                <Video className="w-4 h-4 mr-2" />
+                Templates de Vídeo (0)
+              </TabsTrigger>
+            </TabsList>
           
           <TabsContent value="carousels">
             {isLoading ? (
@@ -513,7 +637,8 @@ export default function SmartImageBank() {
               </CardContent>
             </Card>
           </TabsContent>
-        </Tabs>
+          </Tabs>
+        )}
         
         {/* Dialog de Prompt */}
         <Dialog open={showPromptDialog} onOpenChange={setShowPromptDialog}>

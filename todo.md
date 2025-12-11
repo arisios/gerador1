@@ -753,3 +753,10 @@
 - [x] Integrar com fluxo de geração de textos (ambos os modos vão para discovery)
 
 - [x] Banco de Imagens não mostra os slides - deve aparecer como funcionava antes (Gancho, Slide 1, Slide 2, etc.) - Corrigido
+
+
+## Separar Modos Rápido e Assertivo Completamente
+- [x] Modo Rápido: Não deve mostrar página de templates - usar fluxo antigo simplificado
+- [x] Modo Rápido: Banco de imagens simples com 5 slots fixos (sem templates)
+- [x] Modo Assertivo: Manter página de templates variados
+- [x] Verificar se SmartImageBank respeita o modo de geração do projeto
