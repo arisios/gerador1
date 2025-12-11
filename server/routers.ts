@@ -83,6 +83,16 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    updateMode: protectedProcedure
+      .input(z.object({ 
+        id: z.number(),
+        mode: z.enum(["fast", "assertive"])
+      }))
+      .mutation(async ({ input }) => {
+        await db.updateProject(input.id, { generationMode: input.mode });
+        return { success: true };
+      }),
+
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {

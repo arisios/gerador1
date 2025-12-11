@@ -41,8 +41,8 @@ export default function ProjectQuiz() {
 
   const createProject = trpc.project.create.useMutation({
     onSuccess: (data) => {
-      toast.success("Projeto criado! Vamos descobrir as dores do seu público...");
-      navigate(`/project/${data.id}/discovery`);
+      toast.success("Projeto criado! Agora escolha o modo de geração...");
+      navigate(`/project/${data.id}/select-mode`);
     },
     onError: (error) => {
       toast.error("Erro ao criar projeto: " + error.message);
@@ -115,15 +115,6 @@ export default function ProjectQuiz() {
           <div className="flex items-center gap-2">
             <Sparkles className="h-6 w-6 text-yellow-400" />
             <span className="text-xl font-bold text-white">Novo Projeto</span>
-            <span className={cn(
-              "px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1",
-              generationMode === "fast" 
-                ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/50"
-                : "bg-green-500/20 text-green-400 border border-green-500/50"
-            )}>
-              {generationMode === "fast" ? <Zap className="h-3 w-3" /> : <Target className="h-3 w-3" />}
-              {generationMode === "fast" ? "Modo Rápido" : "Modo Assertivo"}
-            </span>
           </div>
         </div>
       </header>
@@ -320,64 +311,10 @@ export default function ProjectQuiz() {
                   </div>
                 </div>
 
-                {/* Seleção de Modo de Geração */}
-                <div className="space-y-3">
-                  <Label className="text-white text-lg">Modo de Geração</Label>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setGenerationMode("fast")}
-                      className={cn(
-                        "p-4 rounded-lg border-2 text-left transition-all",
-                        generationMode === "fast"
-                          ? "border-yellow-500 bg-yellow-500/20"
-                          : "border-white/20 bg-white/5 hover:border-white/40"
-                      )}
-                    >
-                      <div className="flex items-center gap-3 mb-2">
-                        <Zap className={cn("h-6 w-6", generationMode === "fast" ? "text-yellow-400" : "text-white/60")} />
-                        <span className={cn("font-bold text-lg", generationMode === "fast" ? "text-yellow-400" : "text-white")}>
-                          Modo Rápido
-                        </span>
-                      </div>
-                      <p className="text-sm text-purple-200">
-                        5 slides fixos: Gancho → Slide 1 → Slide 2 → Msg Sub → CTA
-                      </p>
-                      <p className="text-xs text-purple-300 mt-2">
-                        Ideal para produção em massa rápida
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setGenerationMode("assertive")}
-                      className={cn(
-                        "p-4 rounded-lg border-2 text-left transition-all",
-                        generationMode === "assertive"
-                          ? "border-green-500 bg-green-500/20"
-                          : "border-white/20 bg-white/5 hover:border-white/40"
-                      )}
-                    >
-                      <div className="flex items-center gap-3 mb-2">
-                        <Target className={cn("h-6 w-6", generationMode === "assertive" ? "text-green-400" : "text-white/60")} />
-                        <span className={cn("font-bold text-lg", generationMode === "assertive" ? "text-green-400" : "text-white")}>
-                          Modo Assertivo
-                        </span>
-                      </div>
-                      <p className="text-sm text-purple-200">
-                        Templates variados com número flexível de slides
-                      </p>
-                      <p className="text-xs text-purple-300 mt-2">
-                        Mais controle e personalização por template
-                      </p>
-                    </button>
-                  </div>
-                </div>
-
                 <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
                   <p className="text-yellow-200 text-sm">
                     <Sparkles className="h-4 w-4 inline mr-2" />
-                    Após criar o projeto, a IA vai analisar seu público e descobrir as principais dores divididas em: <strong>Dores Comuns</strong>, <strong>Dores Secundárias</strong> e <strong>Dores Inexploradas</strong>.
+                    Após criar o projeto, você poderá escolher entre <strong>Modo Rápido</strong> (5 slides fixos) ou <strong>Modo Assertivo</strong> (templates variados).
                   </p>
                 </div>
               </CardContent>

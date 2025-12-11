@@ -202,17 +202,11 @@ export default function Home() {
 
           {/* Carousels Tab */}
           <TabsContent value="carousels">
-            <div className="flex justify-end gap-3 mb-4">
+            <div className="flex justify-end mb-4">
               <Link href="/project/quiz">
-                <Button className="bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-400 hover:to-purple-400 text-white font-bold">
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  Novo Projeto (Quiz)
-                </Button>
-              </Link>
-              <Link href="/project/new">
                 <Button className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold">
                   <Plus className="h-4 w-4 mr-2" />
-                  Novo Carrossel
+                  Criar Projeto
                 </Button>
               </Link>
             </div>
@@ -274,7 +268,7 @@ export default function Home() {
                   <FolderOpen className="h-12 w-12 text-purple-400 mb-4" />
                   <h3 className="text-xl font-semibold mb-2">Nenhum projeto ainda</h3>
                   <p className="text-purple-200 mb-4">Crie seu primeiro projeto de carrosséis</p>
-                  <Link href="/project/new">
+                  <Link href="/project/quiz">
                     <Button className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold">
                       <Plus className="h-4 w-4 mr-2" />
                       Criar Projeto
@@ -291,7 +285,7 @@ export default function Home() {
               <Link href="/reel/new">
                 <Button className="bg-pink-500 hover:bg-pink-400 text-white font-bold">
                   <Plus className="h-4 w-4 mr-2" />
-                  Novo Reel
+                  Criar Projeto de Reels
                 </Button>
               </Link>
             </div>

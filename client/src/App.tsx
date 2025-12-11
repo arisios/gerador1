@@ -15,6 +15,7 @@ import ProjectDiscovery from "./pages/ProjectDiscovery";
 import ProjectTemplates from "./pages/ProjectTemplates";
 import SmartImageBank from "./pages/SmartImageBank";
 import SelectMode from "./pages/SelectMode";
+import ProjectSelectMode from "./pages/ProjectSelectMode";
 
 function Router() {
   return (
@@ -27,6 +28,7 @@ function Router() {
       <Route path="/project/:id/discovery" component={ProjectDiscovery} />
       <Route path="/project/:id/templates" component={ProjectTemplates} />
       <Route path="/project/:id/images" component={SmartImageBank} />
+      <Route path="/project/:id/select-mode" component={ProjectSelectMode} />
       <Route path="/reel/new" component={NewReelProject} />
       <Route path="/reel/:id" component={ReelProject} />
       <Route path="/reel/edit/:scriptId" component={ReelEditor} />

@@ -726,3 +726,13 @@
 - [x] Ajustar Home para mostrar lista de projetos apenas para usuários com projetos existentes
 - [x] Criar página SelectMode com cards visuais para escolher o modo
 - [x] Adicionar indicador do modo no header das páginas de criação
+
+
+## Simplificar Fluxo de Criação (Nova Solicitação)
+- [x] Remover botão "Novo Carrossel" da Home
+- [x] Remover botão "Novo Reel" da Home (ou manter apenas para Reels)
+- [x] Deixar apenas um botão "Criar Projeto" que leva para o quiz
+- [x] Após criar projeto → Mostrar seleção de modo (Rápido ou Assertivo)
+- [x] Remover seleção de modo do quiz (mover para após criação)
+- [x] Criar página ProjectSelectMode para seleção de modo após criar projeto
+- [x] Adicionar endpoint updateMode no router de projects
