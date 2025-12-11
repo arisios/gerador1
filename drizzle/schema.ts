@@ -109,6 +109,8 @@ export const images = mysqlTable("images", {
   id: int("id").autoincrement().primaryKey(),
   projectId: int("projectId").notNull(),
   type: mysqlEnum("type", ["hook", "slide1", "slide2", "msgSub", "cta"]).notNull(),
+  category: varchar("category", { length: 255 }), // Categoria temática (ex: pessoa_frustrada, solucao_app)
+  prompt: text("prompt"), // Prompt usado para gerar a imagem
   filename: varchar("filename", { length: 255 }).notNull(),
   url: text("url").notNull(),
   fileKey: varchar("fileKey", { length: 512 }).notNull(),

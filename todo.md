@@ -640,3 +640,20 @@
 - [x] Corrigir contagem de imagens por tipo de slide (mapeamento correto de tipos)
 - [x] Integrar rota /project/:id/images no App.tsx
 - [x] Adicionar link para Banco de Imagens Inteligente na Home (cards de projeto)
+
+## Reestruturação do Sistema de Imagens - Categorias Temáticas (Sessão Atual)
+- [ ] Remover separação por tipo de slide (GANCHO, SLIDE_1, etc.) do banco de imagens
+- [ ] Usar categorias temáticas baseadas na análise de textos (ex: pessoa_frustrada, solucao_app, etc.)
+- [ ] Atualizar schema do banco para suportar categorias temáticas nas imagens
+- [ ] Modificar página do projeto para mostrar categorias ao invés de tipos de slide
+- [ ] Integrar análise de IA para sugerir qual categoria usar em cada slide do carrossel
+- [ ] Atualizar montagem automática para usar categorias temáticas
+
+## Reestruturação do Sistema de Imagens por Categorias Temáticas (Sessão Atual)
+- [x] Atualizar schema para adicionar campo `category` e `prompt` na tabela images
+- [x] Modificar página do projeto para mostrar categorias ao invés de tipos de slide (GANCHO, SLIDE_1, etc.)
+- [x] Banco de Imagens Inteligente analisa textos e sugere categorias temáticas
+- [x] Cada categoria tem prompt editável para geração com IA
+- [x] Imagens agrupadas por tema (pessoa_frustrada, solucao_app, etc.) ao invés de tipo de slide
+- [x] Botão "Gerenciar" na página do projeto leva para o Banco de Imagens Inteligente
+- [ ] Integrar seleção de categoria na montagem automática de carrosséis

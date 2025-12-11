@@ -936,16 +936,30 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
   return (
     <div className="space-y-4">
-      {/* Banco de Imagens */}
+      {/* Banco de Imagens Inteligente */}
       <Card className="bg-white/10 border-white/20 text-white">
         <CardHeader className="pb-3">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <ImageIcon className="h-5 w-5 text-yellow-400" />
-            Banco de Imagens
-          </CardTitle>
-          <CardDescription className="text-purple-200 text-sm">
-            Toque em uma categoria para adicionar imagens
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <ImageIcon className="h-5 w-5 text-yellow-400" />
+                Banco de Imagens
+              </CardTitle>
+              <CardDescription className="text-purple-200 text-sm">
+                {images?.length || 0} imagens disponíveis
+              </CardDescription>
+            </div>
+            <a href={`/project/${projectId}/images`}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/20"
+              >
+                <Sparkles className="h-4 w-4 mr-1" />
+                Gerenciar
+              </Button>
+            </a>
+          </div>
         </CardHeader>
         <CardContent className="pt-0">
           {/* Reference selector */}
@@ -976,37 +990,47 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
             </div>
           )}
 
-          {/* Image categories */}
+          {/* Preview de categorias - mostra as primeiras imagens de cada categoria */}
           <div className="flex gap-2 overflow-x-auto pb-2">
-            {SLIDE_TYPES.map((type) => {
-              const typeImages = getImagesForType(type);
-              const firstImage = typeImages[0];
-              
-              return (
-                <button
-                  key={type}
-                  onClick={() => {
-                    setSelectedType(type);
-                    setShowImageDialog(true);
-                  }}
+            {images && images.length > 0 ? (
+              // Agrupar por categoria
+              Object.entries(
+                images.reduce((acc, img) => {
+                  const cat = (img as any).category || img.type;
+                  if (!acc[cat]) acc[cat] = [];
+                  acc[cat].push(img);
+                  return acc;
+                }, {} as Record<string, typeof images>)
+              ).slice(0, 6).map(([category, categoryImages]) => (
+                <a
+                  key={category}
+                  href={`/project/${projectId}/images`}
                   className="flex-shrink-0 w-24 text-center"
                 >
                   <div className="relative w-24 h-32 rounded-lg overflow-hidden border-2 border-dashed border-white/30 hover:border-yellow-400 transition-colors">
-                    {firstImage ? (
-                      <img src={firstImage.url} alt="" className="w-full h-full object-cover" />
+                    {categoryImages[0] ? (
+                      <img src={categoryImages[0].url} alt="" className="w-full h-full object-cover" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-white/5">
                         <ImageIcon className="h-6 w-6 text-purple-300" />
                       </div>
                     )}
                     <Badge className="absolute top-1 right-1 bg-yellow-500 text-black text-xs px-1">
-                      {typeImages.length}
+                      {categoryImages.length}
                     </Badge>
                   </div>
-                  <p className="text-xs mt-1 text-purple-200">{SLIDE_LABELS[type]}</p>
-                </button>
-              );
-            })}
+                  <p className="text-xs mt-1 text-purple-200 truncate">{category.replace(/_/g, ' ')}</p>
+                </a>
+              ))
+            ) : (
+              <a
+                href={`/project/${projectId}/images`}
+                className="flex-1 py-8 text-center border-2 border-dashed border-white/30 rounded-lg hover:border-yellow-400 transition-colors"
+              >
+                <Sparkles className="h-8 w-8 mx-auto text-yellow-400 mb-2" />
+                <p className="text-purple-200">Clique para gerar imagens com IA</p>
+              </a>
+            )}
           </div>
         </CardContent>
       </Card>
