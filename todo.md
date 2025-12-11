@@ -771,3 +771,5 @@
 
 ## Bug Download (Sessão Atual)
 - [x] Download não está salvando PNG no dispositivo - CORRIGIDO: mobile abre imagem em nova aba para salvar manualmente
+
+- [x] Erro "Failed to fetch" ao baixar imagens - CORRIGIDO: adicionado retry com 3 tentativas e melhor tratamento de erros

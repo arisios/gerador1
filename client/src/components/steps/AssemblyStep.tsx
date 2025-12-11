@@ -789,10 +789,24 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         const slide = slidesToDownload[i];
         setDownloadProgress(Math.round((i / slidesToDownload.length) * 70));
         
-        // Fetch image via proxy to avoid CORS
-        const proxyResult = await proxyMutation.mutateAsync({ url: slide.imageUrl! });
-        if (!proxyResult.success || !proxyResult.data) {
-          console.error(`Failed to fetch image for ${slide.label}`);
+        // Fetch image via proxy to avoid CORS - with retry
+        let proxyResult: { success: boolean; data?: string; error?: string } | null = null;
+        let retries = 3;
+        
+        while (retries > 0 && (!proxyResult || !proxyResult.success)) {
+          try {
+            proxyResult = await proxyMutation.mutateAsync({ url: slide.imageUrl! });
+            if (proxyResult.success && proxyResult.data) break;
+          } catch (err: any) {
+            console.error(`Retry ${4 - retries} failed for ${slide.label}:`, err.message);
+          }
+          retries--;
+          if (retries > 0) await new Promise(r => setTimeout(r, 1000));
+        }
+        
+        if (!proxyResult?.success || !proxyResult?.data) {
+          console.error(`Failed to fetch image for ${slide.label} after retries`);
+          toast.error(`Falha ao carregar ${slide.label}. Tentando próximo...`);
           continue;
         }
 
