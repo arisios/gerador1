@@ -39,6 +39,7 @@ export const appRouter = router({
         niche: z.string().min(1),
         solution: z.string().optional(),
         solutionDescription: z.string().optional(),
+        templateType: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
         const id = await db.createProject({
@@ -47,6 +48,7 @@ export const appRouter = router({
           niche: input.niche,
           solution: input.solution || null,
           solutionDescription: input.solutionDescription || null,
+          templateType: input.templateType || "educational",
           status: "discovery",
           totalCarousels: 0,
         });
@@ -305,6 +307,11 @@ Responda APENAS em JSON válido:
         const niche = project.niche;
         const solution = project.solution || "";
         const solutionDescription = project.solutionDescription || "";
+        const templateType = (project as any).templateType || "educational";
+        
+        // Import carousel templates
+        const { getCarouselTemplate, CAROUSEL_TEMPLATES } = await import("../shared/carouselTemplates");
+        const template = getCarouselTemplate(templateType) || CAROUSEL_TEMPLATES[0];
         
         // Get all pains for full context
         const allPains = await db.getPainsByProject(input.projectId);
@@ -335,7 +342,18 @@ Responda APENAS em JSON válido:
           
           const solutionContext = solution ? `\nSOLUÇÃO/PRODUTO: ${solution}${solutionDescription ? `\nDESCRIÇÃO DO PRODUTO: ${solutionDescription}` : ""}` : "";
           
-          const prompt = `Você é um especialista em criar conteúdo viral para TikTok no estilo de carrosséis educativos.
+          const prompt = `Você é um especialista em criar conteúdo viral para TikTok no estilo de carrosséis.
+
+=== TIPO DE CARROSSEL ===
+TIPO: ${template.name} (${template.id})
+DESCRIÇÃO: ${template.description}
+ESTRUTURA:
+- GANCHO: ${template.structure.hook}
+- SLIDES: ${template.structure.slides.join(" | ")}
+- CTA: ${template.structure.cta}
+
+INSTRUÇÕES DO TEMPLATE:
+${template.promptInstructions}
 
 === CONTEXTO DO PROJETO ===
 NICHO: ${niche}${solutionContext}
@@ -344,10 +362,11 @@ TODAS AS DORES DO PÚBLICO-ALVO:
 ${painsContext}
 
 === TAREFA ===
-Crie ${pain.count} carrosséis focados especificamente na dor: "${pain.painName}"
+Crie ${pain.count} carrosséis do tipo "${template.name}" focados especificamente na dor: "${pain.painName}"
 Descrição da dor: ${painDescription}
 
 IMPORTANTE:
+- SIGA A ESTRUTURA DO TEMPLATE "${template.name}" - cada slide deve seguir o formato indicado.
 - Todos os textos devem estar 100% ALINHADOS com o nicho "${niche}" e a dor específica "${pain.painName}".
 ${solution ? `- A SOLUÇÃO apresentada deve ser o produto "${solution}" - apresente-o como a resposta para a dor.
 - Use as funcionalidades do produto para mostrar como ele resolve o problema.` : ""}

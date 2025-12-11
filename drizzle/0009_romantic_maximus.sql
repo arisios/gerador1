@@ -1,0 +1,1 @@
+ALTER TABLE `projects` ADD `templateType` varchar(50) DEFAULT 'educational';

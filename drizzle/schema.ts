@@ -28,6 +28,7 @@ export const projects = mysqlTable("projects", {
   niche: varchar("niche", { length: 255 }).notNull(),
   solution: text("solution"), // Produto/solução que será promovido nos carrosséis
   solutionDescription: text("solutionDescription"), // Descrição detalhada do produto/solução
+  templateType: varchar("templateType", { length: 50 }).default("educational"), // Tipo de template do carrossel
   status: mysqlEnum("status", ["discovery", "texts", "images", "assembly", "complete"]).default("discovery").notNull(),
   totalCarousels: int("totalCarousels").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

@@ -544,3 +544,11 @@
 - [x] Configurar API do Luma AI para rodízio de geração de vídeo (cancelado - todas pedem pagamento)
 - [x] Configurar API do Kling AI para rodízio de geração de vídeo (cancelado - todas pedem pagamento)
 - [x] Implementar pseudo-vídeo com 3-4 imagens em sequência + efeitos de transição (alternativa gratuita)
+
+
+## Templates de Carrossel
+
+- [x] Criar sistema de templates de carrossel (similar aos Reels)
+- [x] Implementar 7 tipos: Educativo, Lista, Storytelling, Antes/Depois, Mitos vs Verdades, Problema/Solução, Comparativo
+- [x] Atualizar geração de roteiros para usar templates
+- [x] Atualizar interface de criação de projeto com seleção de template
