@@ -170,7 +170,8 @@ export default function Project() {
         {project.status === "discovery" && (
           <DiscoveryStep 
             projectId={projectId} 
-            niche={project.niche} 
+            niche={project.niche}
+            generationMode={project.generationMode || "fast"}
             onComplete={() => refetch()}
           />
         )}

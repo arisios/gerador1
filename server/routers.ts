@@ -89,12 +89,11 @@ export const appRouter = router({
         mode: z.enum(["fast", "assertive"])
       }))
       .mutation(async ({ input }) => {
-        // Modo Rápido: pula descoberta, vai direto para textos
-        // Modo Assertivo: começa pela descoberta de dores
-        const newStatus = input.mode === "fast" ? "texts" : "discovery";
+        // Ambos os modos começam pela descoberta de dores
+        // A diferença é que o Modo Rápido usa 5 slides fixos, Assertivo usa templates variados
         await db.updateProject(input.id, { 
           generationMode: input.mode,
-          status: newStatus 
+          status: "discovery" 
         });
         return { success: true };
       }),

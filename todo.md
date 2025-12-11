@@ -743,3 +743,11 @@
 - [x] Trava ao clicar em Modo Rápido após criar projeto - Testado e funcionando
 
 - [x] Página do projeto fica em branco após selecionar Modo Rápido (projeto 600002) - Corrigido: status agora é atualizado para "texts" no Modo Rápido
+
+
+## Modo Rápido - Seleção de Dores
+- [x] Após escolher Modo Rápido, mostrar tela de seleção de dores
+- [x] Permitir selecionar quais dores usar (usa DiscoveryStep existente)
+- [x] Permitir definir quantidade de carrosséis por dor (usa DiscoveryStep existente)
+- [x] Gerar dores automaticamente se não existirem (usa DiscoveryStep existente)
+- [x] Integrar com fluxo de geração de textos (ambos os modos vão para discovery)

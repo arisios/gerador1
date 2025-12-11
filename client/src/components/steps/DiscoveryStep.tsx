@@ -13,6 +13,7 @@ import { toast } from "sonner";
 interface DiscoveryStepProps {
   projectId: number;
   niche: string;
+  generationMode: "fast" | "assertive";
   onComplete: () => void;
 }
 
@@ -33,7 +34,7 @@ interface SolutionInsights {
   keywords: string[];
 }
 
-export function DiscoveryStep({ projectId, niche, onComplete }: DiscoveryStepProps) {
+export function DiscoveryStep({ projectId, niche, generationMode, onComplete }: DiscoveryStepProps) {
   const [selectedPains, setSelectedPains] = useState<Record<number, number>>({});
   
   // Modal de solução
