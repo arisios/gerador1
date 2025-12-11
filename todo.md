@@ -736,3 +736,10 @@
 - [x] Remover seleção de modo do quiz (mover para após criação)
 - [x] Criar página ProjectSelectMode para seleção de modo após criar projeto
 - [x] Adicionar endpoint updateMode no router de projects
+
+
+## Bugs Reportados
+- [x] Erro "Failed to fetch" ao criar projeto (API Mutation Error) - Testado e funcionando
+- [x] Trava ao clicar em Modo Rápido após criar projeto - Testado e funcionando
+
+- [x] Página do projeto fica em branco após selecionar Modo Rápido (projeto 600002) - Corrigido: status agora é atualizado para "texts" no Modo Rápido

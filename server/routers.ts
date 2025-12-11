@@ -89,7 +89,13 @@ export const appRouter = router({
         mode: z.enum(["fast", "assertive"])
       }))
       .mutation(async ({ input }) => {
-        await db.updateProject(input.id, { generationMode: input.mode });
+        // Modo Rápido: pula descoberta, vai direto para textos
+        // Modo Assertivo: começa pela descoberta de dores
+        const newStatus = input.mode === "fast" ? "texts" : "discovery";
+        await db.updateProject(input.id, { 
+          generationMode: input.mode,
+          status: newStatus 
+        });
         return { success: true };
       }),
 

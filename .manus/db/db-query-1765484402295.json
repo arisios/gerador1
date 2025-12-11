@@ -1,0 +1,16 @@
+{
+  "query": "SELECT id, name, status, generationMode FROM projects WHERE id = 600002",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT id, name, status, generationMode FROM projects WHERE id = 600002",
+  "rows": [
+    {
+      "id": "600002",
+      "name": "Meu Mecânico Aplicativo ",
+      "status": "quiz",
+      "generationMode": "fast"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tname\tstatus\tgenerationMode\n600002\tMeu Mecânico Aplicativo \tquiz\tfast\n",
+  "stderr": "",
+  "execution_time_ms": 55
+}
