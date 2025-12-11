@@ -657,3 +657,17 @@
 - [x] Imagens agrupadas por tema (pessoa_frustrada, solucao_app, etc.) ao invés de tipo de slide
 - [x] Botão "Gerenciar" na página do projeto leva para o Banco de Imagens Inteligente
 - [ ] Integrar seleção de categoria na montagem automática de carrosséis
+
+## Correções do Banco de Imagens Inteligente (Sessão Atual)
+- [ ] Renomear aba "Carrosséis" para "Tipos de Imagem"
+- [ ] Renomear aba "Reels" para "Tipos de Vídeo"
+- [ ] Adicionar botão para criar novos tipos de imagem/vídeo manualmente
+- [ ] Adicionar seletor de quantidade (1-10) na geração com IA
+- [ ] Manter prompt sempre visível e editável
+
+## Correções do Banco de Imagens Inteligente (Sessão Atual)
+- [x] Renomear abas: "Carrosséis" → "Tipos de Imagem" e "Reels" → "Tipos de Vídeo"
+- [x] Adicionar botão para criar novos tipos de imagem/vídeo manualmente
+- [x] Adicionar seletor de quantidade na geração com IA (1-20)
+- [x] Manter prompt sempre visível e editável
+- [x] Dialog de criação de novo tipo com campos: categoria, descrição, prompt, quantidade mínima

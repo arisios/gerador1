@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, ArrowRight, Upload, Sparkles, Image as ImageIcon, Video, Loader2, Check, Edit2, RefreshCw, Wand2, User, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Upload, Sparkles, Image as ImageIcon, Video, Loader2, Check, Edit2, RefreshCw, Wand2, User, X, Plus, Minus } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 
 interface PromptSuggestion {
@@ -39,6 +40,9 @@ export default function SmartImageBank() {
   const [generationProgress, setGenerationProgress] = useState(0);
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
   const [showReferenceDialog, setShowReferenceDialog] = useState(false);
+  const [generateCount, setGenerateCount] = useState<Record<string, number>>({});
+  const [showAddTypeDialog, setShowAddTypeDialog] = useState(false);
+  const [newTypeData, setNewTypeData] = useState({ category: '', description: '', prompt: '', count: 5, slideTypes: ['GANCHO'] });
   
   const { data: project } = trpc.project.getById.useQuery({ id: projectId });
   const { data: existingImages, refetch: refetchImages } = trpc.image.list.useQuery({ projectId });
@@ -113,9 +117,11 @@ export default function SmartImageBank() {
     toast.success("Prompt atualizado!");
   };
   
-  const handleGenerate = async (index: number, type: "carousel" | "reel") => {
+  const handleGenerate = async (index: number, type: "carousel" | "reel", customCount?: number) => {
     const prompts = type === "carousel" ? carouselPrompts : reelPrompts;
     const prompt = prompts[index];
+    const countKey = `${type}-${index}`;
+    const count = customCount || generateCount[countKey] || prompt.count;
     
     setGeneratingIndex(index);
     
@@ -129,10 +135,10 @@ export default function SmartImageBank() {
       await generateImageMutation.mutateAsync({
         projectId,
         type: validType,
-        count: prompt.count,
+        count: count,
         customPrompt: prompt.prompt,
       });
-      toast.success("Imagens geradas com sucesso!");
+      toast.success(`${count} imagem(ns) gerada(s) com sucesso!`);
     } catch (error) {
       console.error("Error generating images:", error);
     }
@@ -347,23 +353,62 @@ export default function SmartImageBank() {
           )}
           
           {/* Actions */}
-          <div className="flex gap-2">
-            <Button
-              variant="default"
-              size="sm"
-              className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500"
-              onClick={() => handleGenerate(index, type)}
-              disabled={isGenerating || isComplete || isGeneratingAll}
-            >
-              {isGenerating ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Wand2 className="w-4 h-4 mr-2" />
-              )}
-              Gerar com IA
-            </Button>
+          <div className="space-y-2">
+            {/* Quantity Selector */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-400">Quantidade:</span>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={() => {
+                    const key = `${type}-${index}`;
+                    const current = generateCount[key] || prompt.count;
+                    if (current > 1) {
+                      setGenerateCount({ ...generateCount, [key]: current - 1 });
+                    }
+                  }}
+                >
+                  <Minus className="w-3 h-3" />
+                </Button>
+                <span className="w-8 text-center text-sm font-medium">
+                  {generateCount[`${type}-${index}`] || prompt.count}
+                </span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={() => {
+                    const key = `${type}-${index}`;
+                    const current = generateCount[key] || prompt.count;
+                    if (current < 20) {
+                      setGenerateCount({ ...generateCount, [key]: current + 1 });
+                    }
+                  }}
+                >
+                  <Plus className="w-3 h-3" />
+                </Button>
+              </div>
+            </div>
             
-            <Label className="flex-1">
+            <div className="flex gap-2">
+              <Button
+                variant="default"
+                size="sm"
+                className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500"
+                onClick={() => handleGenerate(index, type)}
+                disabled={isGenerating || isGeneratingAll}
+              >
+                {isGenerating ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Wand2 className="w-4 h-4 mr-2" />
+                )}
+                Gerar com IA
+              </Button>
+              
+              <Label className="flex-1">
               <Input
                 type="file"
                 accept="image/*"
@@ -389,6 +434,7 @@ export default function SmartImageBank() {
                 </span>
               </Button>
             </Label>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -506,11 +552,11 @@ export default function SmartImageBank() {
             <TabsList className="grid w-full grid-cols-2 mb-6">
               <TabsTrigger value="carousels" className="flex items-center gap-2">
                 <ImageIcon className="w-4 h-4" />
-                Carrosséis ({carouselPrompts.length} tipos)
+                Tipos de Imagem ({carouselPrompts.length})
               </TabsTrigger>
               <TabsTrigger value="reels" className="flex items-center gap-2">
                 <Video className="w-4 h-4" />
-                Reels ({reelPrompts.length} tipos)
+                Tipos de Vídeo ({reelPrompts.length})
               </TabsTrigger>
             </TabsList>
             
@@ -528,8 +574,23 @@ export default function SmartImageBank() {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {carouselPrompts.map((prompt, index) => renderPromptCard(prompt, index, "carousel"))}
+                <div className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {carouselPrompts.map((prompt, index) => renderPromptCard(prompt, index, "carousel"))}
+                  </div>
+                  {/* Add New Type Button */}
+                  <Card 
+                    className="border-dashed border-2 border-purple-500/30 cursor-pointer hover:border-purple-400/50 transition-colors"
+                    onClick={() => {
+                      setNewTypeData({ category: '', description: '', prompt: '', count: 5, slideTypes: ['GANCHO'] });
+                      setShowAddTypeDialog(true);
+                    }}
+                  >
+                    <CardContent className="flex items-center justify-center py-8">
+                      <Plus className="w-6 h-6 mr-2 text-purple-400" />
+                      <span className="text-purple-300">Adicionar Novo Tipo de Imagem</span>
+                    </CardContent>
+                  </Card>
                 </div>
               )}
             </TabsContent>
@@ -544,8 +605,23 @@ export default function SmartImageBank() {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {reelPrompts.map((prompt, index) => renderPromptCard(prompt, index, "reel"))}
+                <div className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {reelPrompts.map((prompt, index) => renderPromptCard(prompt, index, "reel"))}
+                  </div>
+                  {/* Add New Type Button */}
+                  <Card 
+                    className="border-dashed border-2 border-purple-500/30 cursor-pointer hover:border-purple-400/50 transition-colors"
+                    onClick={() => {
+                      setNewTypeData({ category: '', description: '', prompt: '', count: 5, slideTypes: ['GANCHO'] });
+                      setShowAddTypeDialog(true);
+                    }}
+                  >
+                    <CardContent className="flex items-center justify-center py-8">
+                      <Plus className="w-6 h-6 mr-2 text-purple-400" />
+                      <span className="text-purple-300">Adicionar Novo Tipo de Vídeo</span>
+                    </CardContent>
+                  </Card>
                 </div>
               )}
             </TabsContent>
@@ -645,6 +721,105 @@ export default function SmartImageBank() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowReferenceDialog(false)}>
               Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Add New Type Dialog */}
+      <Dialog open={showAddTypeDialog} onOpenChange={setShowAddTypeDialog}>
+        <DialogContent className="bg-purple-900 border-purple-700 max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Adicionar Novo Tipo de {activeTab === "carousels" ? "Imagem" : "Vídeo"}</DialogTitle>
+            <DialogDescription>
+              Crie uma nova categoria personalizada para gerar imagens específicas
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Nome da Categoria</Label>
+              <Input
+                placeholder="Ex: pessoa_sorrindo_celular"
+                value={newTypeData.category}
+                onChange={(e) => setNewTypeData({ ...newTypeData, category: e.target.value.toLowerCase().replace(/\s+/g, '_') })}
+                className="bg-black/20 border-purple-700"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Descrição</Label>
+              <Input
+                placeholder="Ex: Pessoa feliz usando o aplicativo"
+                value={newTypeData.description}
+                onChange={(e) => setNewTypeData({ ...newTypeData, description: e.target.value })}
+                className="bg-black/20 border-purple-700"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Prompt para Geração</Label>
+              <Textarea
+                placeholder="Descreva em detalhes a imagem que deseja gerar..."
+                value={newTypeData.prompt}
+                onChange={(e) => setNewTypeData({ ...newTypeData, prompt: e.target.value })}
+                rows={4}
+                className="bg-black/20 border-purple-700"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label>Quantidade Mínima</Label>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setNewTypeData({ ...newTypeData, count: Math.max(1, newTypeData.count - 1) })}
+                >
+                  <Minus className="w-4 h-4" />
+                </Button>
+                <span className="w-12 text-center font-medium">{newTypeData.count}</span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setNewTypeData({ ...newTypeData, count: Math.min(20, newTypeData.count + 1) })}
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowAddTypeDialog(false)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                if (!newTypeData.category || !newTypeData.description || !newTypeData.prompt) {
+                  toast.error("Preencha todos os campos");
+                  return;
+                }
+                
+                const newPrompt: PromptSuggestion = {
+                  category: newTypeData.category,
+                  description: newTypeData.description,
+                  prompt: newTypeData.prompt,
+                  count: newTypeData.count,
+                  slideTypes: newTypeData.slideTypes,
+                };
+                
+                if (activeTab === "carousels") {
+                  setCarouselPrompts([...carouselPrompts, newPrompt]);
+                } else {
+                  setReelPrompts([...reelPrompts, newPrompt]);
+                }
+                
+                setShowAddTypeDialog(false);
+                toast.success("Novo tipo adicionado!");
+              }}
+            >
+              Adicionar
             </Button>
           </DialogFooter>
         </DialogContent>
