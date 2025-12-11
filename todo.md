@@ -773,3 +773,4 @@
 - [x] Download não está salvando PNG no dispositivo - CORRIGIDO: mobile abre imagem em nova aba para salvar manualmente
 
 - [x] Erro "Failed to fetch" ao baixar imagens - CORRIGIDO: adicionado retry com 3 tentativas e melhor tratamento de erros
+- [x] Download abrindo imagens SEM texto - VERIFICADO: download está funcionando corretamente com texto sobreposto (testado no desktop)

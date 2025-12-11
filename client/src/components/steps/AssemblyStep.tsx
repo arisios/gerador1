@@ -998,45 +998,34 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         }
       }
 
-      // Final fallback: different behavior for mobile vs desktop
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      // Use the same download method for both mobile and desktop
+      // The <a download> approach works on most modern browsers
+      toast.info("📱 Baixando imagens...", { duration: 5000 });
       
-      if (isMobile) {
-        // Mobile: open each image in new tab for manual save
-        toast.info("📱 Abrindo imagens para salvar... Segure na imagem e toque em 'Salvar Imagem'", { duration: 8000 });
+      for (let i = 0; i < blobs.length; i++) {
+        const { blob, fileName } = blobs[i];
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${projectName}_${fileName}`;
+        a.style.display = "none";
+        document.body.appendChild(a);
         
-        for (let i = 0; i < blobs.length; i++) {
-          const { blob, fileName } = blobs[i];
-          const url = URL.createObjectURL(blob);
-          
-          // Open in new tab
-          const newTab = window.open(url, '_blank');
-          if (!newTab) {
-            // If popup blocked, create a link and show it
-            toast.error(`Imagem ${i + 1}: Popup bloqueado. Toque no link para abrir.`);
-          }
-          
-          // Wait a bit between each image
-          if (i < blobs.length - 1) {
-            await new Promise(resolve => setTimeout(resolve, 1500));
-          }
-        }
+        // Trigger click
+        a.click();
         
-        toast.success(`✅ ${blobs.length} imagens abertas! Segure em cada uma e toque 'Salvar Imagem'`, { duration: 10000 });
-      } else {
-        // Desktop: traditional download
-        toast.info("Baixando arquivos para pasta Downloads...");
-        for (const { blob, fileName } of blobs) {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `${projectName}_${fileName}`;
-          document.body.appendChild(a);
-          a.click();
+        // Clean up after a short delay
+        setTimeout(() => {
           document.body.removeChild(a);
           URL.revokeObjectURL(url);
-          await new Promise(resolve => setTimeout(resolve, 300));
+        }, 100);
+        
+        // Wait between downloads to avoid overwhelming the browser
+        if (i < blobs.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 500));
         }
+        
+        setDownloadProgress(75 + Math.round((i / blobs.length) * 20));
       }
 
       setDownloadProgress(100);
