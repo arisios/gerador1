@@ -577,3 +577,9 @@
 - [x] Adicionar rotas: /project/quiz, /project/:id/discovery, /project/:id/templates
 - [x] Atualizar banco de dados com novos campos (category, intensity, selectedCarousels, selectedReels)
 - [x] Criar rotas de content.suggestTemplates e content.generateFromTemplates
+
+
+## Navegação para Novo Fluxo
+
+- [x] Adicionar botão "Novo Projeto" na Home que leva para /project/quiz
+- [x] Manter botão "Novo Carrossel" existente funcionando

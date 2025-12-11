@@ -187,7 +187,13 @@ export default function Home() {
 
           {/* Carousels Tab */}
           <TabsContent value="carousels">
-            <div className="flex justify-end mb-4">
+            <div className="flex justify-end gap-3 mb-4">
+              <Link href="/project/quiz">
+                <Button className="bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-400 hover:to-purple-400 text-white font-bold">
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Novo Projeto (Quiz)
+                </Button>
+              </Link>
               <Link href="/project/new">
                 <Button className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold">
                   <Plus className="h-4 w-4 mr-2" />
