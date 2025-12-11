@@ -24,13 +24,44 @@ interface AssemblyStepProps {
   onComplete: () => void;
 }
 
+// Tipos de slide fixos (fallback para carrosséis antigos)
 const SLIDE_TYPES = ["hook", "slide1", "slide2", "msgSub", "cta"] as const;
+
+// Labels para todos os tipos de slide possíveis
 const SLIDE_LABELS: Record<string, string> = {
   hook: "GANCHO",
   slide1: "SLIDE 1",
   slide2: "SLIDE 2",
+  slide3: "SLIDE 3",
+  slide4: "SLIDE 4",
+  slide5: "SLIDE 5",
   msgSub: "MSG SUB",
   cta: "CTA",
+};
+
+// Função para obter os tipos de slide de um carrossel baseado no conteúdo
+const getCarouselSlideTypes = (carousel: any): string[] => {
+  if (!carousel) return SLIDE_TYPES as unknown as string[];
+  
+  // Detectar quais slides têm conteúdo (texto ou imagem)
+  const slidesWithContent: string[] = [];
+  
+  if (carousel.hookText || carousel.hookImageUrl) slidesWithContent.push("hook");
+  if (carousel.slide1Text || carousel.slide1ImageUrl) slidesWithContent.push("slide1");
+  if (carousel.slide2Text || carousel.slide2ImageUrl) slidesWithContent.push("slide2");
+  if (carousel.slide3Text || carousel.slide3ImageUrl) slidesWithContent.push("slide3");
+  if (carousel.slide4Text || carousel.slide4ImageUrl) slidesWithContent.push("slide4");
+  if (carousel.slide5Text || carousel.slide5ImageUrl) slidesWithContent.push("slide5");
+  if (carousel.msgSubText || carousel.msgSubImageUrl) slidesWithContent.push("msgSub");
+  if (carousel.ctaText || carousel.ctaImageUrl) slidesWithContent.push("cta");
+  
+  // Se encontrou slides com conteúdo, retorna eles
+  if (slidesWithContent.length > 0) {
+    return slidesWithContent;
+  }
+  
+  // Fallback: retorna os 5 tipos padrão
+  return SLIDE_TYPES as unknown as string[];
 };
 
 interface TextStyle {
@@ -1129,9 +1160,9 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                           )}
                         </div>
                       )}
-                      {/* Mini preview of all 5 slides */}
+                      {/* Mini preview de slides dinâmicos */}
                       <div className="flex gap-1 overflow-x-auto pb-2">
-                        {SLIDE_TYPES.map((type, idx) => {
+                        {getCarouselSlideTypes(currentCarousel).map((type, idx) => {
                           const imgUrl = getSlideImageUrl(currentCarousel, type);
                           return (
                             <div key={type} className="flex-shrink-0 w-14">
@@ -1151,7 +1182,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                       </div>
 
                       <div className="text-center text-xs text-purple-300">
-                        {countSlidesWithImages(currentCarousel)}/5 slides com imagem
+                        {countSlidesWithImages(currentCarousel)}/{getCarouselSlideTypes(currentCarousel).length} slides com imagem
                       </div>
 
                       {/* Botões de Gerenciamento */}
@@ -1236,9 +1267,9 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                           )}
                         </div>
                       )}
-                      {/* Horizontal scroll of all 5 slides */}
+                      {/* Horizontal scroll de slides dinâmicos */}
                       <div className="flex gap-2 overflow-x-auto pb-2">
-                        {SLIDE_TYPES.map((type, idx) => {
+                        {getCarouselSlideTypes(carousel).map((type, idx) => {
                           const imgUrl = getSlideImageUrl(carousel, type);
                           const text = getSlideText(carousel, type);
                           return (
@@ -1261,7 +1292,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                                   </div>
                                 )}
                               </div>
-                              <p className="text-[10px] text-center text-purple-300 mt-0.5">{SLIDE_LABELS[type]}</p>
+                              <p className="text-[10px] text-center text-purple-300 mt-0.5">{SLIDE_LABELS[type] || `Slide ${idx + 1}`}</p>
                             </div>
                           );
                         })}
@@ -1271,7 +1302,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                       <div className="flex items-center justify-between mt-2">
                         <div className="flex items-center gap-2">
                           <Badge variant="outline" className="text-xs border-purple-400 text-purple-300">
-                            {countSlidesWithImages(carousel)}/5
+                            {countSlidesWithImages(carousel)}/{getCarouselSlideTypes(carousel).length}
                           </Badge>
                           <Badge variant="outline" className="text-xs border-green-400 text-green-300">
                             {carousel.downloadCount}x baixado
@@ -1438,9 +1469,9 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
           {previewCarousel && (
             <div className="space-y-4">
-              {/* Slide selector */}
-              <div className="flex gap-1 justify-center">
-                {SLIDE_TYPES.map((type, index) => (
+              {/* Slide selector dinâmico */}
+              <div className="flex gap-1 justify-center flex-wrap">
+                {getCarouselSlideTypes(previewCarousel).map((type, index) => (
                   <button
                     key={type}
                     onClick={() => setPreviewSlideIndex(index)}
@@ -1457,17 +1488,17 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
 
               {/* Preview */}
               <div className="relative mx-auto w-full max-w-[200px] aspect-[9/16] bg-gray-800 rounded-xl overflow-hidden">
-                {getSlideImageUrl(previewCarousel, SLIDE_TYPES[previewSlideIndex]) ? (
+                {getSlideImageUrl(previewCarousel, getCarouselSlideTypes(previewCarousel)[previewSlideIndex]) ? (
                   <>
                     <img 
-                      src={getSlideImageUrl(previewCarousel, SLIDE_TYPES[previewSlideIndex])!} 
+                      src={getSlideImageUrl(previewCarousel, getCarouselSlideTypes(previewCarousel)[previewSlideIndex])!} 
                       alt="" 
                       className="w-full h-full object-cover" 
                     />
                     <div className="absolute inset-0 flex items-center justify-center p-2">
                       <div className="bg-black/60 rounded-lg p-2 max-h-full overflow-hidden">
                         <p className="text-xs text-white text-center leading-tight">
-                          {getSlideText(previewCarousel, SLIDE_TYPES[previewSlideIndex])}
+                          {getSlideText(previewCarousel, getCarouselSlideTypes(previewCarousel)[previewSlideIndex])}
                         </p>
                       </div>
                     </div>
@@ -1594,9 +1625,9 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                 </div>
               </div>
 
-              {/* Slide selector */}
+              {/* Slide selector dinâmico */}
               <div className="flex gap-1 overflow-x-auto pb-2">
-                {SLIDE_TYPES.map((type, index) => {
+                {getCarouselSlideTypes(editingCarousel).map((type, index) => {
                   const hasImage = !!getSlideImageUrl(editingCarousel, type);
                   return (
                     <button
@@ -1610,7 +1641,7 @@ export function AssemblyStep({ projectId, onComplete }: AssemblyStepProps) {
                             : "bg-red-500/20 text-red-300"
                       }`}
                     >
-                      {SLIDE_LABELS[type]}
+                      {SLIDE_LABELS[type] || `Slide ${index + 1}`}
                       {!hasImage && " ⚠"}
                     </button>
                   );

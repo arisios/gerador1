@@ -671,3 +671,13 @@
 - [x] Adicionar seletor de quantidade na geração com IA (1-20)
 - [x] Manter prompt sempre visível e editável
 - [x] Dialog de criação de novo tipo com campos: categoria, descrição, prompt, quantidade mínima
+
+## Sistema de Templates de Carrossel/Reels (Nova Funcionalidade)
+- [ ] Criar tabela carouselTemplates no banco de dados
+- [ ] Criar tabela reelTemplates no banco de dados
+- [ ] Definir estrutura: nome, slides (JSON com tipo e descrição), tipos de imagem necessários
+- [ ] Criar templates padrão: Dor-Solução (3 slides), Educacional (5 slides), Storytelling (7 slides)
+- [ ] Atualizar geração de textos para usar template selecionado
+- [ ] Atualizar Banco de Imagens para organizar por template/tipo de slide
+- [ ] Permitir selecionar template ao criar projeto ou carrossel
+- [ ] Mostrar tipos de imagem necessários baseado no template

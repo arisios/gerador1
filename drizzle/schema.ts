@@ -336,3 +336,69 @@ export const presetVoices = mysqlTable("presetVoices", {
 
 export type PresetVoice = typeof presetVoices.$inferSelect;
 export type InsertPresetVoice = typeof presetVoices.$inferInsert;
+
+
+/**
+ * Carousel Templates - defines the structure of different carousel types
+ * Each template has a specific number of slides and image types
+ */
+export const carouselTemplates = mysqlTable("carouselTemplates", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(), // Ex: "Dor → Solução", "Educacional"
+  slug: varchar("slug", { length: 100 }).notNull().unique(), // Ex: "dor-solucao", "educacional"
+  description: text("description"), // Descrição do template
+  slideCount: int("slideCount").notNull(), // Número de slides (3, 5, 7, etc.)
+  slidesConfig: json("slidesConfig").notNull(), // JSON com configuração de cada slide
+  // Exemplo: [{ "position": 1, "type": "hook", "label": "GANCHO", "imageType": "impacto_visual" }, ...]
+  imageTypes: json("imageTypes").notNull(), // JSON com tipos de imagem necessários
+  // Exemplo: [{ "type": "impacto_visual", "description": "Imagem de impacto para gancho", "suggestedPrompt": "..." }, ...]
+  isSystem: int("isSystem").default(1).notNull(), // 1 = template do sistema, 0 = criado pelo usuário
+  userId: int("userId"), // Se for template do usuário
+  isActive: int("isActive").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type CarouselTemplate = typeof carouselTemplates.$inferSelect;
+export type InsertCarouselTemplate = typeof carouselTemplates.$inferInsert;
+
+/**
+ * Reel Templates - defines the structure of different reel types
+ */
+export const reelTemplates = mysqlTable("reelTemplates", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  slug: varchar("slug", { length: 100 }).notNull().unique(),
+  description: text("description"),
+  slideCount: int("slideCount").notNull(), // Número de cenas/slides
+  duration: int("duration").default(15).notNull(), // Duração total em segundos
+  slidesConfig: json("slidesConfig").notNull(), // Configuração de cada cena
+  videoTypes: json("videoTypes").notNull(), // Tipos de vídeo/b-roll necessários
+  isSystem: int("isSystem").default(1).notNull(),
+  userId: int("userId"),
+  isActive: int("isActive").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ReelTemplate = typeof reelTemplates.$inferSelect;
+export type InsertReelTemplate = typeof reelTemplates.$inferInsert;
+
+/**
+ * Project Image Types - stores the image types needed for a specific project
+ * Based on template + AI analysis of content
+ */
+export const projectImageTypes = mysqlTable("projectImageTypes", {
+  id: int("id").autoincrement().primaryKey(),
+  projectId: int("projectId").notNull(),
+  category: varchar("category", { length: 100 }).notNull(), // Ex: "pessoa_frustrada", "solucao_app"
+  description: text("description"), // Descrição do tipo de imagem
+  prompt: text("prompt"), // Prompt para geração com IA
+  minQuantity: int("minQuantity").default(5).notNull(), // Quantidade mínima necessária
+  forSlideTypes: json("forSlideTypes"), // Para quais tipos de slide (hook, slide1, etc.)
+  isAiGenerated: int("isAiGenerated").default(1).notNull(), // Se foi gerado pela análise de IA
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ProjectImageType = typeof projectImageTypes.$inferSelect;
+export type InsertProjectImageType = typeof projectImageTypes.$inferInsert;

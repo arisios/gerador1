@@ -3171,8 +3171,11 @@ Para cada grupo, forneça:
           }
         });
         
+        if (!response || !response.choices || response.choices.length === 0) {
+          throw new Error("Resposta da IA vazia - tente novamente");
+        }
         const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error("Falha ao analisar prompts");
+        if (!content || typeof content !== 'string') throw new Error("Falha ao analisar prompts - conteúdo inválido");
         
         const analysis = JSON.parse(content) as {
           carouselPrompts: Array<{
@@ -3200,6 +3203,101 @@ Para cada grupo, forneça:
           carouselCount: carousels.length,
           ...analysis
         };
+      }),
+  }),
+
+  // ============ TEMPLATE ROUTES ============
+  template: router({
+    // List all carousel templates
+    listCarouselTemplates: protectedProcedure.query(async () => {
+      // Seed default templates if needed
+      await db.seedDefaultCarouselTemplates();
+      return db.getCarouselTemplates();
+    }),
+
+    // Get carousel template by ID
+    getCarouselTemplate: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getCarouselTemplateById(input.id);
+      }),
+
+    // Get carousel template by slug
+    getCarouselTemplateBySlug: protectedProcedure
+      .input(z.object({ slug: z.string() }))
+      .query(async ({ input }) => {
+        return db.getCarouselTemplateBySlug(input.slug);
+      }),
+
+    // List all reel templates
+    listReelTemplates: protectedProcedure.query(async () => {
+      await db.seedDefaultReelTemplates();
+      return db.getReelTemplates();
+    }),
+
+    // Get reel template by ID
+    getReelTemplate: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getReelTemplateById(input.id);
+      }),
+
+    // Get project image types
+    getProjectImageTypes: protectedProcedure
+      .input(z.object({ projectId: z.number() }))
+      .query(async ({ input }) => {
+        return db.getProjectImageTypes(input.projectId);
+      }),
+
+    // Save project image types (from AI analysis)
+    saveProjectImageTypes: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        types: z.array(z.object({
+          category: z.string(),
+          description: z.string().optional(),
+          prompt: z.string().optional(),
+          minQuantity: z.number().default(5),
+          forSlideTypes: z.array(z.string()).optional(),
+          isAiGenerated: z.number().default(1),
+        })),
+      }))
+      .mutation(async ({ input }) => {
+        const typesToSave = input.types.map(t => ({
+          projectId: input.projectId,
+          category: t.category,
+          description: t.description || null,
+          prompt: t.prompt || null,
+          minQuantity: t.minQuantity,
+          forSlideTypes: t.forSlideTypes ? JSON.stringify(t.forSlideTypes) : null,
+          isAiGenerated: t.isAiGenerated,
+        }));
+        
+        await db.saveProjectImageTypes(input.projectId, typesToSave as any);
+        return { success: true, count: typesToSave.length };
+      }),
+
+    // Add custom image type
+    addProjectImageType: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        category: z.string(),
+        description: z.string().optional(),
+        prompt: z.string().optional(),
+        minQuantity: z.number().default(5),
+        forSlideTypes: z.array(z.string()).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const id = await db.createProjectImageType({
+          projectId: input.projectId,
+          category: input.category,
+          description: input.description || null,
+          prompt: input.prompt || null,
+          minQuantity: input.minQuantity,
+          forSlideTypes: input.forSlideTypes ? JSON.stringify(input.forSlideTypes) : null,
+          isAiGenerated: 0,
+        });
+        return { success: true, id };
       }),
   }),
 });

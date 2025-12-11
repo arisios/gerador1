@@ -15,7 +15,10 @@ import {
   reelSlides, InsertReelSlide, ReelSlide,
   userVoices, InsertUserVoice, UserVoice,
   generatedReels, InsertGeneratedReel, GeneratedReel,
-  presetVoices, InsertPresetVoice, PresetVoice
+  presetVoices, InsertPresetVoice, PresetVoice,
+  carouselTemplates, InsertCarouselTemplate, CarouselTemplate,
+  reelTemplates, InsertReelTemplate, ReelTemplate,
+  projectImageTypes, InsertProjectImageType, ProjectImageType
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -944,4 +947,244 @@ export async function updateGeneratedReel(id: number, data: Partial<InsertGenera
   if (!db) throw new Error("Database not available");
   
   await db.update(generatedReels).set(data).where(eq(generatedReels.id, id));
+}
+
+
+// ============ CAROUSEL TEMPLATE FUNCTIONS ============
+
+export async function getCarouselTemplates(): Promise<CarouselTemplate[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(carouselTemplates).where(eq(carouselTemplates.isActive, 1));
+}
+
+export async function getCarouselTemplateById(id: number): Promise<CarouselTemplate | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(carouselTemplates).where(eq(carouselTemplates.id, id)).limit(1);
+  return result[0] || null;
+}
+
+export async function getCarouselTemplateBySlug(slug: string): Promise<CarouselTemplate | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(carouselTemplates).where(eq(carouselTemplates.slug, slug)).limit(1);
+  return result[0] || null;
+}
+
+export async function createCarouselTemplate(template: InsertCarouselTemplate): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(carouselTemplates).values(template);
+  return result[0].insertId;
+}
+
+export async function seedDefaultCarouselTemplates(): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Verificar se já existem templates
+  const existing = await db.select().from(carouselTemplates).limit(1);
+  if (existing.length > 0) return;
+  
+  const defaultTemplates: InsertCarouselTemplate[] = [
+    {
+      name: "Dor → Solução",
+      slug: "dor-solucao",
+      description: "Template simples de 3 slides: apresenta o problema, mostra a solução e finaliza com CTA",
+      slideCount: 3,
+      slidesConfig: JSON.stringify([
+        { position: 1, type: "hook", label: "GANCHO", imageType: "problema_dor", description: "Imagem que representa a dor/problema do cliente" },
+        { position: 2, type: "slide1", label: "SOLUÇÃO", imageType: "solucao_produto", description: "Imagem do produto/solução" },
+        { position: 3, type: "cta", label: "CTA", imageType: "resultado_positivo", description: "Imagem de resultado positivo/chamada para ação" }
+      ]),
+      imageTypes: JSON.stringify([
+        { type: "problema_dor", description: "Pessoa frustrada, situação problemática", suggestedPrompt: "Pessoa com expressão de frustração ou preocupação, ambiente que representa o problema" },
+        { type: "solucao_produto", description: "Produto/app em uso, demonstração da solução", suggestedPrompt: "Mockup do app/produto sendo usado, pessoa interagindo com a solução" },
+        { type: "resultado_positivo", description: "Pessoa feliz, resultado alcançado", suggestedPrompt: "Pessoa sorrindo, confiante, ambiente positivo representando sucesso" }
+      ]),
+      isSystem: 1
+    },
+    {
+      name: "Educacional",
+      slug: "educacional",
+      description: "Template de 5 slides para conteúdo educativo: gancho, problema, solução, benefícios e CTA",
+      slideCount: 5,
+      slidesConfig: JSON.stringify([
+        { position: 1, type: "hook", label: "GANCHO", imageType: "impacto_visual", description: "Imagem de impacto para chamar atenção" },
+        { position: 2, type: "slide1", label: "PROBLEMA", imageType: "problema_dor", description: "Imagem que representa o problema" },
+        { position: 3, type: "slide2", label: "SOLUÇÃO", imageType: "solucao_produto", description: "Imagem da solução" },
+        { position: 4, type: "msgSub", label: "BENEFÍCIOS", imageType: "beneficios", description: "Imagem dos benefícios/resultados" },
+        { position: 5, type: "cta", label: "CTA", imageType: "resultado_positivo", description: "Chamada para ação" }
+      ]),
+      imageTypes: JSON.stringify([
+        { type: "impacto_visual", description: "Imagem chamativa para o gancho", suggestedPrompt: "Imagem impactante, cores vibrantes, que chame atenção imediatamente" },
+        { type: "problema_dor", description: "Representação visual do problema", suggestedPrompt: "Pessoa frustrada, situação problemática, ambiente que representa a dor" },
+        { type: "solucao_produto", description: "Produto/solução em destaque", suggestedPrompt: "Mockup do produto, pessoa usando a solução, demonstração visual" },
+        { type: "beneficios", description: "Benefícios e resultados", suggestedPrompt: "Ícones de benefícios, pessoa satisfeita, comparativo antes/depois" },
+        { type: "resultado_positivo", description: "Resultado final positivo", suggestedPrompt: "Pessoa feliz e confiante, sucesso alcançado" }
+      ]),
+      isSystem: 1
+    },
+    {
+      name: "Storytelling",
+      slug: "storytelling",
+      description: "Template de 7 slides para narrativa completa: gancho, contexto, conflito, virada, solução, prova e CTA",
+      slideCount: 7,
+      slidesConfig: JSON.stringify([
+        { position: 1, type: "hook", label: "GANCHO", imageType: "impacto_visual", description: "Imagem que prende atenção" },
+        { position: 2, type: "slide1", label: "CONTEXTO", imageType: "cenario_inicial", description: "Cenário inicial da história" },
+        { position: 3, type: "slide2", label: "CONFLITO", imageType: "problema_dor", description: "O problema/conflito" },
+        { position: 4, type: "slide3", label: "VIRADA", imageType: "momento_virada", description: "Momento de descoberta" },
+        { position: 5, type: "slide4", label: "SOLUÇÃO", imageType: "solucao_produto", description: "A solução encontrada" },
+        { position: 6, type: "msgSub", label: "PROVA", imageType: "prova_social", description: "Prova social/resultados" },
+        { position: 7, type: "cta", label: "CTA", imageType: "resultado_positivo", description: "Chamada para ação" }
+      ]),
+      imageTypes: JSON.stringify([
+        { type: "impacto_visual", description: "Imagem de impacto inicial", suggestedPrompt: "Imagem dramática, chamativa, que prenda atenção" },
+        { type: "cenario_inicial", description: "Contexto da história", suggestedPrompt: "Cena cotidiana, ambiente familiar ao público-alvo" },
+        { type: "problema_dor", description: "Conflito/problema", suggestedPrompt: "Situação problemática, pessoa em dificuldade" },
+        { type: "momento_virada", description: "Descoberta/virada", suggestedPrompt: "Momento de insight, luz no fim do túnel, descoberta" },
+        { type: "solucao_produto", description: "Solução apresentada", suggestedPrompt: "Produto/serviço em ação, demonstração" },
+        { type: "prova_social", description: "Prova/depoimento", suggestedPrompt: "Depoimentos, números, resultados comprovados" },
+        { type: "resultado_positivo", description: "Final positivo", suggestedPrompt: "Pessoa feliz, sucesso, transformação completa" }
+      ]),
+      isSystem: 1
+    },
+    {
+      name: "Antes e Depois",
+      slug: "antes-depois",
+      description: "Template de 4 slides focado em transformação: gancho, antes, depois e CTA",
+      slideCount: 4,
+      slidesConfig: JSON.stringify([
+        { position: 1, type: "hook", label: "GANCHO", imageType: "impacto_visual", description: "Chamada de atenção" },
+        { position: 2, type: "slide1", label: "ANTES", imageType: "situacao_antes", description: "Situação anterior" },
+        { position: 3, type: "slide2", label: "DEPOIS", imageType: "situacao_depois", description: "Resultado após" },
+        { position: 4, type: "cta", label: "CTA", imageType: "resultado_positivo", description: "Chamada para ação" }
+      ]),
+      imageTypes: JSON.stringify([
+        { type: "impacto_visual", description: "Gancho visual", suggestedPrompt: "Imagem impactante de transformação" },
+        { type: "situacao_antes", description: "Situação antes", suggestedPrompt: "Pessoa/situação antes da transformação, problema visível" },
+        { type: "situacao_depois", description: "Situação depois", suggestedPrompt: "Pessoa/situação após transformação, resultado positivo" },
+        { type: "resultado_positivo", description: "CTA positivo", suggestedPrompt: "Pessoa confiante, chamada para ação" }
+      ]),
+      isSystem: 1
+    }
+  ];
+  
+  for (const template of defaultTemplates) {
+    await db.insert(carouselTemplates).values(template);
+  }
+}
+
+// ============ REEL TEMPLATE FUNCTIONS ============
+
+export async function getReelTemplates(): Promise<ReelTemplate[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(reelTemplates).where(eq(reelTemplates.isActive, 1));
+}
+
+export async function getReelTemplateById(id: number): Promise<ReelTemplate | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db.select().from(reelTemplates).where(eq(reelTemplates.id, id)).limit(1);
+  return result[0] || null;
+}
+
+export async function seedDefaultReelTemplates(): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const existing = await db.select().from(reelTemplates).limit(1);
+  if (existing.length > 0) return;
+  
+  const defaultTemplates: InsertReelTemplate[] = [
+    {
+      name: "Reel Rápido",
+      slug: "reel-rapido",
+      description: "Reel de 15 segundos com 3 cenas rápidas",
+      slideCount: 3,
+      duration: 15,
+      slidesConfig: JSON.stringify([
+        { position: 1, type: "hook", label: "GANCHO", duration: 3, videoType: "impacto_rapido" },
+        { position: 2, type: "slide1", label: "CONTEÚDO", duration: 7, videoType: "demonstracao" },
+        { position: 3, type: "cta", label: "CTA", duration: 5, videoType: "chamada_acao" }
+      ]),
+      videoTypes: JSON.stringify([
+        { type: "impacto_rapido", description: "Vídeo de impacto inicial", suggestedPrompt: "Cena rápida e impactante" },
+        { type: "demonstracao", description: "Demonstração do conteúdo", suggestedPrompt: "Demonstração do produto/serviço" },
+        { type: "chamada_acao", description: "Chamada para ação", suggestedPrompt: "Pessoa falando CTA" }
+      ]),
+      isSystem: 1
+    },
+    {
+      name: "Reel Educativo",
+      slug: "reel-educativo",
+      description: "Reel de 30 segundos com 5 cenas educativas",
+      slideCount: 5,
+      duration: 30,
+      slidesConfig: JSON.stringify([
+        { position: 1, type: "hook", label: "GANCHO", duration: 3, videoType: "pergunta_impacto" },
+        { position: 2, type: "slide1", label: "PROBLEMA", duration: 5, videoType: "problema_visual" },
+        { position: 3, type: "slide2", label: "DICA 1", duration: 7, videoType: "dica_pratica" },
+        { position: 4, type: "slide3", label: "DICA 2", duration: 7, videoType: "dica_pratica" },
+        { position: 5, type: "cta", label: "CTA", duration: 8, videoType: "chamada_acao" }
+      ]),
+      videoTypes: JSON.stringify([
+        { type: "pergunta_impacto", description: "Pergunta que gera curiosidade", suggestedPrompt: "Pessoa fazendo pergunta impactante" },
+        { type: "problema_visual", description: "Visualização do problema", suggestedPrompt: "Cena mostrando o problema" },
+        { type: "dica_pratica", description: "Dica prática", suggestedPrompt: "Demonstração de dica/solução" },
+        { type: "chamada_acao", description: "CTA final", suggestedPrompt: "Pessoa convidando para ação" }
+      ]),
+      isSystem: 1
+    }
+  ];
+  
+  for (const template of defaultTemplates) {
+    await db.insert(reelTemplates).values(template);
+  }
+}
+
+// ============ PROJECT IMAGE TYPES FUNCTIONS ============
+
+export async function getProjectImageTypes(projectId: number): Promise<ProjectImageType[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(projectImageTypes).where(eq(projectImageTypes.projectId, projectId));
+}
+
+export async function createProjectImageType(data: InsertProjectImageType): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(projectImageTypes).values(data);
+  return result[0].insertId;
+}
+
+export async function deleteProjectImageTypes(projectId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(projectImageTypes).where(eq(projectImageTypes.projectId, projectId));
+}
+
+export async function saveProjectImageTypes(projectId: number, types: InsertProjectImageType[]): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Deletar tipos existentes
+  await db.delete(projectImageTypes).where(eq(projectImageTypes.projectId, projectId));
+  
+  // Inserir novos tipos
+  if (types.length > 0) {
+    await db.insert(projectImageTypes).values(types);
+  }
 }
