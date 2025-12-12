@@ -36,6 +36,7 @@ export const projects = mysqlTable("projects", {
   status: mysqlEnum("status", ["quiz", "discovery", "selection", "generation", "texts", "images", "assembly", "complete"]).default("quiz").notNull(),
   totalCarousels: int("totalCarousels").default(0).notNull(),
   totalReels: int("totalReels").default(0).notNull(),
+  currentBatchId: varchar("currentBatchId", { length: 50 }), // ID do lote atual sendo trabalhado
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

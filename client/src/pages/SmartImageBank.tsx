@@ -74,7 +74,11 @@ export default function SmartImageBank() {
   
   const { data: project } = trpc.project.getById.useQuery({ id: projectId });
   const { data: carousels } = trpc.carousel.list.useQuery({ projectId });
-  const { data: existingImages, refetch: refetchImages } = trpc.image.list.useQuery({ projectId });
+  // Filtrar imagens pelo batchId atual do projeto (se existir)
+  const { data: existingImages, refetch: refetchImages } = trpc.image.list.useQuery({ 
+    projectId,
+    batchId: project?.currentBatchId || undefined
+  }, { enabled: !!project });
   
   const uploadImageMutation = trpc.image.upload.useMutation({
     onSuccess: () => {

@@ -13,6 +13,7 @@ import { toast } from "sonner";
 
 interface ImagesStepProps {
   projectId: number;
+  batchId?: string | null;
   onComplete: () => void;
 }
 
@@ -81,7 +82,7 @@ const IMAGE_TYPES = [
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
+export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) {
   const [activeTab, setActiveTab] = useState<string>("hook");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string>("");
@@ -102,7 +103,7 @@ export function ImagesStep({ projectId, onComplete }: ImagesStepProps) {
   const [promptType, setPromptType] = useState<string>("");
   const [useGemini, setUseGemini] = useState(false);
 
-  const { data: images, refetch } = trpc.image.list.useQuery({ projectId });
+  const { data: images, refetch } = trpc.image.list.useQuery({ projectId, batchId: batchId || undefined });
   const { data: carousels } = trpc.carousel.list.useQuery({ projectId });
   const { data: libraryImages, refetch: refetchLibrary } = trpc.imageLibrary.list.useQuery({});
   const { data: referenceImages, refetch: refetchReferences } = trpc.referenceImage.list.useQuery();

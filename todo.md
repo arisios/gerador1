@@ -856,3 +856,6 @@
 ## Bugs Críticos (Sessão 12/12/2025)
 - [x] BUG CRÍTICO: Template "Antes e Depois" não está sendo usado na geração - SelectFastTemplate não lê projectId/batchId da URL (CORRIGIDO: SelectFastTemplate agora lê projectId/batchId e atualiza o template do projeto)
 - [x] BUG CRÍTICO: Banco de imagens compartilhado entre lotes - tabela images não tem batchId (CORRIGIDO: adicionado batchId na tabela images e nas funções de criação/listagem)
+- [x] BUG: slideCount não estava sendo definido corretamente para template before_after (CORRIGIDO: adicionado slideCount: 3 na criação de carrosséis before_after)
+- [x] BUG: Imagens não eram filtradas por batchId no frontend (CORRIGIDO: AssemblyStep, ImagesStep e SmartImageBank agora filtram por currentBatchId do projeto)
+- [x] MELHORIA: Adicionado campo currentBatchId na tabela projects para rastrear o lote atual

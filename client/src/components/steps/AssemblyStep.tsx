@@ -222,7 +222,11 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
   const { data: project } = trpc.project.get.useQuery({ id: projectId });
   const { data: pendingCarousels, refetch: refetchPending } = trpc.assembly.listPending.useQuery({ projectId });
   const { data: finalizedCarousels, refetch: refetchFinalized } = trpc.assembly.listFinalized.useQuery({ projectId });
-  const { data: images, refetch: refetchImages } = trpc.image.list.useQuery({ projectId });
+  // Filtrar imagens pelo batchId atual do projeto (se existir)
+  const { data: images, refetch: refetchImages } = trpc.image.list.useQuery({ 
+    projectId,
+    batchId: project?.currentBatchId || undefined
+  }, { enabled: !!project });
   const { data: pains } = trpc.pain.list.useQuery({ projectId });
   const { data: referenceImages } = trpc.referenceImage.list.useQuery();
   const { data: geminiConfig } = trpc.gemini.isConfigured.useQuery();

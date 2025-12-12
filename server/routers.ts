@@ -127,10 +127,11 @@ export const appRouter = router({
         const now = new Date();
         const batchId = now.toISOString().replace(/[-:T.Z]/g, '').slice(0, 14); // YYYYMMDDHHMMSS
         
-        // Atualizar projeto para o modo selecionado
+        // Atualizar projeto para o modo selecionado E salvar o batchId atual
         await db.updateProject(input.id, { 
           generationMode: input.mode,
-          status: "discovery" 
+          status: "discovery",
+          currentBatchId: batchId // Salvar o batchId atual no projeto
         });
         
         return { batchId, batchName: input.batchName || `Lote ${now.toLocaleDateString('pt-BR')}` };
@@ -485,6 +486,7 @@ Responda APENAS em JSON válido:
           ctaText: string;
           status: "pending" | "approved" | "rejected";
           templateType?: string;
+          slideCount?: number;
           batchId?: string;
         }> = [];
         
@@ -725,6 +727,7 @@ const content = response.choices[0]?.message?.content;
                 ctaText: "", // Não usado no before_after
                 status: "pending",
                 templateType: "before_after",
+                slideCount: 3, // Template before_after tem 3 slides
                 batchId,
               });
             });
