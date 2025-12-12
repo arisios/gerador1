@@ -149,6 +149,10 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
   const [textStyle, setTextStyle] = useState<TextStyle>(DEFAULT_TEXT_STYLE);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
   
+  // Estilos por slide (chave: tipo do slide, valor: estilo)
+  const [slideStyles, setSlideStyles] = useState<Record<string, TextStyle>>({});
+  const [useIndividualStyles, setUseIndividualStyles] = useState(false);
+  
   // Preview state
   const [previewCarousel, setPreviewCarousel] = useState<any>(null);
   const [previewSlideIndex, setPreviewSlideIndex] = useState(0);
@@ -782,6 +786,8 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
       imageUrl: getSlideImageUrl(editingCarousel, type),
       text: editedTexts[type] || "",
       index,
+      // Usar estilo individual se configurado, senão usar estilo global
+      style: useIndividualStyles && slideStyles[type] ? slideStyles[type] : textStyle,
     })).filter(s => s.imageUrl);
 
     if (slidesToDownload.length === 0) {
@@ -850,26 +856,29 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         
         ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1080, 1920);
 
+        // Usar estilo do slide (individual ou global)
+        const slideStyle = slide.style;
+        
         // Draw text background
         let yPosition = 1920 / 2;
-        if (textStyle.position === "top") yPosition = 300;
-        if (textStyle.position === "top-center") yPosition = 1920 * 0.35;
-        if (textStyle.position === "center-bottom") yPosition = 1920 * 0.65;
-        if (textStyle.position === "bottom") yPosition = 1620;
+        if (slideStyle.position === "top") yPosition = 300;
+        if (slideStyle.position === "top-center") yPosition = 1920 * 0.35;
+        if (slideStyle.position === "center-bottom") yPosition = 1920 * 0.65;
+        if (slideStyle.position === "bottom") yPosition = 1620;
 
         // Calcular largura do texto baseada nas configurações
-        const horizontalMargin = textStyle.horizontalMargin * 1.5; // Escalar para resolução 1080
-        const textWidthPercent = textStyle.textWidth / 100;
+        const horizontalMargin = slideStyle.horizontalMargin * 1.5; // Escalar para resolução 1080
+        const textWidthPercent = slideStyle.textWidth / 100;
         const availableWidth = 1080 - (horizontalMargin * 2);
         const maxWidth = availableWidth * textWidthPercent;
         const bgWidth = maxWidth + 60; // Padding do fundo
         const bgX = (1080 - bgWidth) / 2;
 
-        const tempFont = `${textStyle.fontWeight} ${textStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
+        const tempFont = `${slideStyle.fontWeight} ${slideStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
         ctx.font = tempFont;
         const words = (slide.text || "").split(" ");
         let tempLine = "";
-        const lineHeight = textStyle.fontSize * textStyle.lineHeight * 1.5;
+        const lineHeight = slideStyle.fontSize * slideStyle.lineHeight * 1.5;
         let lineCount = 0;
         
         for (const word of words) {
@@ -885,7 +894,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         if (tempLine.trim()) lineCount++;
         
         const bgHeight = Math.max(200, lineCount * lineHeight + 60);
-        const bgColor = textStyle.backgroundColor === "transparent" ? "rgba(0,0,0,0.6)" : textStyle.backgroundColor;
+        const bgColor = slideStyle.backgroundColor === "transparent" ? "rgba(0,0,0,0.6)" : slideStyle.backgroundColor;
         ctx.fillStyle = bgColor;
         
         // Desenhar fundo com largura configurada (centralizado)
@@ -893,8 +902,8 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
 
         // Draw text
         if (slide.text) {
-          ctx.font = `${textStyle.fontWeight} ${textStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
-          ctx.textAlign = textStyle.textAlign;
+          ctx.font = `${slideStyle.fontWeight} ${slideStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
+          ctx.textAlign = slideStyle.textAlign;
           ctx.textBaseline = "middle";
 
           // Calcular posição X baseada no alinhamento e largura
@@ -902,8 +911,8 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
           const textAreaRight = bgX + bgWidth - 30;
           const textAreaCenter = 540;
           
-          const xPosition = textStyle.textAlign === "left" ? textAreaLeft :
-                           textStyle.textAlign === "right" ? textAreaRight : textAreaCenter;
+          const xPosition = slideStyle.textAlign === "left" ? textAreaLeft :
+                           slideStyle.textAlign === "right" ? textAreaRight : textAreaCenter;
 
           const words = slide.text.split(" ");
           let line = "";
@@ -926,14 +935,14 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
 
           for (const l of lines) {
             // Desenhar contorno se configurado
-            if (textStyle.textStrokeWidth > 0) {
-              ctx.strokeStyle = textStyle.textStroke;
-              ctx.lineWidth = textStyle.textStrokeWidth * 1.5;
+            if (slideStyle.textStrokeWidth > 0) {
+              ctx.strokeStyle = slideStyle.textStroke;
+              ctx.lineWidth = slideStyle.textStrokeWidth * 1.5;
               ctx.strokeText(l, xPosition, y);
             }
             
             // Desenhar texto
-            ctx.fillStyle = textStyle.color;
+            ctx.fillStyle = slideStyle.color;
             ctx.fillText(l, xPosition, y);
             y += lineHeight;
           }
@@ -1732,7 +1741,17 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                   return (
                     <button
                       key={type}
-                      onClick={() => setCurrentSlideIndex(index)}
+                      onClick={() => {
+                        // Salvar estilo atual do slide anterior se estiver no modo individual
+                        if (useIndividualStyles && currentSlideType) {
+                          setSlideStyles(prev => ({ ...prev, [currentSlideType]: textStyle }));
+                        }
+                        setCurrentSlideIndex(index);
+                        // Carregar estilo do novo slide se existir e estiver no modo individual
+                        if (useIndividualStyles && slideStyles[type]) {
+                          setTextStyle(slideStyles[type]);
+                        }
+                      }}
                       className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                         currentSlideIndex === index 
                           ? "bg-yellow-500 text-black" 
@@ -1743,6 +1762,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                     >
                       {SLIDE_LABELS[type] || `Slide ${index + 1}`}
                       {!hasImage && " ⚠"}
+                      {useIndividualStyles && slideStyles[type] && " ✓"}
                     </button>
                   );
                 })}
@@ -1867,10 +1887,47 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
 
               {/* Text style controls */}
               <div className="space-y-3">
-                <Label className="text-purple-200 text-sm flex items-center gap-2">
-                  <Palette className="h-4 w-4" />
-                  Diagramação
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label className="text-purple-200 text-sm flex items-center gap-2">
+                    <Palette className="h-4 w-4" />
+                    Diagramação
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setUseIndividualStyles(!useIndividualStyles)}
+                      className={`text-xs px-2 py-1 rounded transition-colors ${
+                        useIndividualStyles 
+                          ? "bg-yellow-500 text-black" 
+                          : "bg-white/10 text-white hover:bg-white/20"
+                      }`}
+                    >
+                      {useIndividualStyles ? "Por Slide" : "Todos Iguais"}
+                    </button>
+                    {!useIndividualStyles && (
+                      <button
+                        onClick={() => {
+                          // Aplicar estilo atual a todos os slides
+                          const slideTypes = editingCarousel ? getCarouselSlideTypes(editingCarousel, generationMode) : [];
+                          const newStyles: Record<string, TextStyle> = {};
+                          slideTypes.forEach(type => {
+                            newStyles[type] = { ...textStyle };
+                          });
+                          setSlideStyles(newStyles);
+                          toast.success("Estilo aplicado a todos os slides!");
+                        }}
+                        className="text-xs px-2 py-1 rounded bg-green-600 text-white hover:bg-green-500 transition-colors"
+                      >
+                        Aplicar a Todos
+                      </button>
+                    )}
+                  </div>
+                </div>
+                
+                {useIndividualStyles && (
+                  <div className="text-xs text-yellow-400 bg-yellow-500/10 rounded p-2">
+                    Modo individual: cada slide pode ter seu próprio estilo. Navegue entre os slides para configurar.
+                  </div>
+                )}
 
                 {/* Color */}
                 <div className="flex items-center gap-2">

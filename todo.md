@@ -782,3 +782,9 @@
 - [x] Controle de espaçamento entre linhas (line-height) (já existia)
 - [x] Opção de borda/contorno no texto
 - [x] Preview em tempo real das alterações
+
+## Aplicar Estilo a Todos os Slides
+- [x] Botão para aplicar estilo atual a todos os slides do carrossel
+- [x] Manter opção de editar cada slide individualmente
+- [x] Toggle "Todos Iguais" / "Por Slide" para alternar entre modos
+- [x] Indicador visual (check) nos slides que têm estilo individual configurado
