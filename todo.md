@@ -861,3 +861,4 @@
 - [x] MELHORIA: Adicionado campo currentBatchId na tabela projects para rastrear o lote atual
 
 - [x] BUG: Banco de imagens não se adapta ao template escolhido - deve mostrar apenas os slides do template (CORRIGIDO: SmartImageBank e AssemblyStep agora usam configuração dinâmica por template com nomes corretos)
+- [x] BUG: Banco de Imagens dentro do AssemblyStep ainda mostra 5 slides fixos ao invés de se adaptar ao template (CORRIGIDO: agora usa IIFE para determinar slides dinâmicos por template)

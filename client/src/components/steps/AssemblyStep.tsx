@@ -1249,40 +1249,51 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
             </div>
           )}
 
-          {/* Preview dos slides - mostra os tipos de slide com suas imagens */}
-          <div className="grid grid-cols-5 gap-2">
-            {SLIDE_TYPES.map((slideType) => {
-              // Buscar imagens deste tipo
-              const slideImages = images?.filter(img => img.type === slideType) || [];
-              const hasImages = slideImages.length > 0;
-              
-              return (
-                <a
-                  key={slideType}
-                  href={`/project/${projectId}/images`}
-                  className="text-center"
-                >
-                  <div className={`relative aspect-[9/16] rounded-lg overflow-hidden border-2 ${
-                    hasImages ? 'border-green-500/50' : 'border-dashed border-white/30'
-                  } hover:border-yellow-400 transition-colors`}>
-                    {hasImages ? (
-                      <>
-                        <img src={slideImages[0].url} alt="" className="w-full h-full object-cover" />
-                        <Badge className="absolute top-1 right-1 bg-green-500 text-white text-xs px-1">
-                          {slideImages.length}
-                        </Badge>
-                      </>
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-white/5">
-                        <ImageIcon className="h-5 w-5 text-purple-300" />
+          {/* Preview dos slides - mostra os tipos de slide com suas imagens (dinâmico por template) */}
+          {(() => {
+            // Determinar quais slides mostrar baseado no template do projeto
+            const templateType = project?.templateType || 'standard';
+            const slideTypes = templateType === 'before_after' 
+              ? BEFORE_AFTER_SLIDE_TYPES as unknown as string[]
+              : SLIDE_TYPES as unknown as string[];
+            const gridCols = slideTypes.length <= 3 ? 'grid-cols-3' : 'grid-cols-5';
+            
+            return (
+              <div className={`grid ${gridCols} gap-2`}>
+                {slideTypes.map((slideType) => {
+                  // Buscar imagens deste tipo
+                  const slideImages = images?.filter(img => img.type === slideType) || [];
+                  const hasImages = slideImages.length > 0;
+                  
+                  return (
+                    <a
+                      key={slideType}
+                      href={`/project/${projectId}/images`}
+                      className="text-center"
+                    >
+                      <div className={`relative aspect-[9/16] rounded-lg overflow-hidden border-2 ${
+                        hasImages ? 'border-green-500/50' : 'border-dashed border-white/30'
+                      } hover:border-yellow-400 transition-colors`}>
+                        {hasImages ? (
+                          <>
+                            <img src={slideImages[0].url} alt="" className="w-full h-full object-cover" />
+                            <Badge className="absolute top-1 right-1 bg-green-500 text-white text-xs px-1">
+                              {slideImages.length}
+                            </Badge>
+                          </>
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-white/5">
+                            <ImageIcon className="h-5 w-5 text-purple-300" />
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                  <p className="text-xs mt-1 text-purple-200 truncate">{getSlideLabel(slideType, project?.templateType || undefined)}</p>
-                </a>
-              );
-            })}
-          </div>
+                      <p className="text-xs mt-1 text-purple-200 truncate">{getSlideLabel(slideType, project?.templateType || undefined)}</p>
+                    </a>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </CardContent>
       </Card>
 
