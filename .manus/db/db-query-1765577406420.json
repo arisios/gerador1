@@ -1,0 +1,136 @@
+{
+  "query": "SELECT c.id, c.batchId, c.status, c.isFinalized, p.currentBatchId \nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Pet%' \nORDER BY c.createdAt DESC \nLIMIT 20",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT c.id, c.batchId, c.status, c.isFinalized, p.currentBatchId \nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Pet%' \nORDER BY c.createdAt DESC \nLIMIT 20",
+  "rows": [
+    {
+      "id": "810001",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810002",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810003",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810004",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810005",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810006",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810007",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810008",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810009",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810010",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810011",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810012",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810013",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810014",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810015",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810016",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810017",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    },
+    {
+      "id": "810018",
+      "batchId": "20251212220523",
+      "status": "approved",
+      "isFinalized": "0",
+      "currentBatchId": "20251212220426"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tbatchId\tstatus\tisFinalized\tcurrentBatchId\n810001\t20251212220523\tapproved\t0\t20251212220426\n810002\t20251212220523\tapproved\t0\t20251212220426\n810003\t20251212220523\tapproved\t0\t20251212220426\n810004\t20251212220523\tapproved\t0\t20251212220426\n810005\t20251212220523\tapproved\t0\t20251212220426\n810006\t20251212220523\tapproved\t0\t20251212220426\n810007\t20251212220523\tapproved\t0\t20251212220426\n810008\t20251212220523\tapproved\t0\t20251212220426\n810009\t20251212220523\tapproved\t0\t20251212220426\n810010\t20251212220523\tapproved\t0\t20251212220426\n810011\t20251212220523\tapproved\t0\t20251212220426\n810012\t20251212220523\tapproved\t0\t20251212220426\n810013\t20251212220523\tapproved\t0\t20251212220426\n810014\t20251212220523\tapproved\t0\t20251212220426\n810015\t20251212220523\tapproved\t0\t20251212220426\n810016\t20251212220523\tapproved\t0\t20251212220426\n810017\t20251212220523\tapproved\t0\t20251212220426\n810018\t20251212220523\tapproved\t0\t20251212220426\n",
+  "stderr": "",
+  "execution_time_ms": 63
+}

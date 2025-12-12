@@ -1,0 +1,16 @@
+{
+  "query": "SELECT DISTINCT c.batchId, p.currentBatchId, p.id as projectId, p.name\nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Pet%'",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT DISTINCT c.batchId, p.currentBatchId, p.id as projectId, p.name\nFROM carousels c \nJOIN projects p ON c.projectId = p.id \nWHERE p.name LIKE '%Pet%'",
+  "rows": [
+    {
+      "batchId": "20251212220523",
+      "currentBatchId": "20251212220426",
+      "projectId": "120001",
+      "name": "My Pet "
+    }
+  ],
+  "messages": [],
+  "stdout": "batchId\tcurrentBatchId\tprojectId\tname\n20251212220523\t20251212220426\t120001\tMy Pet \n",
+  "stderr": "",
+  "execution_time_ms": 48
+}

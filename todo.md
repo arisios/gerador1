@@ -877,3 +877,5 @@
 - [x] FEATURE: Nome personalizado ao criar lote (CONCLUÍDO: menu de opções com Renomear no seletor de lotes)
 - [x] FEATURE: Opção de excluir lote com confirmação (CONCLUÍDO: menu de opções com Excluir e AlertDialog de confirmação)
 - [x] FEATURE: Migrar imagens antigas para seus lotes corretos (CONCLUÍDO: imagens migradas via SQL)
+
+- [x] BUG: Erro "Nenhum carrossel foi montado" mesmo com imagens disponíveis (CORRIGIDO: auto-seleção do primeiro lote com carrosséis ao entrar no projeto)

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -130,6 +130,22 @@ export default function Project() {
   const currentStepIndex = project ? getStepIndex(project.status) : 0;
   const progressPercent = ((currentStepIndex + 1) / STEPS.length) * 100;
 
+  // Auto-selecionar o primeiro lote com carrosséis se o lote atual estiver vazio
+  useEffect(() => {
+    if (batches && batches.length > 0 && project) {
+      // Se não tem lote selecionado ou o lote atual não tem carrosséis
+      const currentBatchData = batches.find(b => b.batchId === project.currentBatchId);
+      if (!currentBatchData || currentBatchData.carouselCount === 0) {
+        // Procurar o primeiro lote com carrosséis
+        const batchWithCarousels = batches.find(b => b.carouselCount > 0);
+        if (batchWithCarousels && batchWithCarousels.batchId !== project.currentBatchId) {
+          // Selecionar automaticamente o lote com carrosséis
+          selectBatch.mutate({ id: projectId, batchId: batchWithCarousels.batchId });
+        }
+      }
+    }
+  }, [batches, project?.currentBatchId, projectId, selectBatch]);
+
   if (!isAuthenticated) {
     return null;
   }
@@ -158,8 +174,8 @@ export default function Project() {
   }
 
   // Verifica se tem lote selecionado
-  const hasSelectedBatch = project.currentBatchId && batches && batches.length > 0;
   const currentBatch = batches?.find(b => b.batchId === project.currentBatchId);
+  const hasSelectedBatch = project.currentBatchId && currentBatch;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-violet-800 to-fuchsia-900">

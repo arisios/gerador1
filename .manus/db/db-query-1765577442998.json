@@ -1,0 +1,15 @@
+{
+  "query": "SELECT DISTINCT batchId, COUNT(*) as carousels_count, MIN(createdAt) as first_created\nFROM carousels \nWHERE projectId = (SELECT id FROM projects WHERE name LIKE '%Pet%' LIMIT 1)\nGROUP BY batchId",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT DISTINCT batchId, COUNT(*) as carousels_count, MIN(createdAt) as first_created\nFROM carousels \nWHERE projectId = (SELECT id FROM projects WHERE name LIKE '%Pet%' LIMIT 1)\nGROUP BY batchId",
+  "rows": [
+    {
+      "batchId": "20251212220523",
+      "carousels_count": "18",
+      "first_created": "2025-12-12 22:05:44"
+    }
+  ],
+  "messages": [],
+  "stdout": "batchId\tcarousels_count\tfirst_created\n20251212220523\t18\t2025-12-12 22:05:44\n",
+  "stderr": "",
+  "execution_time_ms": 89
+}
