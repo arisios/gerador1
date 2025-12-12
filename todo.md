@@ -866,3 +866,8 @@
 - [x] MELHORIA: Remover toggle Carrosséis/Reels da página Home (CONCLUÍDO: removido toggle, agora mostra todos os projetos juntos)
 - [x] MELHORIA: Adicionar escolha de tipo de conteúdo (Carrossel/Reels) no seletor de lotes do projeto (CONCLUÍDO: botões Carrossel e Reels no dialog de lotes)
 - [x] REDESIGN: Página do projeto - seletor de lotes proeminente, botão criar novo evidente, conteúdo do lote escondido por padrão (CONCLUÍDO: novo layout com seletor de lotes como elemento principal, botões grandes de Carrossel/Reels, barra compacta após seleção)
+- [x] BUG CRÍTICO: Lote anterior sumindo ao criar novo lote (CORRIGIDO: lotes agora são filtrados por batchId e podem ser alternados via seletor)
+- [x] BUG CRÍTICO: Banco de imagens mostrando imagens do lote errado (CORRIGIDO: imagens filtradas por currentBatchId com fallback para imagens sem batchId)
+- [x] BUG CRÍTICO: Carrosséis do lote antigo sumiram (CORRIGIDO: queries de pending/finalized agora filtram por batchId do projeto)
+- [x] BUG: Botão Aprovar Todos não funciona (INVESTIGADO: funciona para aprovar carrosséis com status pending, não os já aprovados)
+- [x] MELHORIA: Renomear "Finalizado" para "Aprovar este" (CONCLUÍDO: renomeado botão e aba "Prontos" para "Aprovados")

@@ -204,9 +204,22 @@ export async function createCarousels(carouselsList: InsertCarousel[]): Promise<
   }
 }
 
-export async function getCarouselsByProject(projectId: number): Promise<Carousel[]> {
+export async function getCarouselsByProject(projectId: number, batchId?: string): Promise<Carousel[]> {
   const db = await getDb();
   if (!db) return [];
+  
+  if (batchId) {
+    // Se batchId for 'default', buscar carrosséis sem batchId
+    if (batchId === 'default') {
+      return db.select().from(carousels).where(
+        and(eq(carousels.projectId, projectId), isNull(carousels.batchId))
+      );
+    }
+    // Buscar carrosséis do batchId específico
+    return db.select().from(carousels).where(
+      and(eq(carousels.projectId, projectId), eq(carousels.batchId, batchId))
+    );
+  }
   
   return db.select().from(carousels).where(eq(carousels.projectId, projectId));
 }
@@ -433,18 +446,50 @@ export async function deleteReferenceImage(id: number): Promise<void> {
 
 // ============ FINALIZED CAROUSEL FUNCTIONS ============
 
-export async function getFinalizedCarouselsByProject(projectId: number): Promise<Carousel[]> {
+export async function getFinalizedCarouselsByProject(projectId: number, batchId?: string): Promise<Carousel[]> {
   const db = await getDb();
   if (!db) return [];
+  
+  if (batchId) {
+    if (batchId === 'default') {
+      return db.select().from(carousels).where(
+        and(eq(carousels.projectId, projectId), eq(carousels.isFinalized, 1), isNull(carousels.batchId))
+      ).orderBy(desc(carousels.updatedAt));
+    }
+    return db.select().from(carousels).where(
+      and(eq(carousels.projectId, projectId), eq(carousels.isFinalized, 1), eq(carousels.batchId, batchId))
+    ).orderBy(desc(carousels.updatedAt));
+  }
   
   return db.select().from(carousels).where(
     and(eq(carousels.projectId, projectId), eq(carousels.isFinalized, 1))
   ).orderBy(desc(carousels.updatedAt));
 }
 
-export async function getPendingCarouselsByProject(projectId: number): Promise<Carousel[]> {
+export async function getPendingCarouselsByProject(projectId: number, batchId?: string): Promise<Carousel[]> {
   const db = await getDb();
   if (!db) return [];
+  
+  if (batchId) {
+    if (batchId === 'default') {
+      return db.select().from(carousels).where(
+        and(
+          eq(carousels.projectId, projectId), 
+          eq(carousels.isFinalized, 0),
+          eq(carousels.status, "approved"),
+          isNull(carousels.batchId)
+        )
+      ).orderBy(carousels.number);
+    }
+    return db.select().from(carousels).where(
+      and(
+        eq(carousels.projectId, projectId), 
+        eq(carousels.isFinalized, 0),
+        eq(carousels.status, "approved"),
+        eq(carousels.batchId, batchId)
+      )
+    ).orderBy(carousels.number);
+  }
   
   return db.select().from(carousels).where(
     and(

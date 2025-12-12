@@ -1,0 +1,15 @@
+{
+  "query": "SELECT DISTINCT batchId, COUNT(*) as count, MIN(createdAt) as firstCreated FROM carousels WHERE projectId = 180001 GROUP BY batchId;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT DISTINCT batchId, COUNT(*) as count, MIN(createdAt) as firstCreated FROM carousels WHERE projectId = 180001 GROUP BY batchId;",
+  "rows": [
+    {
+      "batchId": "20251212204350",
+      "count": "22",
+      "firstCreated": "2025-12-12 20:44:18"
+    }
+  ],
+  "messages": [],
+  "stdout": "batchId\tcount\tfirstCreated\n20251212204350\t22\t2025-12-12 20:44:18\n",
+  "stderr": "",
+  "execution_time_ms": 752
+}

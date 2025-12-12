@@ -241,12 +241,20 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
 
   // Queries
   const { data: project } = trpc.project.get.useQuery({ id: projectId });
-  const { data: pendingCarousels, refetch: refetchPending } = trpc.assembly.listPending.useQuery({ projectId });
-  const { data: finalizedCarousels, refetch: refetchFinalized } = trpc.assembly.listFinalized.useQuery({ projectId });
+  // Filtrar carrosséis pelo batchId atual do projeto
+  const currentBatchId = project?.currentBatchId || 'default';
+  const { data: pendingCarousels, refetch: refetchPending } = trpc.assembly.listPending.useQuery({ 
+    projectId, 
+    batchId: currentBatchId 
+  }, { enabled: !!project });
+  const { data: finalizedCarousels, refetch: refetchFinalized } = trpc.assembly.listFinalized.useQuery({ 
+    projectId, 
+    batchId: currentBatchId 
+  }, { enabled: !!project });
   // Filtrar imagens pelo batchId atual do projeto (se existir)
   const { data: images, refetch: refetchImages } = trpc.image.list.useQuery({ 
     projectId,
-    batchId: project?.currentBatchId || undefined
+    batchId: currentBatchId
   }, { enabled: !!project });
   const { data: pains } = trpc.pain.list.useQuery({ projectId });
   const { data: referenceImages } = trpc.referenceImage.list.useQuery();
@@ -1307,7 +1315,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                 Montagem
               </CardTitle>
               <CardDescription className="text-purple-200 text-sm">
-                {pendingCount} pendentes • {finalizedCount} prontos
+                {pendingCount} pendentes • {finalizedCount} aprovados
               </CardDescription>
             </div>
             <Button
@@ -1338,7 +1346,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                 Pendentes ({pendingCount})
               </TabsTrigger>
               <TabsTrigger value="finalized" className="text-sm data-[state=active]:bg-green-500 data-[state=active]:text-black">
-                Prontos ({finalizedCount})
+                Aprovados ({finalizedCount})
               </TabsTrigger>
             </TabsList>
 
@@ -1346,7 +1354,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
               {pendingCount === 0 ? (
                 <div className="text-center py-6 text-purple-300">
                   <CheckCircle className="h-8 w-8 mx-auto mb-2 text-green-400" />
-                  <p className="text-sm">Todos finalizados!</p>
+                  <p className="text-sm">Todos aprovados!</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -1466,7 +1474,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                         ) : (
                           <Check className="h-4 w-4 mr-2" />
                         )}
-                        Finalizar
+                        Aprovar este
                       </Button>
                     </>
                   )}

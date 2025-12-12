@@ -128,9 +128,9 @@ export const appRouter = router({
         const batchId = now.toISOString().replace(/[-:T.Z]/g, '').slice(0, 14); // YYYYMMDDHHMMSS
         
         // Atualizar projeto para o modo selecionado E salvar o batchId atual
+        // NÃO alterar o status do projeto - manter o status atual
         await db.updateProject(input.id, { 
           generationMode: input.mode,
-          status: "discovery",
           currentBatchId: batchId // Salvar o batchId atual no projeto
         });
         
@@ -786,9 +786,9 @@ const content = response.choices[0]?.message?.content;
       }),
 
     list: protectedProcedure
-      .input(z.object({ projectId: z.number() }))
+      .input(z.object({ projectId: z.number(), batchId: z.string().optional() }))
       .query(async ({ input }) => {
-        return db.getCarouselsByProject(input.projectId);
+        return db.getCarouselsByProject(input.projectId, input.batchId);
       }),
 
     get: protectedProcedure
@@ -1849,16 +1849,16 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
 
     // Get finalized carousels
     listFinalized: protectedProcedure
-      .input(z.object({ projectId: z.number() }))
+      .input(z.object({ projectId: z.number(), batchId: z.string().optional() }))
       .query(async ({ input }) => {
-        return db.getFinalizedCarouselsByProject(input.projectId);
+        return db.getFinalizedCarouselsByProject(input.projectId, input.batchId);
       }),
 
     // Get pending (not finalized) carousels
     listPending: protectedProcedure
-      .input(z.object({ projectId: z.number() }))
+      .input(z.object({ projectId: z.number(), batchId: z.string().optional() }))
       .query(async ({ input }) => {
-        return db.getPendingCarouselsByProject(input.projectId);
+        return db.getPendingCarouselsByProject(input.projectId, input.batchId);
       }),
 
     // Increment download count
