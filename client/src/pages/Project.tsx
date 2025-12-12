@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight, ChevronLeft, Plus, FolderOpen, Calendar, Package } from "lucide-react";
+import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight, ChevronLeft, Plus, FolderOpen, Calendar, Package, Image as ImageIcon, Video } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useParams, Link, useLocation } from "wouter";
@@ -168,13 +168,24 @@ export default function Project() {
                   </DialogHeader>
                   
                   <div className="space-y-4 mt-4">
-                    {/* Botão Criar Novo */}
-                    <Link href={`/project/${projectId}/select-mode`}>
-                      <Button className="w-full bg-green-500 hover:bg-green-600 text-white gap-2">
-                        <Plus className="h-4 w-4" />
-                        Criar Novo Lote de Conteúdo
-                      </Button>
-                    </Link>
+                    {/* Botões Criar Novo */}
+                    <div className="space-y-2">
+                      <p className="text-sm text-purple-300 font-medium">Criar novo lote:</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Link href={`/project/${projectId}/select-mode`}>
+                          <Button className="w-full bg-yellow-500 hover:bg-yellow-600 text-black gap-2">
+                            <ImageIcon className="h-4 w-4" />
+                            Carrossel
+                          </Button>
+                        </Link>
+                        <Link href={`/reel/new?projectId=${projectId}`}>
+                          <Button className="w-full bg-pink-500 hover:bg-pink-600 text-white gap-2">
+                            <Video className="h-4 w-4" />
+                            Reels
+                          </Button>
+                        </Link>
+                      </div>
+                    </div>
                     
                     {/* Lista de Lotes */}
                     {loadingBatches ? (
