@@ -1,0 +1,150 @@
+{
+  "query": "SELECT \n  i.projectId,\n  i.id as imageId,\n  i.batchId as imageBatchId,\n  i.createdAt as imageCreatedAt,\n  (SELECT c.batchId FROM carousels c WHERE c.projectId = i.projectId ORDER BY c.createdAt ASC LIMIT 1) as firstBatchId\nFROM images i \nWHERE i.batchId IS NULL \nLIMIT 20",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT \n  i.projectId,\n  i.id as imageId,\n  i.batchId as imageBatchId,\n  i.createdAt as imageCreatedAt,\n  (SELECT c.batchId FROM carousels c WHERE c.projectId = i.projectId ORDER BY c.createdAt ASC LIMIT 1) as firstBatchId\nFROM images i \nWHERE i.batchId IS NULL \nLIMIT 20",
+  "rows": [
+    {
+      "projectId": "120001",
+      "imageId": "360003",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:11:56",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "360004",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:12:01",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "360005",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:12:07",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390001",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:26:18",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390002",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:26:25",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390003",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:26:33",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390004",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:27:27",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390005",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:27:34",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390006",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:27:40",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390007",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:27:46",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390008",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:27:52",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390009",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:28:20",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390010",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:28:31",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390011",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:28:38",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390012",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:28:53",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390013",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:29:04",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390014",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:29:11",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390015",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:29:19",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390016",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:29:26",
+      "firstBatchId": "NULL"
+    },
+    {
+      "projectId": "120001",
+      "imageId": "390017",
+      "imageBatchId": "NULL",
+      "imageCreatedAt": "2025-12-10 02:29:45",
+      "firstBatchId": "NULL"
+    }
+  ],
+  "messages": [],
+  "stdout": "projectId\timageId\timageBatchId\timageCreatedAt\tfirstBatchId\n120001\t360003\tNULL\t2025-12-10 02:11:56\tNULL\n120001\t360004\tNULL\t2025-12-10 02:12:01\tNULL\n120001\t360005\tNULL\t2025-12-10 02:12:07\tNULL\n120001\t390001\tNULL\t2025-12-10 02:26:18\tNULL\n120001\t390002\tNULL\t2025-12-10 02:26:25\tNULL\n120001\t390003\tNULL\t2025-12-10 02:26:33\tNULL\n120001\t390004\tNULL\t2025-12-10 02:27:27\tNULL\n120001\t390005\tNULL\t2025-12-10 02:27:34\tNULL\n120001\t390006\tNULL\t2025-12-10 02:27:40\tNULL\n120001\t390007\tNULL\t2025-12-10 02:27:46\tNULL\n120001\t390008\tNULL\t2025-12-10 02:27:52\tNULL\n120001\t390009\tNULL\t2025-12-10 02:28:20\tNULL\n120001\t390010\tNULL\t2025-12-10 02:28:31\tNULL\n120001\t390011\tNULL\t2025-12-10 02:28:38\tNULL\n120001\t390012\tNULL\t2025-12-10 02:28:53\tNULL\n120001\t390013\tNULL\t2025-12-10 02:29:04\tNULL\n120001\t390014\tNULL\t2025-12-10 02:29:11\tNULL\n120001\t390015\tNULL\t2025-12-10 02:29:19\tNULL\n120001\t390016\tNULL\t2025-12-10 02:29:26\tNULL\n120001\t390017\tNULL\t2025-12-10 02:29:45\tNULL\n",
+  "stderr": "",
+  "execution_time_ms": 110
+}

@@ -5,7 +5,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight, ChevronLeft, Plus, FolderOpen, Calendar, Package, Image as ImageIcon, Video } from "lucide-react";
+import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight, ChevronLeft, Plus, FolderOpen, Calendar, Package, Image as ImageIcon, Video, Trash2, Pencil, MoreVertical } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useParams, Link, useLocation } from "wouter";
@@ -27,6 +30,9 @@ export default function Project() {
   const projectId = parseInt(params.id || "0");
   const [, navigate] = useLocation();
   const [showBatchSelector, setShowBatchSelector] = useState(false);
+  const [editingBatchId, setEditingBatchId] = useState<string | null>(null);
+  const [editingBatchName, setEditingBatchName] = useState("");
+  const [deletingBatchId, setDeletingBatchId] = useState<string | null>(null);
   
   const { data: project, isLoading, refetch } = trpc.project.get.useQuery(
     { id: projectId },
@@ -59,6 +65,33 @@ export default function Project() {
     },
     onError: (error) => {
       toast.error("Erro ao mudar etapa: " + error.message);
+    }
+  });
+
+  // Mutation para excluir lote
+  const deleteBatch = trpc.project.deleteBatch.useMutation({
+    onSuccess: () => {
+      refetch();
+      refetchBatches();
+      setDeletingBatchId(null);
+      toast.success("Lote excluído com sucesso!");
+    },
+    onError: (error) => {
+      toast.error("Erro ao excluir lote: " + error.message);
+    }
+  });
+
+  // Mutation para renomear lote
+  const renameBatch = trpc.project.renameBatch.useMutation({
+    onSuccess: () => {
+      refetch();
+      refetchBatches();
+      setEditingBatchId(null);
+      setEditingBatchName("");
+      toast.success("Lote renomeado com sucesso!");
+    },
+    onError: (error) => {
+      toast.error("Erro ao renomear lote: " + error.message);
     }
   });
 
@@ -200,54 +233,120 @@ export default function Project() {
               ) : batches && batches.length > 0 ? (
                 <div className="space-y-3">
                   {batches.map((batch) => (
-                    <button
+                    <div
                       key={batch.batchId}
-                      onClick={() => {
-                        selectBatch.mutate({ id: projectId, batchId: batch.batchId });
-                        setShowBatchSelector(false);
-                      }}
-                      disabled={selectBatch.isPending}
-                      className={`w-full p-4 rounded-xl border text-left transition-all ${
+                      className={`relative p-4 rounded-xl border transition-all ${
                         project.currentBatchId === batch.batchId
                           ? 'bg-purple-600/40 border-purple-400 ring-2 ring-purple-400'
                           : 'bg-purple-900/30 border-purple-700 hover:border-purple-500 hover:bg-purple-800/30'
                       }`}
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                            project.currentBatchId === batch.batchId ? 'bg-purple-500' : 'bg-purple-800'
-                          }`}>
-                            <Package className="h-5 w-5 text-white" />
-                          </div>
-                          <div>
-                            <span className="font-semibold text-white text-lg">
-                              {batch.batchName || `Lote ${batch.batchId.slice(0, 8)}`}
-                            </span>
-                            <div className="flex items-center gap-3 text-sm text-purple-300">
-                              <span className="flex items-center gap-1">
-                                <Calendar className="h-3 w-3" />
-                                {new Date(batch.createdAt).toLocaleDateString('pt-BR')}
-                              </span>
-                              {batch.templateType && (
-                                <span className="text-purple-400">
-                                  {batch.templateType === 'before_after' ? 'Antes e Depois' : 'Padrão'}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
+                      {/* Modo de edição do nome */}
+                      {editingBatchId === batch.batchId ? (
                         <div className="flex items-center gap-2">
-                          <Badge className="bg-purple-600 text-white">
-                            {batch.carouselCount} carrosséis
-                          </Badge>
-                          {project.currentBatchId === batch.batchId && (
-                            <Badge className="bg-green-500 text-white">Atual</Badge>
-                          )}
-                          <ChevronRight className="h-5 w-5 text-purple-400" />
+                          <Input
+                            value={editingBatchName}
+                            onChange={(e) => setEditingBatchName(e.target.value)}
+                            placeholder="Nome do lote"
+                            className="flex-1 bg-purple-900/50 border-purple-500 text-white"
+                            autoFocus
+                          />
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              if (editingBatchName.trim()) {
+                                renameBatch.mutate({ id: projectId, batchId: batch.batchId, batchName: editingBatchName.trim() });
+                              }
+                            }}
+                            disabled={renameBatch.isPending || !editingBatchName.trim()}
+                            className="bg-green-500 hover:bg-green-600"
+                          >
+                            {renameBatch.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => { setEditingBatchId(null); setEditingBatchName(""); }}
+                            className="text-purple-300 hover:bg-purple-800/50"
+                          >
+                            Cancelar
+                          </Button>
                         </div>
-                      </div>
-                    </button>
+                      ) : (
+                        <div className="flex items-center justify-between">
+                          <button
+                            onClick={() => {
+                              selectBatch.mutate({ id: projectId, batchId: batch.batchId });
+                              setShowBatchSelector(false);
+                            }}
+                            disabled={selectBatch.isPending}
+                            className="flex-1 flex items-center gap-3 text-left"
+                          >
+                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                              project.currentBatchId === batch.batchId ? 'bg-purple-500' : 'bg-purple-800'
+                            }`}>
+                              <Package className="h-5 w-5 text-white" />
+                            </div>
+                            <div>
+                              <span className="font-semibold text-white text-lg">
+                                {batch.batchName || `Lote ${batch.batchId.slice(0, 8)}`}
+                              </span>
+                              <div className="flex items-center gap-3 text-sm text-purple-300">
+                                <span className="flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" />
+                                  {new Date(batch.createdAt).toLocaleDateString('pt-BR')}
+                                </span>
+                                {batch.templateType && (
+                                  <span className="text-purple-400">
+                                    {batch.templateType === 'before_after' ? 'Antes e Depois' : 'Padrão'}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                          <div className="flex items-center gap-2">
+                            <Badge className="bg-purple-600 text-white">
+                              {batch.carouselCount} carrosséis
+                            </Badge>
+                            {project.currentBatchId === batch.batchId && (
+                              <Badge className="bg-green-500 text-white">Atual</Badge>
+                            )}
+                            {/* Menu de opções */}
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-8 w-8 text-purple-300 hover:bg-purple-800/50">
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="bg-purple-900 border-purple-700">
+                                <DropdownMenuItem
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditingBatchId(batch.batchId);
+                                    setEditingBatchName(batch.batchName || `Lote ${batch.batchId.slice(0, 8)}`);
+                                  }}
+                                  className="text-white hover:bg-purple-800 cursor-pointer"
+                                >
+                                  <Pencil className="h-4 w-4 mr-2" />
+                                  Renomear
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setDeletingBatchId(batch.batchId);
+                                  }}
+                                  className="text-red-400 hover:bg-red-900/50 cursor-pointer"
+                                >
+                                  <Trash2 className="h-4 w-4 mr-2" />
+                                  Excluir
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                            <ChevronRight className="h-5 w-5 text-purple-400" />
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -367,6 +466,38 @@ export default function Project() {
           </main>
         </>
       )}
+
+      {/* Dialog de confirmação de exclusão */}
+      <AlertDialog open={!!deletingBatchId} onOpenChange={(open) => !open && setDeletingBatchId(null)}>
+        <AlertDialogContent className="bg-purple-900 border-purple-700 text-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir Lote</AlertDialogTitle>
+            <AlertDialogDescription className="text-purple-300">
+              Tem certeza que deseja excluir este lote? Esta ação irá remover permanentemente todos os carrosséis e imagens associados a este lote.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-purple-800 border-purple-600 text-white hover:bg-purple-700">
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (deletingBatchId) {
+                  deleteBatch.mutate({ id: projectId, batchId: deletingBatchId });
+                }
+              }}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {deleteBatch.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Trash2 className="h-4 w-4 mr-2" />
+              )}
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

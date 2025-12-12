@@ -303,6 +303,34 @@ export async function deleteCarouselsByPain(painId: number): Promise<void> {
   await db.delete(carousels).where(eq(carousels.painId, painId));
 }
 
+export async function deleteCarouselsByBatch(projectId: number, batchId: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(carousels).where(
+    and(eq(carousels.projectId, projectId), eq(carousels.batchId, batchId))
+  );
+}
+
+export async function deleteImagesByBatch(projectId: number, batchId: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(images).where(
+    and(eq(images.projectId, projectId), eq(images.batchId, batchId))
+  );
+}
+
+export async function renameBatch(projectId: number, batchId: string, batchName: string): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  // Atualizar o nome do lote em todos os carrosséis do lote
+  await db.update(carousels)
+    .set({ batchName })
+    .where(and(eq(carousels.projectId, projectId), eq(carousels.batchId, batchId)));
+}
+
 // ============ IMAGE FUNCTIONS ============
 
 export async function createImage(image: InsertImage): Promise<number> {

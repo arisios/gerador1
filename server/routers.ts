@@ -159,6 +159,39 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    // Excluir um lote inteiro (carrosséis e imagens)
+    deleteBatch: protectedProcedure
+      .input(z.object({ 
+        id: z.number(),
+        batchId: z.string()
+      }))
+      .mutation(async ({ input }) => {
+        // Excluir todos os carrosséis do lote
+        await db.deleteCarouselsByBatch(input.id, input.batchId);
+        // Excluir todas as imagens do lote
+        await db.deleteImagesByBatch(input.id, input.batchId);
+        
+        // Se o lote excluído era o atual, limpar o currentBatchId
+        const project = await db.getProjectById(input.id);
+        if (project?.currentBatchId === input.batchId) {
+          await db.updateProject(input.id, { currentBatchId: null });
+        }
+        
+        return { success: true };
+      }),
+
+    // Renomear um lote
+    renameBatch: protectedProcedure
+      .input(z.object({ 
+        id: z.number(),
+        batchId: z.string(),
+        batchName: z.string().min(1)
+      }))
+      .mutation(async ({ input }) => {
+        await db.renameBatch(input.id, input.batchId, input.batchName);
+        return { success: true };
+      }),
+
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {

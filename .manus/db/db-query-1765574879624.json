@@ -1,0 +1,22 @@
+{
+  "query": "SELECT projectId, COUNT(*) as imageCount \nFROM images \nWHERE batchId IS NULL \nGROUP BY projectId",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT projectId, COUNT(*) as imageCount \nFROM images \nWHERE batchId IS NULL \nGROUP BY projectId",
+  "rows": [
+    {
+      "projectId": "180001",
+      "imageCount": "97"
+    },
+    {
+      "projectId": "270001",
+      "imageCount": "9"
+    },
+    {
+      "projectId": "120001",
+      "imageCount": "122"
+    }
+  ],
+  "messages": [],
+  "stdout": "projectId\timageCount\n180001\t97\n270001\t9\n120001\t122\n",
+  "stderr": "",
+  "execution_time_ms": 65
+}

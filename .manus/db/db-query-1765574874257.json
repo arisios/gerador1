@@ -1,0 +1,15 @@
+{
+  "query": "SELECT DISTINCT projectId, batchId, MIN(createdAt) as batchCreatedAt \nFROM carousels \nWHERE batchId IS NOT NULL \nGROUP BY projectId, batchId \nORDER BY projectId, batchCreatedAt",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT DISTINCT projectId, batchId, MIN(createdAt) as batchCreatedAt \nFROM carousels \nWHERE batchId IS NOT NULL \nGROUP BY projectId, batchId \nORDER BY projectId, batchCreatedAt",
+  "rows": [
+    {
+      "projectId": "180001",
+      "batchId": "20251212204350",
+      "batchCreatedAt": "2025-12-12 20:44:18"
+    }
+  ],
+  "messages": [],
+  "stdout": "projectId\tbatchId\tbatchCreatedAt\n180001\t20251212204350\t2025-12-12 20:44:18\n",
+  "stderr": "",
+  "execution_time_ms": 64
+}

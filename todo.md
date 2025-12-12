@@ -871,3 +871,9 @@
 - [x] BUG CRÍTICO: Carrosséis do lote antigo sumiram (CORRIGIDO: queries de pending/finalized agora filtram por batchId do projeto)
 - [x] BUG: Botão Aprovar Todos não funciona (INVESTIGADO: funciona para aprovar carrosséis com status pending, não os já aprovados)
 - [x] MELHORIA: Renomear "Finalizado" para "Aprovar este" (CONCLUÍDO: renomeado botão e aba "Prontos" para "Aprovados")
+
+
+## Melhorias de Lotes (Nova Sessão)
+- [x] FEATURE: Nome personalizado ao criar lote (CONCLUÍDO: menu de opções com Renomear no seletor de lotes)
+- [x] FEATURE: Opção de excluir lote com confirmação (CONCLUÍDO: menu de opções com Excluir e AlertDialog de confirmação)
+- [x] FEATURE: Migrar imagens antigas para seus lotes corretos (CONCLUÍDO: imagens migradas via SQL)
