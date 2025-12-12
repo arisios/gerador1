@@ -793,3 +793,8 @@
 - [x] Sistema de presets de estilo (salvar configurações favoritas)
 - [x] Copiar estilo entre carrosséis (via presets - salvar em um, aplicar em outro)
 - [x] Preview lado a lado de todos os slides (botão "Ver Todos")
+
+## Melhorias no Editor de Texto (Nova Solicitação)
+- [x] Adicionar mais fontes populares (Poppins, Lato, fontes manuscritas) - 20 fontes disponíveis
+- [x] Exportar preset como JSON para compartilhar
+- [x] Importar preset de JSON

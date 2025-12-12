@@ -14,7 +14,8 @@ import {
   Loader2, Layers, Download, ChevronLeft, ChevronRight, 
   Image as ImageIcon, Upload, Sparkles, Wand2, Check, 
   CheckCircle, UserCircle, Trash2, FolderOpen, X,
-  Palette, Edit3, Eye, Copy, RefreshCw, Save, Star, Grid
+  Palette, Edit3, Eye, Copy, RefreshCw, Save, Star, Grid,
+  FileDown, FileUp, Share2
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -90,13 +91,30 @@ interface TextStyle {
 }
 
 const FONT_OPTIONS = [
+  // Sans-serif modernas
   { value: "'Noto Sans', sans-serif", label: "Noto Sans" },
   { value: "'Roboto', sans-serif", label: "Roboto" },
   { value: "'Montserrat', sans-serif", label: "Montserrat" },
+  { value: "'Poppins', sans-serif", label: "Poppins" },
+  { value: "'Lato', sans-serif", label: "Lato" },
+  { value: "'Open Sans', sans-serif", label: "Open Sans" },
+  { value: "'Inter', sans-serif", label: "Inter" },
+  // Display/Impacto
   { value: "'Oswald', sans-serif", label: "Oswald" },
   { value: "'Bebas Neue', cursive", label: "Bebas Neue" },
-  { value: "'Playfair Display', serif", label: "Playfair" },
   { value: "'Impact', sans-serif", label: "Impact" },
+  { value: "'Anton', sans-serif", label: "Anton" },
+  { value: "'Archivo Black', sans-serif", label: "Archivo Black" },
+  // Serif/Elegantes
+  { value: "'Playfair Display', serif", label: "Playfair" },
+  { value: "'Merriweather', serif", label: "Merriweather" },
+  { value: "'Lora', serif", label: "Lora" },
+  // Manuscritas/Script
+  { value: "'Dancing Script', cursive", label: "Dancing Script" },
+  { value: "'Pacifico', cursive", label: "Pacifico" },
+  { value: "'Caveat', cursive", label: "Caveat" },
+  { value: "'Satisfy', cursive", label: "Satisfy" },
+  { value: "'Great Vibes', cursive", label: "Great Vibes" },
 ];
 
 const SHADOW_OPTIONS = [
@@ -2030,6 +2048,72 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                 {showPresetList && (!stylePresets || stylePresets.length === 0) && (
                   <div className="text-xs text-purple-300 bg-white/5 rounded p-2">
                     Nenhum preset salvo. Clique em "Salvar Preset" para criar um.
+                  </div>
+                )}
+
+                {/* Exportar/Importar Presets */}
+                {showPresetList && (
+                  <div className="flex gap-2 mt-2">
+                    <button
+                      onClick={() => {
+                        if (!stylePresets || stylePresets.length === 0) {
+                          toast.error("Nenhum preset para exportar");
+                          return;
+                        }
+                        const exportData = stylePresets.map((p: any) => ({
+                          name: p.name,
+                          styleConfig: p.styleConfig,
+                          isDefault: p.isDefault
+                        }));
+                        const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = "meus-presets.json";
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        toast.success("Presets exportados!");
+                      }}
+                      className="text-xs px-2 py-1 rounded bg-green-500/20 text-green-300 hover:bg-green-500/30 transition-colors flex items-center gap-1 flex-1"
+                    >
+                      <FileDown className="h-3 w-3" />
+                      Exportar
+                    </button>
+                    <label className="text-xs px-2 py-1 rounded bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 transition-colors flex items-center gap-1 flex-1 cursor-pointer">
+                      <FileUp className="h-3 w-3" />
+                      Importar
+                      <input
+                        type="file"
+                        accept=".json"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const text = await file.text();
+                            const presets = JSON.parse(text);
+                            if (!Array.isArray(presets)) {
+                              toast.error("Arquivo inválido");
+                              return;
+                            }
+                            let imported = 0;
+                            for (const preset of presets) {
+                              if (preset.name && preset.styleConfig) {
+                                await createPresetMutation.mutateAsync({
+                                  name: preset.name + " (importado)",
+                                  styleConfig: preset.styleConfig,
+                                });
+                                imported++;
+                              }
+                            }
+                            toast.success(`${imported} presets importados!`);
+                          } catch (err) {
+                            toast.error("Erro ao importar presets");
+                          }
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
                   </div>
                 )}
 
