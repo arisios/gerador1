@@ -883,3 +883,5 @@
 - [x] BUG: Carrosséis montados não aparecem após a montagem (CORRIGIDO: autoAssignImagesToCarousels agora filtra por batchId)
 - [x] FEATURE: Mostrar lista de lotes após os carrosséis serem montados (JÁ IMPLEMENTADO: seletor de lotes no header com botão "Trocar Lote")
 - [x] MELHORIA: Usar nome do lote preenchido para identificação na lista (JÁ IMPLEMENTADO: batchName exibido na lista de lotes)
+
+- [x] BUG CRÍTICO: Toast "Lote selecionado com sucesso!" aparece repetidamente em loop ao selecionar lote (CORRIGIDO: adicionado useRef para evitar loop infinito no useEffect)
