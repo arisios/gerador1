@@ -865,3 +865,4 @@
 - [x] FEATURE: Seletor de lotes na página do projeto - mostrar lotes existentes e opção de criar novo (IMPLEMENTADO: botão "Lotes" no header com dialog mostrando lotes existentes e opção de criar novo)
 - [x] MELHORIA: Remover toggle Carrosséis/Reels da página Home (CONCLUÍDO: removido toggle, agora mostra todos os projetos juntos)
 - [x] MELHORIA: Adicionar escolha de tipo de conteúdo (Carrossel/Reels) no seletor de lotes do projeto (CONCLUÍDO: botões Carrossel e Reels no dialog de lotes)
+- [x] REDESIGN: Página do projeto - seletor de lotes proeminente, botão criar novo evidente, conteúdo do lote escondido por padrão (CONCLUÍDO: novo layout com seletor de lotes como elemento principal, botões grandes de Carrossel/Reels, barra compacta após seleção)

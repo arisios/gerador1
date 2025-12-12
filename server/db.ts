@@ -1,4 +1,4 @@
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { 
   InsertUser, users, 
@@ -305,8 +305,19 @@ export async function getImagesByProject(projectId: number, batchId?: string): P
   if (!db) return [];
   
   if (batchId) {
-    return db.select().from(images).where(
+    // Primeiro tenta buscar imagens com o batchId específico
+    const batchImages = await db.select().from(images).where(
       and(eq(images.projectId, projectId), eq(images.batchId, batchId))
+    );
+    
+    // Se encontrou imagens com batchId, retorna elas
+    if (batchImages.length > 0) {
+      return batchImages;
+    }
+    
+    // Fallback: buscar imagens sem batchId (imagens antigas do projeto)
+    return db.select().from(images).where(
+      and(eq(images.projectId, projectId), isNull(images.batchId))
     );
   }
   return db.select().from(images).where(eq(images.projectId, projectId));
