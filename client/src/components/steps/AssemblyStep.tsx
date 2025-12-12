@@ -29,10 +29,10 @@ interface AssemblyStepProps {
 // Tipos de slide fixos (fallback para carrosséis antigos)
 const SLIDE_TYPES = ["hook", "slide1", "slide2", "msgSub", "cta"] as const;
 
-// Tipos de slide para template before_after (3 slides)
-const BEFORE_AFTER_SLIDE_TYPES = ["hook", "transformation", "result"] as const;
+// Tipos de slide para template before_after (3 slides) - usa slide1 e slide2 internamente
+const BEFORE_AFTER_SLIDE_TYPES = ["hook", "slide1", "slide2"] as const;
 
-// Labels para todos os tipos de slide possíveis
+// Labels padrão para todos os tipos de slide
 const SLIDE_LABELS: Record<string, string> = {
   hook: "GANCHO",
   slide1: "SLIDE 1",
@@ -42,9 +42,30 @@ const SLIDE_LABELS: Record<string, string> = {
   slide5: "SLIDE 5",
   msgSub: "MSG SUB",
   cta: "CTA",
-  // Labels para template before_after
-  transformation: "TRANSFORMAÇÃO",
-  result: "RESULTADO",
+};
+
+// Labels específicos por template
+const TEMPLATE_SLIDE_LABELS: Record<string, Record<string, string>> = {
+  before_after: {
+    hook: "GANCHO (ANTES)",
+    slide1: "TRANSFORMAÇÃO",
+    slide2: "RESULTADO (DEPOIS)",
+  },
+  standard: {
+    hook: "GANCHO",
+    slide1: "SLIDE 1",
+    slide2: "SLIDE 2",
+    msgSub: "MSG SUB",
+    cta: "CTA",
+  },
+};
+
+// Função para obter o label do slide baseado no template
+const getSlideLabel = (slideType: string, templateType?: string): string => {
+  if (templateType && TEMPLATE_SLIDE_LABELS[templateType]) {
+    return TEMPLATE_SLIDE_LABELS[templateType][slideType] || SLIDE_LABELS[slideType] || slideType;
+  }
+  return SLIDE_LABELS[slideType] || slideType;
 };
 
 // Função para obter os tipos de slide de um carrossel baseado no conteúdo e modo
@@ -783,7 +804,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
     const text = editedTexts[type] || "";
 
     if (!imageUrl) {
-      toast.error(`Nenhuma imagem para ${SLIDE_LABELS[type]}. Adicione uma imagem primeiro!`);
+      toast.error(`Nenhuma imagem para ${getSlideLabel(type, editingCarousel?.templateType)}. Adicione uma imagem primeiro!`);
       return;
     }
 
@@ -1257,7 +1278,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                       </div>
                     )}
                   </div>
-                  <p className="text-xs mt-1 text-purple-200 truncate">{SLIDE_LABELS[slideType]}</p>
+                  <p className="text-xs mt-1 text-purple-200 truncate">{getSlideLabel(slideType, project?.templateType || undefined)}</p>
                 </a>
               );
             })}
@@ -1515,7 +1536,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                                   </div>
                                 )}
                               </div>
-                              <p className="text-[10px] text-center text-purple-300 mt-0.5">{SLIDE_LABELS[type] || `Slide ${idx + 1}`}</p>
+                              <p className="text-[10px] text-center text-purple-300 mt-0.5">{getSlideLabel(type, carousel?.templateType || undefined) || `Slide ${idx + 1}`}</p>
                             </div>
                           );
                         })}
@@ -1568,7 +1589,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5 text-yellow-400" />
-              {selectedType && SLIDE_LABELS[selectedType]}
+              {selectedType && getSlideLabel(selectedType, editingCarousel?.templateType)}
             </DialogTitle>
             <DialogDescription className="text-purple-200">
               Adicione ou gere imagens para este tipo de slide
@@ -1740,7 +1761,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
               </div>
 
               <p className="text-center text-sm text-purple-300">
-                {SLIDE_LABELS[SLIDE_TYPES[previewSlideIndex]]}
+                {getSlideLabel(SLIDE_TYPES[previewSlideIndex], editingCarousel?.templateType)}
               </p>
             </div>
           )}
@@ -1877,7 +1898,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                             : "bg-red-500/20 text-red-300"
                       }`}
                     >
-                      {SLIDE_LABELS[type] || `Slide ${index + 1}`}
+                      {getSlideLabel(type, editingCarousel?.templateType) || `Slide ${index + 1}`}
                       {!hasImage && " ⚠"}
                       {useIndividualStyles && slideStyles[type] && " ✓"}
                     </button>
@@ -1966,7 +1987,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
               {/* Text editing */}
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <Label className="text-purple-200 text-sm">Texto do {SLIDE_LABELS[currentSlideType]}</Label>
+                  <Label className="text-purple-200 text-sm">Texto do {getSlideLabel(currentSlideType, editingCarousel?.templateType)}</Label>
                   <Button
                     size="sm"
                     onClick={() => {
@@ -2603,7 +2624,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
             {/* Sugestão de tipo de imagem */}
             <div className="bg-purple-900/30 rounded-lg p-3 border border-purple-500/30">
               <p className="text-purple-300 text-sm font-medium mb-1">
-                💡 Sugestão para {selectedType ? SLIDE_LABELS[selectedType] : "este slide"}:
+                💡 Sugestão para {selectedType ? getSlideLabel(selectedType, editingCarousel?.templateType) : "este slide"}:
               </p>
               <p className="text-purple-200 text-sm">
                 {selectedType ? getPromptSuggestion(selectedType) : "Selecione um tipo de slide"}
@@ -2655,7 +2676,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ImageIcon className="h-5 w-5 text-yellow-400" />
-              Trocar Imagem do {pickingImageForSlide ? SLIDE_LABELS[pickingImageForSlide] : "Slide"}
+              Trocar Imagem do {pickingImageForSlide ? getSlideLabel(pickingImageForSlide, editingCarousel?.templateType) : "Slide"}
             </DialogTitle>
             <DialogDescription className="text-purple-200">
               Selecione uma imagem do banco para substituir
@@ -2666,7 +2687,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
             {/* Imagens do tipo atual */}
             <div>
               <Label className="text-purple-200 text-sm mb-2 block">
-                Imagens de {pickingImageForSlide ? SLIDE_LABELS[pickingImageForSlide] : ""}
+                Imagens de {pickingImageForSlide ? getSlideLabel(pickingImageForSlide, editingCarousel?.templateType) : ""}
               </Label>
               <div className="grid grid-cols-3 gap-2 max-h-[200px] overflow-y-auto">
                 {pickingImageForSlide && getImagesForType(pickingImageForSlide).map((img) => (
@@ -2867,7 +2888,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
               
               return (
                 <div key={type} className="relative">
-                  <div className="text-xs text-purple-300 mb-1 text-center">{SLIDE_LABELS[type] || type}</div>
+                  <div className="text-xs text-purple-300 mb-1 text-center">{getSlideLabel(type, editingCarousel?.templateType) || type}</div>
                   <div 
                     className="relative bg-gray-800 rounded-lg overflow-hidden"
                     style={{ aspectRatio: "9/16" }}

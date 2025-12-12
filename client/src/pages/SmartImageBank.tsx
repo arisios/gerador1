@@ -28,7 +28,33 @@ const CAROUSEL_TEMPLATES = [
   { id: "before_after", name: "Antes e Depois (Modo Rápido)", slides: 3, description: "Gancho (Antes) → Transformação → Resultado (Depois)" },
 ];
 
-// Tipos de imagem por posição no slide
+// Configuração de slides por template
+const TEMPLATE_SLIDE_CONFIG: Record<string, Array<{ id: string; label: string; description: string }>> = {
+  // Template before_after (3 slides)
+  before_after: [
+    { id: "hook", label: "GANCHO (ANTES)", description: "Imagem que mostra a situação ANTES - a dor, o problema" },
+    { id: "slide1", label: "TRANSFORMAÇÃO", description: "Imagem que mostra o processo de mudança" },
+    { id: "slide2", label: "RESULTADO (DEPOIS)", description: "Imagem que mostra o resultado final - a transformação" },
+  ],
+  // Template standard (5 slides)
+  standard: [
+    { id: "hook", label: "GANCHO", description: "Imagem de impacto visual para capturar atenção" },
+    { id: "slide1", label: "SLIDE 1", description: "Imagem que ilustra o problema ou contexto" },
+    { id: "slide2", label: "SLIDE 2", description: "Imagem que mostra a solução ou benefício" },
+    { id: "msgSub", label: "MSG SUB", description: "Mockup de celular ou screenshot do produto" },
+    { id: "cta", label: "CTA", description: "Imagem de resultado positivo ou chamada para ação" },
+  ],
+  // Template educativo (5 slides)
+  educativo: [
+    { id: "hook", label: "GANCHO", description: "Imagem de impacto visual para capturar atenção" },
+    { id: "slide1", label: "PROBLEMA", description: "Imagem que ilustra o problema" },
+    { id: "slide2", label: "SOLUÇÃO", description: "Imagem que mostra a solução" },
+    { id: "slide3", label: "BENEFÍCIO", description: "Imagem que mostra o benefício" },
+    { id: "cta", label: "CTA", description: "Imagem de chamada para ação" },
+  ],
+};
+
+// Tipos de imagem por posição no slide (fallback)
 const SLIDE_IMAGE_TYPES: Record<string, { label: string; description: string }> = {
   hook: { label: "GANCHO", description: "Imagem de impacto visual para capturar atenção" },
   slide1: { label: "SLIDE 1", description: "Imagem que ilustra o problema ou contexto" },
@@ -38,9 +64,6 @@ const SLIDE_IMAGE_TYPES: Record<string, { label: string; description: string }> 
   slide5: { label: "SLIDE 5", description: "Imagem de apoio ou continuação" },
   msgSub: { label: "MSG SUB", description: "Mockup de celular ou screenshot do produto" },
   cta: { label: "CTA", description: "Imagem de resultado positivo ou chamada para ação" },
-  // Tipos específicos para template before_after
-  transformation: { label: "TRANSFORMAÇÃO", description: "Imagem que mostra o processo de mudança" },
-  result: { label: "RESULTADO", description: "Imagem que mostra o resultado final (depois)" },
 };
 
 interface TemplateStats {
@@ -346,13 +369,21 @@ export default function SmartImageBank() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                {(['hook', 'slide1', 'slide2', 'msgSub', 'cta'] as const).map((slideType) => {
-                  const slideInfo = SLIDE_IMAGE_TYPES[slideType];
-                  const slideImages = existingImages?.filter(img => img.type === slideType) || [];
-                  const count = generateCount[slideType] || 3;
-                  const isGenerating = generatingTemplate === slideType;
-                  const hasImages = slideImages.length > 0;
+              {/* Usar configuração dinâmica baseada no template do projeto */}
+              {(() => {
+                const templateType = project.templateType || 'standard';
+                const slideConfig = TEMPLATE_SLIDE_CONFIG[templateType] || TEMPLATE_SLIDE_CONFIG.standard;
+                const gridCols = slideConfig.length <= 3 ? 'md:grid-cols-3' : 'md:grid-cols-5';
+                
+                return (
+                  <div className={`grid grid-cols-2 ${gridCols} gap-4`}>
+                    {slideConfig.map((slide) => {
+                      const slideType = slide.id;
+                      const slideInfo = { label: slide.label, description: slide.description };
+                      const slideImages = existingImages?.filter(img => img.type === slideType) || [];
+                      const count = generateCount[slideType] || 3;
+                      const isGenerating = generatingTemplate === slideType;
+                      const hasImages = slideImages.length > 0;
                   
                   return (
                     <div key={slideType} className={`p-4 rounded-lg border ${
@@ -450,8 +481,10 @@ export default function SmartImageBank() {
                       )}
                     </div>
                   );
-                })}
-              </div>
+                    })}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
         ) : (

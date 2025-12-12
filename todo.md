@@ -859,3 +859,5 @@
 - [x] BUG: slideCount não estava sendo definido corretamente para template before_after (CORRIGIDO: adicionado slideCount: 3 na criação de carrosséis before_after)
 - [x] BUG: Imagens não eram filtradas por batchId no frontend (CORRIGIDO: AssemblyStep, ImagesStep e SmartImageBank agora filtram por currentBatchId do projeto)
 - [x] MELHORIA: Adicionado campo currentBatchId na tabela projects para rastrear o lote atual
+
+- [x] BUG: Banco de imagens não se adapta ao template escolhido - deve mostrar apenas os slides do template (CORRIGIDO: SmartImageBank e AssemblyStep agora usam configuração dinâmica por template com nomes corretos)
