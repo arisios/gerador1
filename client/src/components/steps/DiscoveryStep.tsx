@@ -14,6 +14,7 @@ interface DiscoveryStepProps {
   projectId: number;
   niche: string;
   generationMode: "fast" | "assertive";
+  batchId?: string;
   onComplete: () => void;
 }
 
@@ -34,7 +35,7 @@ interface SolutionInsights {
   keywords: string[];
 }
 
-export function DiscoveryStep({ projectId, niche, generationMode, onComplete }: DiscoveryStepProps) {
+export function DiscoveryStep({ projectId, niche, generationMode, batchId, onComplete }: DiscoveryStepProps) {
   const [selectedPains, setSelectedPains] = useState<Record<number, number>>({});
   
   // Modal de solução
@@ -162,6 +163,7 @@ export function DiscoveryStep({ projectId, niche, generationMode, onComplete }: 
 
     generateCarousels.mutate({ 
       projectId, 
+      batchId,
       pains: painsToGenerate,
       solutionType,
       solutionName: solutionName.trim(),

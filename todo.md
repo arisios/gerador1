@@ -887,3 +887,4 @@
 - [x] BUG CRÍTICO: Toast "Lote selecionado com sucesso!" aparece repetidamente em loop ao selecionar lote (CORRIGIDO: removida auto-seleção de lote que causava o loop - usuário agora seleciona manualmente)
 - [x] BUG: Ao criar novo lote com mesmo template, sistema redireciona para lote existente ao invés de criar novo (CORRIGIDO: updateTemplate agora atualiza o currentBatchId)
 - [x] MELHORIA: Exibir nome do lote personalizado na URL e na interface ao invés do ID de data (IMPLEMENTADO: batchName passado na URL e exibido na tela de seleção de template)
+- [x] BUG CRÍTICO: Novo lote não está sendo criado - mesmo após selecionar template, o lote não aparece na lista (CORRIGIDO: getProjectBatches agora inclui lotes vazios baseado no currentBatchId do projeto + batchId passado corretamente para geração de textos)

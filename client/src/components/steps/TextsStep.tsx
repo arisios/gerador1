@@ -10,10 +10,11 @@ import { toast } from "sonner";
 interface TextsStepProps {
   projectId: number;
   generationMode: "fast" | "assertive";
+  batchId?: string;
   onComplete: () => void;
 }
 
-export function TextsStep({ projectId, generationMode, onComplete }: TextsStepProps) {
+export function TextsStep({ projectId, generationMode, batchId, onComplete }: TextsStepProps) {
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({
@@ -27,7 +28,7 @@ export function TextsStep({ projectId, generationMode, onComplete }: TextsStepPr
     ctaText: "",
   });
 
-  const { data: carousels, isLoading, refetch } = trpc.carousel.list.useQuery({ projectId });
+  const { data: carousels, isLoading, refetch } = trpc.carousel.list.useQuery({ projectId, batchId });
   const { data: pains } = trpc.pain.list.useQuery({ projectId });
   
   const updateCarousel = trpc.carousel.update.useMutation({

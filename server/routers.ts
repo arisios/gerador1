@@ -532,8 +532,12 @@ Responda APENAS em JSON válido:
         const painsContext = selectedPains.map(p => `- ${p.name}: ${p.description || ""}`).join("\n");
         
         // Delete existing carousels for this batch only (not all project carousels)
-        // Note: For now we keep the old behavior, but this could be changed to only delete by batchId
-        await db.deleteCarouselsByProject(input.projectId);
+        if (batchId) {
+          await db.deleteCarouselsByBatch(input.projectId, batchId);
+        } else {
+          // Fallback: se não tem batchId, não deleta nada para preservar lotes existentes
+          // await db.deleteCarouselsByProject(input.projectId);
+        }
         
         const allCarousels: Array<{
           projectId: number;

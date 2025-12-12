@@ -229,11 +229,27 @@ export async function getProjectBatches(projectId: number): Promise<{ batchId: s
   const db = await getDb();
   if (!db) return [];
   
+  // Buscar o projeto para pegar o currentBatchId (lote em criação)
+  const projectResult = await db.select().from(projects).where(eq(projects.id, projectId));
+  const project = projectResult[0];
+  const currentBatchId = project?.currentBatchId;
+  
   // Buscar todos os carrosséis do projeto e agrupar por batchId
   const allCarousels = await db.select().from(carousels).where(eq(carousels.projectId, projectId));
   
   // Agrupar por batchId
   const batchMap = new Map<string, { batchId: string; batchName: string | null; createdAt: Date; carouselCount: number; templateType: string | null }>();
+  
+  // Se tem um currentBatchId que ainda não tem carrosséis, adicionar como lote vazio
+  if (currentBatchId && !allCarousels.some(c => c.batchId === currentBatchId)) {
+    batchMap.set(currentBatchId, {
+      batchId: currentBatchId,
+      batchName: null, // Será preenchido depois se necessário
+      createdAt: new Date(),
+      carouselCount: 0,
+      templateType: project?.templateType || null
+    });
+  }
   
   for (const carousel of allCarousels) {
     const batchId = carousel.batchId || 'default';

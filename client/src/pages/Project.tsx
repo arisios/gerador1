@@ -448,6 +448,7 @@ export default function Project() {
                 projectId={projectId} 
                 niche={project.niche}
                 generationMode={project.generationMode || "fast"}
+                batchId={(project as any).currentBatchId}
                 onComplete={() => refetch()}
               />
             )}
@@ -455,6 +456,7 @@ export default function Project() {
               <TextsStep 
                 projectId={projectId}
                 generationMode={project.generationMode || "fast"}
+                batchId={(project as any).currentBatchId}
                 onComplete={() => refetch()}
               />
             )}
