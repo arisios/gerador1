@@ -211,6 +211,40 @@ export async function getCarouselsByProject(projectId: number): Promise<Carousel
   return db.select().from(carousels).where(eq(carousels.projectId, projectId));
 }
 
+// Listar lotes distintos de um projeto
+export async function getProjectBatches(projectId: number): Promise<{ batchId: string; batchName: string | null; createdAt: Date; carouselCount: number; templateType: string | null }[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  // Buscar todos os carrosséis do projeto e agrupar por batchId
+  const allCarousels = await db.select().from(carousels).where(eq(carousels.projectId, projectId));
+  
+  // Agrupar por batchId
+  const batchMap = new Map<string, { batchId: string; batchName: string | null; createdAt: Date; carouselCount: number; templateType: string | null }>();
+  
+  for (const carousel of allCarousels) {
+    const batchId = carousel.batchId || 'default';
+    if (!batchMap.has(batchId)) {
+      batchMap.set(batchId, {
+        batchId,
+        batchName: carousel.batchName,
+        createdAt: carousel.createdAt,
+        carouselCount: 0,
+        templateType: carousel.templateType
+      });
+    }
+    const batch = batchMap.get(batchId)!;
+    batch.carouselCount++;
+    // Usar a data mais antiga como data de criação do lote
+    if (carousel.createdAt < batch.createdAt) {
+      batch.createdAt = carousel.createdAt;
+    }
+  }
+  
+  // Converter para array e ordenar por data (mais recente primeiro)
+  return Array.from(batchMap.values()).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+}
+
 export async function getCarouselsByPain(painId: number): Promise<Carousel[]> {
   const db = await getDb();
   if (!db) return [];

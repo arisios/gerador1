@@ -137,6 +137,28 @@ export const appRouter = router({
         return { batchId, batchName: input.batchName || `Lote ${now.toLocaleDateString('pt-BR')}` };
       }),
 
+    // Listar lotes de um projeto
+    listBatches: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getProjectBatches(input.id);
+      }),
+
+    // Selecionar um lote existente
+    selectBatch: protectedProcedure
+      .input(z.object({ 
+        id: z.number(),
+        batchId: z.string()
+      }))
+      .mutation(async ({ input }) => {
+        // Atualizar o currentBatchId do projeto
+        await db.updateProject(input.id, { 
+          currentBatchId: input.batchId,
+          status: "assembly" // Ir direto para montagem quando seleciona lote existente
+        });
+        return { success: true };
+      }),
+
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {

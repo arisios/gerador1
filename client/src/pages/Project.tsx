@@ -1,12 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight, ChevronLeft, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight, ChevronLeft, Plus, FolderOpen, Calendar, Package } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { DiscoveryStep } from "@/components/steps/DiscoveryStep";
 import { TextsStep } from "@/components/steps/TextsStep";
 import { AssemblyStep } from "@/components/steps/AssemblyStep";
@@ -23,11 +25,32 @@ export default function Project() {
   const { isAuthenticated } = useAuth();
   const params = useParams<{ id: string }>();
   const projectId = parseInt(params.id || "0");
+  const [, navigate] = useLocation();
+  const [showBatchSelector, setShowBatchSelector] = useState(false);
   
   const { data: project, isLoading, refetch } = trpc.project.get.useQuery(
     { id: projectId },
     { enabled: projectId > 0 }
   );
+
+  // Query para listar lotes do projeto
+  const { data: batches, isLoading: loadingBatches, refetch: refetchBatches } = trpc.project.listBatches.useQuery(
+    { id: projectId },
+    { enabled: projectId > 0 }
+  );
+
+  // Mutation para selecionar um lote
+  const selectBatch = trpc.project.selectBatch.useMutation({
+    onSuccess: () => {
+      refetch();
+      refetchBatches();
+      setShowBatchSelector(false);
+      toast.success("Lote selecionado com sucesso!");
+    },
+    onError: (error) => {
+      toast.error("Erro ao selecionar lote: " + error.message);
+    }
+  });
 
   const updateProject = trpc.project.update.useMutation({
     onSuccess: () => {
@@ -121,13 +144,104 @@ export default function Project() {
                 <p className="text-sm text-purple-200">Nicho: {project.niche}</p>
               </div>
             </div>
-            <Link href={`/project/${projectId}/select-mode`}>
-              <Button className="bg-green-500 hover:bg-green-600 text-white gap-2">
-                <Plus className="h-4 w-4" />
-                <span className="hidden sm:inline">Criar Novo Conteúdo</span>
-                <span className="sm:hidden">Novo</span>
-              </Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              {/* Seletor de Lotes */}
+              <Dialog open={showBatchSelector} onOpenChange={setShowBatchSelector}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="border-purple-400 text-purple-200 hover:bg-purple-800/50 gap-2">
+                    <FolderOpen className="h-4 w-4" />
+                    <span className="hidden sm:inline">Lotes</span>
+                    {batches && batches.length > 0 && (
+                      <Badge className="bg-purple-600 text-white text-xs">{batches.length}</Badge>
+                    )}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="bg-gray-900 border-purple-500/30 text-white max-w-lg">
+                  <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                      <FolderOpen className="h-5 w-5 text-yellow-400" />
+                      Lotes de Conteúdo
+                    </DialogTitle>
+                    <DialogDescription className="text-purple-200">
+                      Selecione um lote existente para continuar ou crie um novo
+                    </DialogDescription>
+                  </DialogHeader>
+                  
+                  <div className="space-y-4 mt-4">
+                    {/* Botão Criar Novo */}
+                    <Link href={`/project/${projectId}/select-mode`}>
+                      <Button className="w-full bg-green-500 hover:bg-green-600 text-white gap-2">
+                        <Plus className="h-4 w-4" />
+                        Criar Novo Lote de Conteúdo
+                      </Button>
+                    </Link>
+                    
+                    {/* Lista de Lotes */}
+                    {loadingBatches ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Loader2 className="h-6 w-6 animate-spin text-purple-400" />
+                      </div>
+                    ) : batches && batches.length > 0 ? (
+                      <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                        <p className="text-sm text-purple-300 font-medium">Lotes existentes:</p>
+                        {batches.map((batch) => (
+                          <button
+                            key={batch.batchId}
+                            onClick={() => selectBatch.mutate({ id: projectId, batchId: batch.batchId })}
+                            disabled={selectBatch.isPending}
+                            className={`w-full p-3 rounded-lg border text-left transition-all ${
+                              project.currentBatchId === batch.batchId
+                                ? 'bg-purple-600/30 border-purple-400'
+                                : 'bg-purple-900/30 border-purple-700 hover:border-purple-500 hover:bg-purple-800/30'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <Package className="h-4 w-4 text-purple-400" />
+                                <span className="font-medium text-white">
+                                  {batch.batchName || `Lote ${batch.batchId.slice(0, 8)}`}
+                                </span>
+                                {project.currentBatchId === batch.batchId && (
+                                  <Badge className="bg-green-500 text-white text-xs">Atual</Badge>
+                                )}
+                              </div>
+                              <Badge variant="outline" className="border-purple-500 text-purple-300">
+                                {batch.carouselCount} carrosséis
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-4 mt-1 text-xs text-purple-300">
+                              <span className="flex items-center gap-1">
+                                <Calendar className="h-3 w-3" />
+                                {new Date(batch.createdAt).toLocaleDateString('pt-BR')}
+                              </span>
+                              {batch.templateType && (
+                                <Badge variant="outline" className="text-xs border-purple-600 text-purple-400">
+                                  {batch.templateType === 'before_after' ? 'Antes e Depois' : 'Padrão'}
+                                </Badge>
+                              )}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 text-purple-300">
+                        <Package className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                        <p>Nenhum lote criado ainda</p>
+                        <p className="text-sm text-purple-400">Clique em "Criar Novo Lote" para começar</p>
+                      </div>
+                    )}
+                  </div>
+                </DialogContent>
+              </Dialog>
+              
+              <Link href={`/project/${projectId}/select-mode`}>
+                <Button className="bg-green-500 hover:bg-green-600 text-white gap-2">
+                  <Plus className="h-4 w-4" />
+                  <span className="hidden sm:inline">Criar Novo Conteúdo</span>
+                  <span className="sm:hidden">Novo</span>
+                </Button>
+              </Link>
+            </div>
           </div>
 
           {/* Progress Steps - Clicáveis para navegar */}
