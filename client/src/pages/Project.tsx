@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -130,28 +130,8 @@ export default function Project() {
   const currentStepIndex = project ? getStepIndex(project.status) : 0;
   const progressPercent = ((currentStepIndex + 1) / STEPS.length) * 100;
 
-  // Auto-selecionar o primeiro lote com carrosséis se o lote atual estiver vazio
-  // Usar useRef para evitar loop infinito
-  const hasAutoSelected = useRef(false);
-  
-  useEffect(() => {
-    // Só executar uma vez e apenas se ainda não selecionou automaticamente
-    if (hasAutoSelected.current) return;
-    if (!batches || batches.length === 0 || !project) return;
-    
-    // Se não tem lote selecionado ou o lote atual não tem carrosséis
-    const currentBatchData = batches.find(b => b.batchId === project.currentBatchId);
-    if (!currentBatchData || currentBatchData.carouselCount === 0) {
-      // Procurar o primeiro lote com carrosséis
-      const batchWithCarousels = batches.find(b => b.carouselCount > 0);
-      if (batchWithCarousels && batchWithCarousels.batchId !== project.currentBatchId) {
-        // Marcar como já selecionado para evitar loop
-        hasAutoSelected.current = true;
-        // Selecionar automaticamente o lote com carrosséis
-        selectBatch.mutate({ id: projectId, batchId: batchWithCarousels.batchId });
-      }
-    }
-  }, [batches, project?.currentBatchId, projectId]);
+  // Auto-seleção de lote removida para evitar loop infinito
+  // O usuário deve selecionar manualmente o lote desejado
 
   if (!isAuthenticated) {
     return null;
