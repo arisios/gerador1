@@ -774,3 +774,11 @@
 
 - [x] Erro "Failed to fetch" ao baixar imagens - CORRIGIDO: adicionado retry com 3 tentativas e melhor tratamento de erros
 - [x] Download abrindo imagens SEM texto - VERIFICADO: download está funcionando corretamente com texto sobreposto (testado no desktop)
+
+## Melhorias no Editor de Textos
+- [x] Controle de largura do texto (não precisar ir de ponta a ponta)
+- [x] Margem/padding horizontal configurável
+- [x] Opção de texto em múltiplas linhas com quebra manual (já existia)
+- [x] Controle de espaçamento entre linhas (line-height) (já existia)
+- [x] Opção de borda/contorno no texto
+- [x] Preview em tempo real das alterações

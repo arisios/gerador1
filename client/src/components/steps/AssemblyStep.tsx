@@ -82,6 +82,11 @@ interface TextStyle {
   textShadow: string;
   letterSpacing: number;
   lineHeight: number;
+  // Novas opções de largura e margem
+  textWidth: number; // Porcentagem da largura (50-100%)
+  horizontalMargin: number; // Margem horizontal em pixels
+  textStroke: string; // Contorno do texto
+  textStrokeWidth: number; // Largura do contorno
 }
 
 const FONT_OPTIONS = [
@@ -114,6 +119,11 @@ const DEFAULT_TEXT_STYLE: TextStyle = {
   textShadow: "2px 2px 4px rgba(0,0,0,0.8)",
   letterSpacing: 0,
   lineHeight: 1.2,
+  // Novos valores padrão
+  textWidth: 100, // 100% da largura
+  horizontalMargin: 0, // Sem margem extra
+  textStroke: "#000000", // Contorno preto
+  textStrokeWidth: 0, // Sem contorno por padrão
 };
 
 export function AssemblyStep({ projectId, generationMode = "fast", onComplete }: AssemblyStepProps) {
@@ -847,12 +857,19 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         if (textStyle.position === "center-bottom") yPosition = 1920 * 0.65;
         if (textStyle.position === "bottom") yPosition = 1620;
 
+        // Calcular largura do texto baseada nas configurações
+        const horizontalMargin = textStyle.horizontalMargin * 1.5; // Escalar para resolução 1080
+        const textWidthPercent = textStyle.textWidth / 100;
+        const availableWidth = 1080 - (horizontalMargin * 2);
+        const maxWidth = availableWidth * textWidthPercent;
+        const bgWidth = maxWidth + 60; // Padding do fundo
+        const bgX = (1080 - bgWidth) / 2;
+
         const tempFont = `${textStyle.fontWeight} ${textStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
         ctx.font = tempFont;
         const words = (slide.text || "").split(" ");
         let tempLine = "";
-        const maxWidth = 960;
-        const lineHeight = textStyle.fontSize * 1.8;
+        const lineHeight = textStyle.fontSize * textStyle.lineHeight * 1.5;
         let lineCount = 0;
         
         for (const word of words) {
@@ -870,22 +887,26 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         const bgHeight = Math.max(200, lineCount * lineHeight + 60);
         const bgColor = textStyle.backgroundColor === "transparent" ? "rgba(0,0,0,0.6)" : textStyle.backgroundColor;
         ctx.fillStyle = bgColor;
-        ctx.fillRect(0, yPosition - bgHeight / 2, 1080, bgHeight);
+        
+        // Desenhar fundo com largura configurada (centralizado)
+        ctx.fillRect(bgX, yPosition - bgHeight / 2, bgWidth, bgHeight);
 
         // Draw text
         if (slide.text) {
-          ctx.fillStyle = textStyle.color;
           ctx.font = `${textStyle.fontWeight} ${textStyle.fontSize * 1.5}px "Noto Sans", Arial, sans-serif`;
           ctx.textAlign = textStyle.textAlign;
           ctx.textBaseline = "middle";
 
-          const xPosition = textStyle.textAlign === "left" ? 60 :
-                           textStyle.textAlign === "right" ? 1020 : 540;
+          // Calcular posição X baseada no alinhamento e largura
+          const textAreaLeft = bgX + 30;
+          const textAreaRight = bgX + bgWidth - 30;
+          const textAreaCenter = 540;
+          
+          const xPosition = textStyle.textAlign === "left" ? textAreaLeft :
+                           textStyle.textAlign === "right" ? textAreaRight : textAreaCenter;
 
           const words = slide.text.split(" ");
           let line = "";
-          const maxWidth = 960;
-          const lineHeight = textStyle.fontSize * 1.8;
           const lines: string[] = [];
 
           for (const word of words) {
@@ -904,6 +925,15 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
           let y = yPosition - totalHeight / 2 + lineHeight / 2;
 
           for (const l of lines) {
+            // Desenhar contorno se configurado
+            if (textStyle.textStrokeWidth > 0) {
+              ctx.strokeStyle = textStyle.textStroke;
+              ctx.lineWidth = textStyle.textStrokeWidth * 1.5;
+              ctx.strokeText(l, xPosition, y);
+            }
+            
+            // Desenhar texto
+            ctx.fillStyle = textStyle.color;
             ctx.fillText(l, xPosition, y);
             y += lineHeight;
           }
@@ -1749,15 +1779,19 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                                    textStyle.position === "top-center" ? "flex-start" :
                                    textStyle.position === "center-bottom" ? "flex-end" :
                                    textStyle.position === "bottom" ? "flex-end" : "center",
+                        justifyContent: "center",
                         paddingTop: textStyle.position === "top" ? "20px" : 
                                    textStyle.position === "top-center" ? "35%" : "8px",
                         paddingBottom: textStyle.position === "bottom" ? "20px" : 
                                        textStyle.position === "center-bottom" ? "35%" : "8px",
+                        paddingLeft: `${textStyle.horizontalMargin * 0.2}px`,
+                        paddingRight: `${textStyle.horizontalMargin * 0.2}px`,
                       }}
                     >
                       <div 
-                        className="w-full rounded-lg"
+                        className="rounded-lg"
                         style={{
+                          width: `${textStyle.textWidth}%`,
                           backgroundColor: textStyle.backgroundColor,
                           padding: `${textStyle.padding * 0.2}px`,
                         }}
@@ -1772,6 +1806,9 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                             lineHeight: textStyle.lineHeight,
                             textShadow: textStyle.textShadow,
                             letterSpacing: `${textStyle.letterSpacing}px`,
+                            WebkitTextStroke: textStyle.textStrokeWidth > 0 
+                              ? `${textStyle.textStrokeWidth * 0.2}px ${textStyle.textStroke}` 
+                              : "none",
                           }}
                         >
                           {editedTexts[currentSlideType] || "(sem texto)"}
@@ -2038,6 +2075,77 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                   />
                   <span className="text-xs text-white w-8">{textStyle.letterSpacing}px</span>
                 </div>
+
+                {/* Separador visual */}
+                <div className="border-t border-white/10 my-2 pt-2">
+                  <span className="text-xs text-yellow-400 font-medium">Largura e Margens</span>
+                </div>
+
+                {/* Text Width */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-purple-300 w-16">Largura:</span>
+                  <Slider
+                    value={[textStyle.textWidth]}
+                    onValueChange={([v]) => setTextStyle(prev => ({ ...prev, textWidth: v }))}
+                    min={40}
+                    max={100}
+                    step={5}
+                    className="flex-1"
+                  />
+                  <span className="text-xs text-white w-8">{textStyle.textWidth}%</span>
+                </div>
+
+                {/* Horizontal Margin */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-purple-300 w-16">Margem H:</span>
+                  <Slider
+                    value={[textStyle.horizontalMargin]}
+                    onValueChange={([v]) => setTextStyle(prev => ({ ...prev, horizontalMargin: v }))}
+                    min={0}
+                    max={100}
+                    step={5}
+                    className="flex-1"
+                  />
+                  <span className="text-xs text-white w-8">{textStyle.horizontalMargin}px</span>
+                </div>
+
+                {/* Separador visual */}
+                <div className="border-t border-white/10 my-2 pt-2">
+                  <span className="text-xs text-yellow-400 font-medium">Contorno do Texto</span>
+                </div>
+
+                {/* Text Stroke Width */}
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-purple-300 w-16">Contorno:</span>
+                  <Slider
+                    value={[textStyle.textStrokeWidth]}
+                    onValueChange={([v]) => setTextStyle(prev => ({ ...prev, textStrokeWidth: v }))}
+                    min={0}
+                    max={5}
+                    step={0.5}
+                    className="flex-1"
+                  />
+                  <span className="text-xs text-white w-8">{textStyle.textStrokeWidth}px</span>
+                </div>
+
+                {/* Text Stroke Color */}
+                {textStyle.textStrokeWidth > 0 && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-purple-300 w-16">Cor:</span>
+                    <div className="flex gap-1 flex-wrap">
+                      {["#000000", "#FFFFFF", "#FF0000", "#00FF00", "#0000FF", "#FFFF00"].map(color => (
+                        <button
+                          key={color}
+                          onClick={() => setTextStyle(prev => ({ ...prev, textStroke: color }))}
+                          className={`w-6 h-6 rounded-full border-2 ${
+                            textStyle.textStroke === color ? "border-yellow-400" : "border-transparent"
+                          }`}
+                          style={{ backgroundColor: color }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Download buttons */}
