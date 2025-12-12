@@ -420,3 +420,22 @@ export const templatePrompts = mysqlTable("templatePrompts", {
 
 export type TemplatePrompt = typeof templatePrompts.$inferSelect;
 export type InsertTemplatePrompt = typeof templatePrompts.$inferInsert;
+
+
+/**
+ * Style Presets - stores saved text style configurations
+ */
+export const stylePresets = mysqlTable("stylePresets", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  description: text("description"),
+  styleConfig: json("styleConfig").notNull(), // JSON com todas as configurações de estilo
+  isDefault: int("isDefault").default(0).notNull(), // Se é o preset padrão do usuário
+  usageCount: int("usageCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type StylePreset = typeof stylePresets.$inferSelect;
+export type InsertStylePreset = typeof stylePresets.$inferInsert;

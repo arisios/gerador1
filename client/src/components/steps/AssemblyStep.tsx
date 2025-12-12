@@ -14,7 +14,7 @@ import {
   Loader2, Layers, Download, ChevronLeft, ChevronRight, 
   Image as ImageIcon, Upload, Sparkles, Wand2, Check, 
   CheckCircle, UserCircle, Trash2, FolderOpen, X,
-  Palette, Edit3, Eye, Copy, RefreshCw
+  Palette, Edit3, Eye, Copy, RefreshCw, Save, Star, Grid
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -153,6 +153,16 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
   const [slideStyles, setSlideStyles] = useState<Record<string, TextStyle>>({});
   const [useIndividualStyles, setUseIndividualStyles] = useState(false);
   
+  // Presets state
+  const [showPresetDialog, setShowPresetDialog] = useState(false);
+  const [presetName, setPresetName] = useState("");
+  const [presetDescription, setPresetDescription] = useState("");
+  const [savingPreset, setSavingPreset] = useState(false);
+  const [showPresetList, setShowPresetList] = useState(false);
+  
+  // Preview lado a lado
+  const [showSideBySidePreview, setShowSideBySidePreview] = useState(false);
+  
   // Preview state
   const [previewCarousel, setPreviewCarousel] = useState<any>(null);
   const [previewSlideIndex, setPreviewSlideIndex] = useState(0);
@@ -186,6 +196,8 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
   const { data: pains } = trpc.pain.list.useQuery({ projectId });
   const { data: referenceImages } = trpc.referenceImage.list.useQuery();
   const { data: geminiConfig } = trpc.gemini.isConfigured.useQuery();
+  const { data: stylePresets, refetch: refetchPresets } = trpc.stylePreset.list.useQuery();
+  const { data: defaultPreset } = trpc.stylePreset.getDefault.useQuery();
 
   // Mutations
   const autoAssign = trpc.assembly.autoAssign.useMutation({
@@ -359,6 +371,34 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
       onComplete();
     },
   });
+
+  // Preset mutations
+  const createPresetMutation = trpc.stylePreset.create.useMutation({
+    onSuccess: () => {
+      toast.success("Preset salvo com sucesso!");
+      refetchPresets();
+      setShowPresetDialog(false);
+      setPresetName("");
+      setPresetDescription("");
+      setSavingPreset(false);
+    },
+    onError: (error) => {
+      toast.error("Erro ao salvar preset: " + error.message);
+      setSavingPreset(false);
+    },
+  });
+
+  const deletePresetMutation = trpc.stylePreset.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Preset excluído!");
+      refetchPresets();
+    },
+    onError: (error) => {
+      toast.error("Erro ao excluir preset: " + error.message);
+    },
+  });
+
+  const incrementPresetUsageMutation = trpc.stylePreset.incrementUsage.useMutation();
 
   const getImagesForType = (type: string) => images?.filter(img => img.type === type) || [];
   const pendingCount = pendingCarousels?.length || 0;
@@ -1929,6 +1969,70 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                   </div>
                 )}
 
+                {/* Presets */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    onClick={() => setShowPresetDialog(true)}
+                    className="text-xs px-2 py-1 rounded bg-purple-600 text-white hover:bg-purple-500 transition-colors flex items-center gap-1"
+                  >
+                    <Save className="h-3 w-3" />
+                    Salvar Preset
+                  </button>
+                  <button
+                    onClick={() => setShowPresetList(!showPresetList)}
+                    className="text-xs px-2 py-1 rounded bg-white/10 text-white hover:bg-white/20 transition-colors flex items-center gap-1"
+                  >
+                    <Star className="h-3 w-3" />
+                    Meus Presets ({stylePresets?.length || 0})
+                  </button>
+                  <button
+                    onClick={() => setShowSideBySidePreview(!showSideBySidePreview)}
+                    className={`text-xs px-2 py-1 rounded transition-colors flex items-center gap-1 ${
+                      showSideBySidePreview ? "bg-blue-500 text-white" : "bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    <Grid className="h-3 w-3" />
+                    Ver Todos
+                  </button>
+                </div>
+
+                {/* Preset List */}
+                {showPresetList && stylePresets && stylePresets.length > 0 && (
+                  <div className="bg-white/5 rounded-lg p-2 space-y-1 max-h-32 overflow-y-auto">
+                    {stylePresets.map((preset: any) => (
+                      <div key={preset.id} className="flex items-center justify-between gap-2 p-1 hover:bg-white/10 rounded">
+                        <button
+                          onClick={() => {
+                            setTextStyle(preset.styleConfig as TextStyle);
+                            incrementPresetUsageMutation.mutate({ id: preset.id });
+                            toast.success(`Preset "${preset.name}" aplicado!`);
+                          }}
+                          className="text-xs text-white flex-1 text-left truncate"
+                        >
+                          {preset.isDefault ? <Star className="h-3 w-3 inline mr-1 text-yellow-400" /> : null}
+                          {preset.name}
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm(`Excluir preset "${preset.name}"?`)) {
+                              deletePresetMutation.mutate({ id: preset.id });
+                            }
+                          }}
+                          className="text-red-400 hover:text-red-300 p-1"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {showPresetList && (!stylePresets || stylePresets.length === 0) && (
+                  <div className="text-xs text-purple-300 bg-white/5 rounded p-2">
+                    Nenhum preset salvo. Clique em "Salvar Preset" para criar um.
+                  </div>
+                )}
+
                 {/* Color */}
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-purple-300 w-16">Cor:</span>
@@ -2486,12 +2590,12 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
         </DialogContent>
       </Dialog>
 
-      {/* Confirm Delete All Dialog */}
+      {/* Confirm      {/* Delete All Confirmation Dialog */}
       <Dialog open={showDeleteAllConfirm} onOpenChange={setShowDeleteAllConfirm}>
-        <DialogContent className="bg-gray-900 border-red-500/50 text-white max-w-md">
+        <DialogContent className="bg-gray-900 border-gray-700">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-red-400">
-              <Trash2 className="h-5 w-5" />
+            <DialogTitle className="text-white flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-red-500" />
               Excluir Todos os Pendentes
             </DialogTitle>
             <DialogDescription className="text-gray-300">
@@ -2517,6 +2621,176 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                 <Trash2 className="h-4 w-4 mr-2" />
               )}
               Excluir Todos ({pendingCount})
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Save Preset Dialog */}
+      <Dialog open={showPresetDialog} onOpenChange={setShowPresetDialog}>
+        <DialogContent className="bg-gray-900 border-gray-700">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2">
+              <Save className="h-5 w-5 text-purple-400" />
+              Salvar Preset de Estilo
+            </DialogTitle>
+            <DialogDescription className="text-gray-300">
+              Salve as configurações atuais de estilo para reutilizar em outros carrosséis.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-white">Nome do Preset</Label>
+              <input
+                type="text"
+                value={presetName}
+                onChange={(e) => setPresetName(e.target.value)}
+                placeholder="Ex: Estilo Moderno Amarelo"
+                className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder:text-gray-500"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-white">Descrição (opcional)</Label>
+              <input
+                type="text"
+                value={presetDescription}
+                onChange={(e) => setPresetDescription(e.target.value)}
+                placeholder="Ex: Texto amarelo com sombra forte"
+                className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder:text-gray-500"
+              />
+            </div>
+            <div className="bg-purple-900/30 rounded-lg p-3">
+              <p className="text-xs text-purple-300 mb-2">Preview do estilo:</p>
+              <div className="flex flex-wrap gap-2 text-xs text-white">
+                <span className="bg-white/10 px-2 py-1 rounded">Cor: {textStyle.color}</span>
+                <span className="bg-white/10 px-2 py-1 rounded">Tamanho: {textStyle.fontSize}px</span>
+                <span className="bg-white/10 px-2 py-1 rounded">Fonte: {textStyle.fontFamily}</span>
+                <span className="bg-white/10 px-2 py-1 rounded">Posição: {textStyle.position}</span>
+              </div>
+            </div>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowPresetDialog(false)}
+              className="border-gray-600"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                if (!presetName.trim()) {
+                  toast.error("Digite um nome para o preset");
+                  return;
+                }
+                setSavingPreset(true);
+                createPresetMutation.mutate({
+                  name: presetName.trim(),
+                  description: presetDescription.trim() || undefined,
+                  styleConfig: textStyle,
+                });
+              }}
+              disabled={savingPreset || !presetName.trim()}
+              className="bg-purple-600 hover:bg-purple-500 text-white"
+            >
+              {savingPreset ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : (
+                <Save className="h-4 w-4 mr-2" />
+              )}
+              Salvar Preset
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Side by Side Preview Dialog */}
+      <Dialog open={showSideBySidePreview} onOpenChange={setShowSideBySidePreview}>
+        <DialogContent className="bg-gray-900 border-gray-700 max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2">
+              <Grid className="h-5 w-5 text-blue-400" />
+              Preview de Todos os Slides
+            </DialogTitle>
+            <DialogDescription className="text-gray-300">
+              Visualize todos os slides do carrossel lado a lado.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 py-4">
+            {editingCarousel && getCarouselSlideTypes(editingCarousel, generationMode).map((type, index) => {
+              const imageUrl = editingCarousel[`${type}ImageUrl`];
+              const text = editedTexts[type] || editingCarousel[`${type}Text`] || "";
+              const slideStyle = useIndividualStyles && slideStyles[type] ? slideStyles[type] : textStyle;
+              
+              return (
+                <div key={type} className="relative">
+                  <div className="text-xs text-purple-300 mb-1 text-center">{SLIDE_LABELS[type] || type}</div>
+                  <div 
+                    className="relative bg-gray-800 rounded-lg overflow-hidden"
+                    style={{ aspectRatio: "9/16" }}
+                  >
+                    {imageUrl ? (
+                      <img
+                        src={imageUrl}
+                        alt={type}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gray-700">
+                        <ImageIcon className="h-8 w-8 text-gray-500" />
+                      </div>
+                    )}
+                    {text && (
+                      <div
+                        className="absolute left-0 right-0 p-2"
+                        style={{
+                          [slideStyle.position === "top" ? "top" : slideStyle.position === "bottom" ? "bottom" : slideStyle.position === "top-center" ? "top" : slideStyle.position === "center-bottom" ? "bottom" : "top"]: slideStyle.position === "center" ? "50%" : slideStyle.position === "top-center" ? "15%" : slideStyle.position === "center-bottom" ? "15%" : "5%",
+                          transform: slideStyle.position === "center" ? "translateY(-50%)" : "none",
+                          width: `${slideStyle.textWidth || 100}%`,
+                          marginLeft: `${(100 - (slideStyle.textWidth || 100)) / 2}%`,
+                          paddingLeft: `${slideStyle.horizontalMargin || 0}px`,
+                          paddingRight: `${slideStyle.horizontalMargin || 0}px`,
+                        }}
+                      >
+                        <div
+                          className="rounded px-1 py-0.5"
+                          style={{
+                            backgroundColor: slideStyle.backgroundColor,
+                          }}
+                        >
+                          <p
+                            className="text-center break-words"
+                            style={{
+                              color: slideStyle.color,
+                              fontSize: `${Math.max(8, slideStyle.fontSize / 3)}px`,
+                              fontFamily: slideStyle.fontFamily,
+                              fontWeight: slideStyle.fontWeight === "normal" ? 400 : slideStyle.fontWeight === "bold" ? 700 : 800,
+                              lineHeight: slideStyle.lineHeight,
+                              textAlign: slideStyle.textAlign,
+                              textShadow: slideStyle.textShadow,
+                            }}
+                          >
+                            {text.length > 50 ? text.substring(0, 50) + "..." : text}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  {useIndividualStyles && slideStyles[type] && (
+                    <div className="absolute top-0 right-0 bg-yellow-500 rounded-full p-0.5">
+                      <Check className="h-2 w-2 text-black" />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <DialogFooter>
+            <Button
+              onClick={() => setShowSideBySidePreview(false)}
+              className="bg-purple-600 hover:bg-purple-500 text-white"
+            >
+              Fechar
             </Button>
           </DialogFooter>
         </DialogContent>

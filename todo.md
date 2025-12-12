@@ -788,3 +788,8 @@
 - [x] Manter opção de editar cada slide individualmente
 - [x] Toggle "Todos Iguais" / "Por Slide" para alternar entre modos
 - [x] Indicador visual (check) nos slides que têm estilo individual configurado
+
+## Presets e Cópia de Estilos
+- [x] Sistema de presets de estilo (salvar configurações favoritas)
+- [x] Copiar estilo entre carrosséis (via presets - salvar em um, aplicar em outro)
+- [x] Preview lado a lado de todos os slides (botão "Ver Todos")

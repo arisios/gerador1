@@ -19,7 +19,8 @@ import {
   carouselTemplates, InsertCarouselTemplate, CarouselTemplate,
   reelTemplates, InsertReelTemplate, ReelTemplate,
   projectImageTypes, InsertProjectImageType, ProjectImageType,
-  templatePrompts, InsertTemplatePrompt, TemplatePrompt
+  templatePrompts, InsertTemplatePrompt, TemplatePrompt,
+  stylePresets, InsertStylePreset, StylePreset
 } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
@@ -1248,3 +1249,70 @@ export async function deleteTemplatePrompt(id: number): Promise<void> {
   await db.delete(templatePrompts).where(eq(templatePrompts.id, id));
 }
 
+
+
+// ============ STYLE PRESETS FUNCTIONS ============
+
+export async function getStylePresetsByUser(userId: number): Promise<StylePreset[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(stylePresets).where(eq(stylePresets.userId, userId)).orderBy(desc(stylePresets.usageCount));
+}
+
+export async function getStylePresetById(id: number): Promise<StylePreset | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const results = await db.select().from(stylePresets).where(eq(stylePresets.id, id));
+  return results[0] || null;
+}
+
+export async function createStylePreset(data: Omit<InsertStylePreset, "id" | "createdAt" | "updatedAt">): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(stylePresets).values(data);
+  return result[0].insertId;
+}
+
+export async function updateStylePreset(id: number, data: Partial<InsertStylePreset>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(stylePresets).set(data).where(eq(stylePresets.id, id));
+}
+
+export async function deleteStylePreset(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(stylePresets).where(eq(stylePresets.id, id));
+}
+
+export async function incrementStylePresetUsage(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const preset = await getStylePresetById(id);
+  if (preset) {
+    await db.update(stylePresets).set({ usageCount: preset.usageCount + 1 }).where(eq(stylePresets.id, id));
+  }
+}
+
+export async function unsetDefaultStylePresets(userId: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(stylePresets).set({ isDefault: 0 }).where(eq(stylePresets.userId, userId));
+}
+
+export async function getDefaultStylePreset(userId: number): Promise<StylePreset | null> {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const results = await db.select().from(stylePresets).where(
+    and(eq(stylePresets.userId, userId), eq(stylePresets.isDefault, 1))
+  );
+  return results[0] || null;
+}

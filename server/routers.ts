@@ -3361,6 +3361,89 @@ Para cada grupo, forneça:
         return { success: true };
       }),
   }),
+
+  // ============ STYLE PRESETS ROUTE ============
+  stylePreset: router({
+    // List all presets for the current user
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getStylePresetsByUser(ctx.user.id);
+    }),
+
+    // Get a single preset by ID
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return db.getStylePresetById(input.id);
+      }),
+
+    // Create a new preset
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        description: z.string().optional(),
+        styleConfig: z.any(),
+        isDefault: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // If setting as default, unset other defaults first
+        if (input.isDefault) {
+          await db.unsetDefaultStylePresets(ctx.user.id);
+        }
+        const id = await db.createStylePreset({
+          userId: ctx.user.id,
+          name: input.name,
+          description: input.description || null,
+          styleConfig: input.styleConfig,
+          isDefault: input.isDefault || 0,
+          usageCount: 0,
+        });
+        return { id };
+      }),
+
+    // Update a preset
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().optional(),
+        description: z.string().optional(),
+        styleConfig: z.any().optional(),
+        isDefault: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // If setting as default, unset other defaults first
+        if (input.isDefault) {
+          await db.unsetDefaultStylePresets(ctx.user.id);
+        }
+        await db.updateStylePreset(input.id, {
+          name: input.name,
+          description: input.description,
+          styleConfig: input.styleConfig,
+          isDefault: input.isDefault,
+        });
+        return { success: true };
+      }),
+
+    // Delete a preset
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deleteStylePreset(input.id);
+        return { success: true };
+      }),
+
+    // Increment usage count
+    incrementUsage: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.incrementStylePresetUsage(input.id);
+        return { success: true };
+      }),
+
+    // Get default preset for user
+    getDefault: protectedProcedure.query(async ({ ctx }) => {
+      return db.getDefaultStylePreset(ctx.user.id);
+    }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
