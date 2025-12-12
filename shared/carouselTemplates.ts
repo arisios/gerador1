@@ -21,6 +21,50 @@ export interface CarouselTemplate {
   exampleNiches: string[];
 }
 
+// Templates específicos do Modo Rápido
+export const FAST_MODE_TEMPLATES: CarouselTemplate[] = [
+  {
+    id: "standard",
+    name: "Template Padrão",
+    description: "5 slides com estrutura completa para máximo engajamento",
+    icon: "📱",
+    slideCount: 5,
+    slides: [
+      { type: "hook", label: "Gancho", description: "Frase de impacto que mostra a dor vivida", imageType: "impacto" },
+      { type: "slide1", label: "Slide 1", description: "O problema/erro que a pessoa comete", imageType: "problema" },
+      { type: "slide2", label: "Slide 2", description: "A solução/virada descoberta", imageType: "solucao" },
+      { type: "msgSub", label: "Msg Sub", description: "Mensagem subliminar sobre o produto", imageType: "subliminar" },
+      { type: "cta", label: "CTA", description: "Pergunta de engajamento", imageType: "cta" },
+    ],
+    promptInstructions: `Crie um carrossel de 5 slides no formato padrão:
+- GANCHO: Frase de impacto mostrando a dor (1ª pessoa)
+- SLIDE 1: O problema/erro que a pessoa comete
+- SLIDE 2: A solução/virada descoberta
+- MSG SUB: Mensagem subliminar sobre o produto/solução
+- CTA: Pergunta de engajamento para gerar comentários`,
+    exampleNiches: ["Emagrecimento", "Finanças", "Saúde", "Produtividade"],
+  },
+  {
+    id: "before_after",
+    name: "Antes e Depois",
+    description: "3 slides de transformação com alto impacto visual",
+    icon: "🔄",
+    slideCount: 3,
+    slides: [
+      { type: "hook", label: "Gancho (Antes)", description: "Situação inicial, a dor vivida", imageType: "antes" },
+      { type: "transformation", label: "Transformação", description: "O processo de mudança, o que fez a diferença", imageType: "transformacao" },
+      { type: "result", label: "Resultado (Depois)", description: "O resultado final, a nova realidade", imageType: "depois" },
+    ],
+    promptInstructions: `Crie um carrossel de 3 slides no formato Antes e Depois:
+- GANCHO (ANTES): Mostre a situação inicial, a dor vivida (1ª pessoa)
+- TRANSFORMAÇÃO: O que mudou, o processo, a descoberta
+- RESULTADO (DEPOIS): O resultado alcançado, a nova realidade
+
+IMPORTANTE: Use linguagem emocional e de transformação.`,
+    exampleNiches: ["Emagrecimento", "Estética", "Finanças", "Carreira"],
+  },
+];
+
 export const CAROUSEL_TEMPLATES: CarouselTemplate[] = [
   {
     id: "educational",
@@ -165,7 +209,19 @@ export const CAROUSEL_TEMPLATES: CarouselTemplate[] = [
 ];
 
 export function getCarouselTemplate(templateId: string): CarouselTemplate | undefined {
+  // Primeiro busca nos templates do modo rápido
+  const fastTemplate = FAST_MODE_TEMPLATES.find(t => t.id === templateId);
+  if (fastTemplate) return fastTemplate;
+  // Depois busca nos templates gerais
   return CAROUSEL_TEMPLATES.find(t => t.id === templateId);
+}
+
+export function getFastModeTemplate(templateId: string): CarouselTemplate | undefined {
+  return FAST_MODE_TEMPLATES.find(t => t.id === templateId);
+}
+
+export function isFastModeTemplate(templateId: string): boolean {
+  return FAST_MODE_TEMPLATES.some(t => t.id === templateId);
 }
 
 export function getCarouselTemplateIds(): string[] {

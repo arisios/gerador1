@@ -16,6 +16,7 @@ import ProjectTemplates from "./pages/ProjectTemplates";
 import SmartImageBank from "./pages/SmartImageBank";
 import SelectMode from "./pages/SelectMode";
 import ProjectSelectMode from "./pages/ProjectSelectMode";
+import SelectFastTemplate from "./pages/SelectFastTemplate";
 
 function Router() {
   return (
@@ -23,6 +24,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/project/new" component={NewProject} />
       <Route path="/project/select-mode" component={SelectMode} />
+      <Route path="/project/fast-template" component={SelectFastTemplate} />
       <Route path="/project/quiz" component={ProjectQuiz} />
       <Route path="/project/:id" component={Project} />
       <Route path="/project/:id/discovery" component={ProjectDiscovery} />

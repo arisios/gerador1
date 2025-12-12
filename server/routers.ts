@@ -48,6 +48,7 @@ export const appRouter = router({
         solution: z.string().optional(),
         solutionDescription: z.string().optional(),
         templateType: z.string().optional(),
+        fastTemplate: z.enum(["standard", "before_after"]).optional(), // Template do modo rápido
         generationMode: z.enum(["fast", "assertive"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
@@ -58,7 +59,7 @@ export const appRouter = router({
           nicheDescription: input.nicheDescription || null,
           solution: input.solution || null,
           solutionDescription: input.solutionDescription || null,
-          templateType: input.templateType || "educational",
+          templateType: input.fastTemplate || input.templateType || "educational",
           generationMode: input.generationMode || "fast",
           status: "quiz",
           totalCarousels: 0,
@@ -390,8 +391,9 @@ Responda APENAS em JSON válido:
         const templateType = (project as any).templateType || "educational";
         
         // Import carousel templates
-        const { getCarouselTemplate, CAROUSEL_TEMPLATES } = await import("../shared/carouselTemplates");
+        const { getCarouselTemplate, CAROUSEL_TEMPLATES, isFastModeTemplate } = await import("../shared/carouselTemplates");
         const template = getCarouselTemplate(templateType) || CAROUSEL_TEMPLATES[0];
+        const isBeforeAfterTemplate = templateType === "before_after";
         
         // Get all pains for full context
         const allPains = await db.getPainsByProject(input.projectId);
@@ -413,6 +415,7 @@ Responda APENAS em JSON válido:
           msgSubText: string;
           ctaText: string;
           status: "pending" | "approved" | "rejected";
+          templateType?: string;
         }> = [];
         
         for (const pain of input.pains) {
@@ -422,7 +425,69 @@ Responda APENAS em JSON válido:
           
           const solutionContext = solution ? `\nSOLUÇÃO/PRODUTO: ${solution}${solutionDescription ? `\nDESCRIÇÃO DO PRODUTO: ${solutionDescription}` : ""}` : "";
           
-          const prompt = `Você é um especialista em criar conteúdo viral para TikTok no estilo de carrosséis.
+          // Prompt diferente para template before_after (3 slides)
+          const prompt = isBeforeAfterTemplate ? `Você é um especialista em criar conteúdo viral para TikTok no estilo de carrosséis de TRANSFORMAÇÃO.
+
+=== TIPO DE CARROSSEL ===
+TIPO: Antes e Depois (before_after)
+DESCRIÇÃO: 3 slides de transformação com alto impacto visual
+ESTRUTURA (3 slides):
+- Gancho (Antes): Situação inicial, a dor vivida
+- Transformação: O processo de mudança, o que fez a diferença
+- Resultado (Depois): O resultado final, a nova realidade
+
+=== CONTEXTO DO PROJETO ===
+NICHO: ${niche}${solutionContext}
+
+TODAS AS DORES DO PÚBLICO-ALVO:
+${painsContext}
+
+=== TAREFA ===
+Crie ${pain.count} carrosséis de TRANSFORMAÇÃO (Antes e Depois) focados na dor: "${pain.painName}"
+Descrição da dor: ${painDescription}
+
+Cada carrossel deve ter EXATAMENTE 3 textos:
+
+1. TÍTULO VIRAL: Um título chamativo sobre a transformação (máximo 60 caracteres)
+   - Use gatilhos como "Antes eu...", "Minha transformação...", "De X para Y"
+
+2. DESCRIÇÃO/LEGENDA: Legenda para TikTok (máximo 200 caracteres)
+   - Emojis relevantes ao nicho ${niche}
+   - Hashtags do nicho
+   - CTA sutil para salvar/compartilhar
+
+3. GANCHO (ANTES): Situação INICIAL, a dor vivida (máximo 100 caracteres)
+   - Descreva como era ANTES da transformação
+   - Use emoção: frustração, dor, problema
+
+4. TRANSFORMAÇÃO: O que mudou, o processo (máximo 150 caracteres)
+${solution ? `   - Mencione que descobriu/usou "${solution}" como solução
+   - Destaque o momento da virada` : "   - O que fez a diferença\n   - O processo de mudança"}
+
+5. RESULTADO (DEPOIS): O resultado alcançado (máximo 150 caracteres)
+   - Descreva a nova realidade
+   - Mostre os benefícios conquistados
+${solution ? `   - Relacione com o uso de "${solution}"` : ""}
+
+REGRAS:
+- Todos os textos em PRIMEIRA PESSOA
+- Cada carrossel deve ser ÚNICO e DIFERENTE
+- Use vocabulário do nicho ${niche}
+- Foco em TRANSFORMAÇÃO e RESULTADO
+${solution ? `- O produto "${solution}" deve ser apresentado como A SOLUÇÃO` : ""}
+
+Responda APENAS em JSON válido:
+{
+  "carousels": [
+    {
+      "title": "título viral do carrossel",
+      "description": "descrição/legenda com emojis e hashtags",
+      "hook": "texto do gancho (ANTES)",
+      "transformation": "texto da transformação",
+      "result": "texto do resultado (DEPOIS)"
+    }
+  ]
+}` : `Você é um especialista em criar conteúdo viral para TikTok no estilo de carrosséis.
 
 === TIPO DE CARROSSEL ===
 TIPO: ${template.name} (${template.id})
@@ -503,6 +568,61 @@ Responda APENAS em JSON válido:
   ]
 }`;
 
+          // Schema diferente para before_after (3 slides) vs standard (5 slides)
+          const jsonSchema = isBeforeAfterTemplate ? {
+            name: "carousel_generation_before_after",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                carousels: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      description: { type: "string" },
+                      hook: { type: "string" },
+                      transformation: { type: "string" },
+                      result: { type: "string" }
+                    },
+                    required: ["title", "description", "hook", "transformation", "result"],
+                    additionalProperties: false
+                  }
+                }
+              },
+              required: ["carousels"],
+              additionalProperties: false
+            }
+          } : {
+            name: "carousel_generation",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                carousels: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      description: { type: "string" },
+                      hook: { type: "string" },
+                      slide1: { type: "string" },
+                      slide2: { type: "string" },
+                      msgSub: { type: "string" },
+                      cta: { type: "string" }
+                    },
+                    required: ["title", "description", "hook", "slide1", "slide2", "msgSub", "cta"],
+                    additionalProperties: false
+                  }
+                }
+              },
+              required: ["carousels"],
+              additionalProperties: false
+            }
+          };
+
           const response = await invokeLLM({
             messages: [
               { role: "system", content: "Você é um copywriter especializado em conteúdo viral para TikTok. Responda sempre em JSON válido." },
@@ -510,57 +630,53 @@ Responda APENAS em JSON válido:
             ],
             response_format: {
               type: "json_schema",
-              json_schema: {
-                name: "carousel_generation",
-                strict: true,
-                schema: {
-                  type: "object",
-                  properties: {
-                    carousels: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        properties: {
-                          title: { type: "string" },
-                          description: { type: "string" },
-                          hook: { type: "string" },
-                          slide1: { type: "string" },
-                          slide2: { type: "string" },
-                          msgSub: { type: "string" },
-                          cta: { type: "string" }
-                        },
-                        required: ["title", "description", "hook", "slide1", "slide2", "msgSub", "cta"],
-                        additionalProperties: false
-                      }
-                    }
-                  },
-                  required: ["carousels"],
-                  additionalProperties: false
-                }
-              }
+              json_schema: jsonSchema
             }
           });
 
 const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') continue;
 
-          const parsed = JSON.parse(content) as { carousels: Array<{ title: string; description: string; hook: string; slide1: string; slide2: string; msgSub: string; cta: string }> };
-          
-          parsed.carousels.forEach((carousel, index) => {
-            allCarousels.push({
-              projectId: input.projectId,
-              painId: pain.painId,
-              number: `${pain.painId}.${index + 1}`,
-              title: carousel.title,
-              description: carousel.description,
-              hookText: carousel.hook,
-              slide1Text: carousel.slide1,
-              slide2Text: carousel.slide2,
-              msgSubText: carousel.msgSub,
-              ctaText: carousel.cta,
-              status: "pending",
+          // Parsing diferente para before_after vs standard
+          if (isBeforeAfterTemplate) {
+            const parsed = JSON.parse(content) as { carousels: Array<{ title: string; description: string; hook: string; transformation: string; result: string }> };
+            
+            parsed.carousels.forEach((carousel, index) => {
+              allCarousels.push({
+                projectId: input.projectId,
+                painId: pain.painId,
+                number: `${pain.painId}.${index + 1}`,
+                title: carousel.title,
+                description: carousel.description,
+                hookText: carousel.hook,
+                slide1Text: carousel.transformation, // Transformação vai no slide1
+                slide2Text: carousel.result, // Resultado vai no slide2
+                msgSubText: "", // Não usado no before_after
+                ctaText: "", // Não usado no before_after
+                status: "pending",
+                templateType: "before_after",
+              });
             });
-          });
+          } else {
+            const parsed = JSON.parse(content) as { carousels: Array<{ title: string; description: string; hook: string; slide1: string; slide2: string; msgSub: string; cta: string }> };
+            
+            parsed.carousels.forEach((carousel, index) => {
+              allCarousels.push({
+                projectId: input.projectId,
+                painId: pain.painId,
+                number: `${pain.painId}.${index + 1}`,
+                title: carousel.title,
+                description: carousel.description,
+                hookText: carousel.hook,
+                slide1Text: carousel.slide1,
+                slide2Text: carousel.slide2,
+                msgSubText: carousel.msgSub,
+                ctaText: carousel.cta,
+                status: "pending",
+                templateType: "standard",
+              });
+            });
+          }
         }
         
         await db.createCarousels(allCarousels);

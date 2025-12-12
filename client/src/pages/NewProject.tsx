@@ -71,9 +71,11 @@ export default function NewProject() {
   const searchString = useSearch();
   const urlParams = new URLSearchParams(searchString);
   const modeFromUrl = urlParams.get('mode') as "fast" | "assertive" | null;
+  const templateFromUrl = urlParams.get('template');
   
-  const [step, setStep] = useState<"template" | "details">("template");
-  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  // No modo rápido com template definido, pula direto para detalhes
+  const [step, setStep] = useState<"template" | "details">(modeFromUrl === "fast" && templateFromUrl ? "details" : "template");
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(templateFromUrl || null);
   const [name, setName] = useState("");
   const [niche, setNiche] = useState("");
   const [solution, setSolution] = useState("");
@@ -101,7 +103,8 @@ export default function NewProject() {
       niche, 
       solution: solution || undefined, 
       solutionDescription: solutionDescription || undefined,
-      templateType: selectedTemplate || "educational",
+      templateType: selectedTemplate || templateFromUrl || "educational",
+      fastTemplate: (templateFromUrl === "standard" || templateFromUrl === "before_after") ? templateFromUrl : undefined,
       generationMode: generationMode,
     });
   };

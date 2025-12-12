@@ -23,10 +23,13 @@ const CAROUSEL_TEMPLATES = [
   { id: "tutorial", name: "Tutorial", slides: 5, description: "Gancho → Passo 1 → Passo 2 → Passo 3 → CTA" },
   { id: "mito_verdade", name: "Mito vs Verdade", slides: 5, description: "Gancho → Mito 1 → Verdade 1 → Mito 2 → Verdade 2" },
   { id: "comparativo", name: "Comparativo", slides: 4, description: "Gancho → Opção A → Opção B → Conclusão" },
+  // Templates do Modo Rápido
+  { id: "standard", name: "Padrão (Modo Rápido)", slides: 5, description: "Gancho → Slide 1 → Slide 2 → Msg Sub → CTA" },
+  { id: "before_after", name: "Antes e Depois (Modo Rápido)", slides: 3, description: "Gancho (Antes) → Transformação → Resultado (Depois)" },
 ];
 
 // Tipos de imagem por posição no slide
-const SLIDE_IMAGE_TYPES = {
+const SLIDE_IMAGE_TYPES: Record<string, { label: string; description: string }> = {
   hook: { label: "GANCHO", description: "Imagem de impacto visual para capturar atenção" },
   slide1: { label: "SLIDE 1", description: "Imagem que ilustra o problema ou contexto" },
   slide2: { label: "SLIDE 2", description: "Imagem que mostra a solução ou benefício" },
@@ -35,6 +38,9 @@ const SLIDE_IMAGE_TYPES = {
   slide5: { label: "SLIDE 5", description: "Imagem de apoio ou continuação" },
   msgSub: { label: "MSG SUB", description: "Mockup de celular ou screenshot do produto" },
   cta: { label: "CTA", description: "Imagem de resultado positivo ou chamada para ação" },
+  // Tipos específicos para template before_after
+  transformation: { label: "TRANSFORMAÇÃO", description: "Imagem que mostra o processo de mudança" },
+  result: { label: "RESULTADO", description: "Imagem que mostra o resultado final (depois)" },
 };
 
 interface TemplateStats {
@@ -147,11 +153,21 @@ export default function SmartImageBank() {
         const imagesNeededPerType = Math.ceil(carouselCount / 3);
         
         // Definir quais tipos de slide este template usa
-        const slideTypes = ["hook"];
-        for (let i = 1; i < slideCount - 1; i++) {
-          slideTypes.push(`slide${i}`);
+        let slideTypes: string[] = [];
+        if (templateType === "before_after") {
+          // Template before_after usa: hook (antes), transformation, result (depois)
+          slideTypes = ["hook", "transformation", "result"];
+        } else if (templateType === "standard") {
+          // Template standard usa: hook, slide1, slide2, msgSub, cta
+          slideTypes = ["hook", "slide1", "slide2", "msgSub", "cta"];
+        } else {
+          // Outros templates
+          slideTypes = ["hook"];
+          for (let i = 1; i < slideCount - 1; i++) {
+            slideTypes.push(`slide${i}`);
+          }
+          slideTypes.push("msgSub", "cta");
         }
-        slideTypes.push("msgSub", "cta");
         
         slideTypes.forEach(type => {
           imagesPerSlide[type] = imagesNeededPerType;

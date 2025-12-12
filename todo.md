@@ -803,3 +803,13 @@
 - [x] Incorporar nova logo como favicon/ícone do app
 - [x] Renomear projeto para "Gerador de Conteúdo"
 - [x] Atualizar título no header
+
+## Template Antes e Depois (Modo Rápido)
+- [x] Criar tela de seleção de template após escolher modo rápido
+- [x] Renomear template atual para "Template Padrão (5 slides)"
+- [x] Criar Template "Antes e Depois" com 3 slides (Gancho/Antes, Transformação, Resultado/Depois)
+- [x] Atualizar schema do banco para suportar templateType
+- [x] Adaptar geração de textos para template de 3 slides
+- [x] Adaptar banco de imagens para 3 categorias (gancho, transformação, resultado)
+- [x] Adaptar montagem para funcionar com 3 slides
+- [x] Testar fluxo completo do novo template

@@ -29,6 +29,9 @@ interface AssemblyStepProps {
 // Tipos de slide fixos (fallback para carrosséis antigos)
 const SLIDE_TYPES = ["hook", "slide1", "slide2", "msgSub", "cta"] as const;
 
+// Tipos de slide para template before_after (3 slides)
+const BEFORE_AFTER_SLIDE_TYPES = ["hook", "transformation", "result"] as const;
+
 // Labels para todos os tipos de slide possíveis
 const SLIDE_LABELS: Record<string, string> = {
   hook: "GANCHO",
@@ -39,12 +42,21 @@ const SLIDE_LABELS: Record<string, string> = {
   slide5: "SLIDE 5",
   msgSub: "MSG SUB",
   cta: "CTA",
+  // Labels para template before_after
+  transformation: "TRANSFORMAÇÃO",
+  result: "RESULTADO",
 };
 
 // Função para obter os tipos de slide de um carrossel baseado no conteúdo e modo
 const getCarouselSlideTypes = (carousel: any, mode: "fast" | "assertive" = "fast"): string[] => {
-  // No modo rápido, sempre retorna os 5 slides fixos
-  if (mode === "fast") {
+  // Verificar se é template before_after
+  const templateType = carousel?.templateType;
+  if (templateType === "before_after") {
+    return BEFORE_AFTER_SLIDE_TYPES as unknown as string[];
+  }
+  
+  // No modo rápido com template standard, retorna os 5 slides fixos
+  if (mode === "fast" || templateType === "standard") {
     return SLIDE_TYPES as unknown as string[];
   }
   
@@ -600,6 +612,9 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
       case "slide2": return carousel.slide2ImageUrl || null;
       case "msgSub": return carousel.msgSubImageUrl || null;
       case "cta": return carousel.ctaImageUrl || null;
+      // Casos para template before_after
+      case "transformation": return carousel.slide1ImageUrl || null; // Transformação usa slide1ImageUrl
+      case "result": return carousel.slide2ImageUrl || null; // Resultado usa slide2ImageUrl
       default: return null;
     }
   };
@@ -613,6 +628,9 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
       case "slide2": return carousel.slide2Text || "";
       case "msgSub": return carousel.msgSubText || "";
       case "cta": return carousel.ctaText || "";
+      // Casos para template before_after
+      case "transformation": return carousel.slide1Text || ""; // Transformação está armazenada em slide1Text
+      case "result": return carousel.slide2Text || ""; // Resultado está armazenado em slide2Text
       default: return "";
     }
   };
@@ -620,12 +638,22 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
   // Count how many slides have images
   const countSlidesWithImages = (carousel: any): number => {
     if (!carousel) return 0;
+    const templateType = carousel.templateType;
     let count = 0;
-    if (carousel.hookImageUrl) count++;
-    if (carousel.slide1ImageUrl) count++;
-    if (carousel.slide2ImageUrl) count++;
-    if (carousel.msgSubImageUrl) count++;
-    if (carousel.ctaImageUrl) count++;
+    
+    if (templateType === "before_after") {
+      // Template before_after usa 3 slides
+      if (carousel.hookImageUrl) count++;
+      if (carousel.slide1ImageUrl) count++; // Transformação
+      if (carousel.slide2ImageUrl) count++; // Resultado
+    } else {
+      // Template standard ou outros usa 5 slides
+      if (carousel.hookImageUrl) count++;
+      if (carousel.slide1ImageUrl) count++;
+      if (carousel.slide2ImageUrl) count++;
+      if (carousel.msgSubImageUrl) count++;
+      if (carousel.ctaImageUrl) count++;
+    }
     return count;
   };
 

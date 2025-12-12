@@ -118,7 +118,7 @@ export default function SelectMode() {
               "bg-white/10 border-2 border-yellow-500/50 text-white cursor-pointer transition-all hover:scale-105 hover:border-yellow-500",
               "group"
             )}
-            onClick={() => navigate("/project/new?mode=fast")}
+            onClick={() => navigate("/project/fast-template")}
           >
             <CardHeader className="text-center pb-4">
               <div className="w-20 h-20 rounded-full bg-yellow-500/20 flex items-center justify-center mx-auto mb-4 group-hover:bg-yellow-500/30 transition-colors">
