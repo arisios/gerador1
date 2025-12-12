@@ -69,6 +69,7 @@ export default function SelectFastTemplate() {
   // Parâmetros da URL para projetos existentes
   const projectIdFromUrl = urlParams.get('projectId');
   const batchIdFromUrl = urlParams.get('batchId');
+  const batchNameFromUrl = urlParams.get('batchName');
   const isExistingProject = !!projectIdFromUrl;
   
   const [isUpdating, setIsUpdating] = useState(false);
@@ -166,7 +167,7 @@ export default function SelectFastTemplate() {
           </p>
           {isExistingProject && batchIdFromUrl && (
             <p className="text-sm text-yellow-400 mt-2">
-              Criando novo lote de conteúdo
+              Criando novo lote: <span className="font-semibold">{batchNameFromUrl ? decodeURIComponent(batchNameFromUrl) : batchIdFromUrl}</span>
             </p>
           )}
         </div>

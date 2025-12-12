@@ -26,13 +26,14 @@ export default function ProjectSelectMode() {
 
   // Mutation para iniciar novo lote de conteúdo
   const startNewBatch = trpc.project.startNewBatch.useMutation({
-    onSuccess: (data: { batchId: string }, variables: { id: number; mode: "fast" | "assertive"; batchName?: string }) => {
+    onSuccess: (data: { batchId: string; batchName: string }, variables: { id: number; mode: "fast" | "assertive"; batchName?: string }) => {
+      const encodedName = encodeURIComponent(data.batchName);
       if (variables.mode === "fast") {
         toast.success("Novo lote criado! Escolha o template...");
-        navigate(`/project/fast-template?projectId=${projectId}&batchId=${data.batchId}`);
+        navigate(`/project/fast-template?projectId=${projectId}&batchId=${data.batchId}&batchName=${encodedName}`);
       } else {
         toast.success("Novo lote criado! Vamos descobrir novas dores...");
-        navigate(`/project/${projectId}/discovery?batchId=${data.batchId}`);
+        navigate(`/project/${projectId}/discovery?batchId=${data.batchId}&batchName=${encodedName}`);
       }
     },
     onError: (error: { message: string }) => {

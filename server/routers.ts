@@ -108,11 +108,18 @@ export const appRouter = router({
       }))
       .mutation(async ({ input }) => {
         // Atualizar template do projeto e status para discovery
-        await db.updateProject(input.id, { 
+        // Se tiver batchId, também atualizar o currentBatchId
+        const updateData: any = { 
           templateType: input.templateType,
           status: "discovery" 
-        });
-        return { success: true, templateType: input.templateType };
+        };
+        
+        if (input.batchId) {
+          updateData.currentBatchId = input.batchId;
+        }
+        
+        await db.updateProject(input.id, updateData);
+        return { success: true, templateType: input.templateType, batchId: input.batchId };
       }),
 
     // Iniciar novo lote de conteúdo em projeto existente
