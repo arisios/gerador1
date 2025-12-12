@@ -1,0 +1,110 @@
+{
+  "query": "SELECT id, title, status, isFinalized, batchId, slideCount, \n       CASE WHEN hookImageUrl IS NOT NULL THEN 'SIM' ELSE 'NAO' END as temGancho,\n       CASE WHEN slide1ImageUrl IS NOT NULL THEN 'SIM' ELSE 'NAO' END as temSlide1\nFROM carousels \nWHERE projectId = 120001 \nORDER BY id DESC \nLIMIT 10;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT id, title, status, isFinalized, batchId, slideCount, \n       CASE WHEN hookImageUrl IS NOT NULL THEN 'SIM' ELSE 'NAO' END as temGancho,\n       CASE WHEN slide1ImageUrl IS NOT NULL THEN 'SIM' ELSE 'NAO' END as temSlide1\nFROM carousels \nWHERE projectId = 120001 \nORDER BY id DESC \nLIMIT 10;",
+  "rows": [
+    {
+      "id": "810018",
+      "title": "De pet doente a pet feliz e sem custos!",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    },
+    {
+      "id": "810017",
+      "title": "O segredo para um pet saudável e barato",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    },
+    {
+      "id": "810016",
+      "title": "Meu pet parou de ir ao pronto-socorro!",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    },
+    {
+      "id": "810015",
+      "title": "De desespero a alívio financeiro 🙏",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    },
+    {
+      "id": "810014",
+      "title": "A virada de chave na saúde do meu cão",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    },
+    {
+      "id": "810013",
+      "title": "Chega de endividamento por causa do pet!",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    },
+    {
+      "id": "810012",
+      "title": "Meu pet parou de engordar e eu de pagar!",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    },
+    {
+      "id": "810011",
+      "title": "Como evitei uma cirurgia caríssima!",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    },
+    {
+      "id": "810010",
+      "title": "O erro que custava R$ 1000/mês 😱",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    },
+    {
+      "id": "810009",
+      "title": "De pet gordinho a pet atleta em 3 meses!",
+      "status": "approved",
+      "isFinalized": "1",
+      "batchId": "20251212220523",
+      "slideCount": "3",
+      "temGancho": "SIM",
+      "temSlide1": "SIM"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\ttitle\tstatus\tisFinalized\tbatchId\tslideCount\ttemGancho\ttemSlide1\n810018\tDe pet doente a pet feliz e sem custos!\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n810017\tO segredo para um pet saudável e barato\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n810016\tMeu pet parou de ir ao pronto-socorro!\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n810015\tDe desespero a alívio financeiro 🙏\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n810014\tA virada de chave na saúde do meu cão\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n810013\tChega de endividamento por causa do pet!\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n810012\tMeu pet parou de engordar e eu de pagar!\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n810011\tComo evitei uma cirurgia caríssima!\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n810010\tO erro que custava R$ 1000/mês 😱\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n810009\tDe pet gordinho a pet atleta em 3 meses!\tapproved\t1\t20251212220523\t3\tSIM\tSIM\n",
+  "stderr": "",
+  "execution_time_ms": 53
+}

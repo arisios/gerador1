@@ -1866,9 +1866,9 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
   assembly: router({
     // Auto-assign images to carousels
     autoAssign: protectedProcedure
-      .input(z.object({ projectId: z.number() }))
+      .input(z.object({ projectId: z.number(), batchId: z.string().optional() }))
       .mutation(async ({ input }) => {
-        const count = await db.autoAssignImagesToCarousels(input.projectId);
+        const count = await db.autoAssignImagesToCarousels(input.projectId, input.batchId);
         return { assigned: count };
       }),
 

@@ -600,21 +600,37 @@ export async function deleteAllPendingCarousels(projectId: number): Promise<numb
   return pending.length;
 }
 
-export async function autoAssignImagesToCarousels(projectId: number): Promise<number> {
+export async function autoAssignImagesToCarousels(projectId: number, batchId?: string): Promise<number> {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   
-  // Get all approved carousels without images
+  // Get all approved carousels without images (filtered by batchId if provided)
   const pendingCarousels = await db.select().from(carousels).where(
     and(
       eq(carousels.projectId, projectId),
       eq(carousels.status, "approved"),
-      eq(carousels.isFinalized, 0)
+      eq(carousels.isFinalized, 0),
+      batchId ? eq(carousels.batchId, batchId) : undefined
     )
   );
   
-  // Get all images for this project
-  const projectImages = await db.select().from(images).where(eq(images.projectId, projectId));
+  // Get all images for this project (filtered by batchId if provided, with fallback to images without batchId)
+  let projectImages = await db.select().from(images).where(
+    and(
+      eq(images.projectId, projectId),
+      batchId ? eq(images.batchId, batchId) : undefined
+    )
+  );
+  
+  // Fallback: if no images with batchId, get images without batchId
+  if (projectImages.length === 0 && batchId) {
+    projectImages = await db.select().from(images).where(
+      and(
+        eq(images.projectId, projectId),
+        isNull(images.batchId)
+      )
+    );
+  }
   
   // Group images by type
   const imagesByType: Record<string, typeof projectImages> = {

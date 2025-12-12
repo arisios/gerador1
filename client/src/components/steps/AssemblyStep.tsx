@@ -570,7 +570,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
       toast.info("Atribuindo imagens aos carrosséis...");
       setAutoProgress(50);
       
-      const result = await autoAssign.mutateAsync({ projectId });
+      const result = await autoAssign.mutateAsync({ projectId, batchId: project?.currentBatchId || undefined });
       setAutoProgress(100);
       
       if (result.assigned === 0) {

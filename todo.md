@@ -879,3 +879,7 @@
 - [x] FEATURE: Migrar imagens antigas para seus lotes corretos (CONCLUÍDO: imagens migradas via SQL)
 
 - [x] BUG: Erro "Nenhum carrossel foi montado" mesmo com imagens disponíveis (CORRIGIDO: auto-seleção do primeiro lote com carrosséis ao entrar no projeto)
+
+- [x] BUG: Carrosséis montados não aparecem após a montagem (CORRIGIDO: autoAssignImagesToCarousels agora filtra por batchId)
+- [x] FEATURE: Mostrar lista de lotes após os carrosséis serem montados (JÁ IMPLEMENTADO: seletor de lotes no header com botão "Trocar Lote")
+- [x] MELHORIA: Usar nome do lote preenchido para identificação na lista (JÁ IMPLEMENTADO: batchName exibido na lista de lotes)
