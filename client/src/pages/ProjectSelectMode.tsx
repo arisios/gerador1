@@ -1,17 +1,22 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, Sparkles, Zap, Target, ArrowRight, ArrowLeft } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Loader2, Sparkles, Zap, Target, ArrowRight, ArrowLeft, Layers, RefreshCw } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { useState } from "react";
 
 export default function ProjectSelectMode() {
   const { loading, isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
   const params = useParams<{ id: string }>();
   const projectId = parseInt(params.id || "0");
+  const [batchName, setBatchName] = useState("");
+  const [selectedMode, setSelectedMode] = useState<"fast" | "assertive" | null>(null);
 
   // Buscar dados do projeto
   const { data: project, isLoading: projectLoading } = trpc.project.get.useQuery(
@@ -19,24 +24,25 @@ export default function ProjectSelectMode() {
     { enabled: projectId > 0 && isAuthenticated }
   );
 
-  // Mutation para atualizar o modo de geração
-  const updateMode = trpc.project.updateMode.useMutation({
-    onSuccess: (_: unknown, variables: { id: number; mode: "fast" | "assertive" }) => {
+  // Mutation para iniciar novo lote de conteúdo
+  const startNewBatch = trpc.project.startNewBatch.useMutation({
+    onSuccess: (data: { batchId: string }, variables: { id: number; mode: "fast" | "assertive"; batchName?: string }) => {
       if (variables.mode === "fast") {
-        toast.success("Modo Rápido selecionado! Vamos criar seus carrosséis...");
-        navigate(`/project/${projectId}`);
+        toast.success("Novo lote criado! Escolha o template...");
+        navigate(`/project/fast-template?projectId=${projectId}&batchId=${data.batchId}`);
       } else {
-        toast.success("Modo Assertivo selecionado! Vamos descobrir as dores do seu público...");
-        navigate(`/project/${projectId}/discovery`);
+        toast.success("Novo lote criado! Vamos descobrir novas dores...");
+        navigate(`/project/${projectId}/discovery?batchId=${data.batchId}`);
       }
     },
     onError: (error: { message: string }) => {
-      toast.error("Erro ao atualizar modo: " + error.message);
+      toast.error("Erro ao criar novo lote: " + error.message);
     },
   });
 
   const handleSelectMode = (mode: "fast" | "assertive") => {
-    updateMode.mutate({ id: projectId, mode });
+    const name = batchName.trim() || `Lote ${new Date().toLocaleDateString('pt-BR')}`;
+    startNewBatch.mutate({ id: projectId, mode, batchName: name });
   };
 
   if (loading || projectLoading) {
@@ -57,7 +63,7 @@ export default function ProjectSelectMode() {
       <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link href="/">
+            <Link href={`/project/${projectId}`}>
               <Button variant="ghost" size="icon" className="text-white hover:bg-white/10">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
@@ -67,6 +73,9 @@ export default function ProjectSelectMode() {
               <span className="text-xl font-bold text-white">
                 {project?.name || "Projeto"}
               </span>
+              <span className="px-2 py-1 bg-green-500/20 text-green-300 text-xs rounded-full">
+                Novo Conteúdo
+              </span>
             </div>
           </div>
         </div>
@@ -74,13 +83,40 @@ export default function ProjectSelectMode() {
 
       {/* Main Content */}
       <main className="container mx-auto px-4 py-12 max-w-4xl">
-        <div className="text-center mb-12">
+        <div className="text-center mb-8">
+          <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
+            <RefreshCw className="h-8 w-8 text-green-400" />
+          </div>
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-            Escolha o Modo de Geração
+            Criar Novo Conteúdo
           </h1>
           <p className="text-xl text-purple-200">
-            Como você quer criar os carrosséis para <span className="text-yellow-400 font-semibold">{project?.name}</span>?
+            Adicione mais carrosséis ao projeto <span className="text-yellow-400 font-semibold">{project?.name}</span>
           </p>
+          <p className="text-sm text-purple-300 mt-2">
+            O banco de imagens existente será reutilizado automaticamente
+          </p>
+        </div>
+
+        {/* Nome do Lote */}
+        <div className="max-w-md mx-auto mb-8">
+          <Card className="bg-white/10 border-white/20">
+            <CardContent className="pt-6">
+              <Label htmlFor="batchName" className="text-white mb-2 block">
+                Nome do Lote (opcional)
+              </Label>
+              <Input
+                id="batchName"
+                placeholder={`Ex: Campanha ${new Date().toLocaleDateString('pt-BR', { month: 'long' })}`}
+                value={batchName}
+                onChange={(e) => setBatchName(e.target.value)}
+                className="bg-white/10 border-white/20 text-white placeholder:text-purple-300"
+              />
+              <p className="text-xs text-purple-300 mt-2">
+                Ajuda a organizar seus conteúdos por campanha ou período
+              </p>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="grid md:grid-cols-2 gap-8">
@@ -89,7 +125,7 @@ export default function ProjectSelectMode() {
             className={cn(
               "bg-white/10 border-2 border-yellow-500/50 text-white cursor-pointer transition-all hover:scale-105 hover:border-yellow-500",
               "group",
-              updateMode.isPending && "opacity-50 pointer-events-none"
+              startNewBatch.isPending && "opacity-50 pointer-events-none"
             )}
             onClick={() => handleSelectMode("fast")}
           >
@@ -104,43 +140,36 @@ export default function ProjectSelectMode() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="bg-white/5 rounded-lg p-4">
-                <h4 className="font-semibold text-white mb-2">Estrutura Fixa:</h4>
+                <h4 className="font-semibold text-white mb-2">Templates Disponíveis:</h4>
                 <div className="flex flex-wrap gap-2 justify-center">
-                  <span className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300 text-sm">Gancho</span>
-                  <span className="text-white/40">→</span>
-                  <span className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300 text-sm">Slide 1</span>
-                  <span className="text-white/40">→</span>
-                  <span className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300 text-sm">Slide 2</span>
-                  <span className="text-white/40">→</span>
-                  <span className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300 text-sm">Msg Sub</span>
-                  <span className="text-white/40">→</span>
-                  <span className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300 text-sm">CTA</span>
+                  <span className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300 text-sm">Padrão (5 slides)</span>
+                  <span className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300 text-sm">Antes/Depois (3 slides)</span>
                 </div>
               </div>
               
               <ul className="space-y-2 text-purple-200">
                 <li className="flex items-center gap-2">
                   <span className="text-green-400">✓</span>
-                  5 slides por carrossel
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-400">✓</span>
                   Geração rápida e direta
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="text-green-400">✓</span>
-                  Ideal para iniciantes
+                  Reutiliza dores existentes
+                </li>
+                <li className="flex items-center gap-2">
+                  <span className="text-green-400">✓</span>
+                  Ideal para produção em escala
                 </li>
               </ul>
 
               <Button 
                 className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold mt-4 group-hover:scale-105 transition-transform"
-                disabled={updateMode.isPending}
+                disabled={startNewBatch.isPending}
               >
-                {updateMode.isPending ? (
+                {startNewBatch.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : null}
-                Começar no Modo Rápido
+                Criar com Modo Rápido
                 <ArrowRight className="h-4 w-4 ml-2" />
               </Button>
             </CardContent>
@@ -151,7 +180,7 @@ export default function ProjectSelectMode() {
             className={cn(
               "bg-white/10 border-2 border-green-500/50 text-white cursor-pointer transition-all hover:scale-105 hover:border-green-500",
               "group",
-              updateMode.isPending && "opacity-50 pointer-events-none"
+              startNewBatch.isPending && "opacity-50 pointer-events-none"
             )}
             onClick={() => handleSelectMode("assertive")}
           >
@@ -161,7 +190,7 @@ export default function ProjectSelectMode() {
               </div>
               <CardTitle className="text-3xl text-green-400">Modo Assertivo</CardTitle>
               <CardDescription className="text-purple-200 text-lg">
-                Templates variados e personalizados
+                Descobrir novas dores e templates
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -171,15 +200,14 @@ export default function ProjectSelectMode() {
                   <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">Educativo</span>
                   <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">Lista</span>
                   <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">Storytelling</span>
-                  <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">Antes/Depois</span>
-                  <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">+3 mais</span>
+                  <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">+4 mais</span>
                 </div>
               </div>
               
               <ul className="space-y-2 text-purple-200">
                 <li className="flex items-center gap-2">
                   <span className="text-green-400">✓</span>
-                  3 a 8 slides por carrossel
+                  Descobre novas dores do nicho
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="text-green-400">✓</span>
@@ -193,12 +221,12 @@ export default function ProjectSelectMode() {
 
               <Button 
                 className="w-full bg-green-500 hover:bg-green-400 text-black font-bold mt-4 group-hover:scale-105 transition-transform"
-                disabled={updateMode.isPending}
+                disabled={startNewBatch.isPending}
               >
-                {updateMode.isPending ? (
+                {startNewBatch.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                 ) : null}
-                Começar no Modo Assertivo
+                Criar com Modo Assertivo
                 <ArrowRight className="h-4 w-4 ml-2" />
               </Button>
             </CardContent>
@@ -206,7 +234,7 @@ export default function ProjectSelectMode() {
         </div>
 
         <p className="text-center text-purple-300 mt-8 text-sm">
-          Você pode mudar o modo a qualquer momento nas configurações do projeto
+          Os novos carrosséis serão adicionados ao projeto existente e organizados por data de criação
         </p>
       </main>
     </div>

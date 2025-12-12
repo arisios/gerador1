@@ -96,6 +96,8 @@ export const carousels = mysqlTable("carousels", {
   textStyle: json("textStyle"),
   isFinalized: int("isFinalized").default(0).notNull(),
   downloadCount: int("downloadCount").default(0).notNull(),
+  batchId: varchar("batchId", { length: 50 }), // Identificador do lote de criação (formato: YYYYMMDD_HHMMSS)
+  batchName: varchar("batchName", { length: 255 }), // Nome do lote (ex: "Campanha Janeiro")
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

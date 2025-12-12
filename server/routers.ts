@@ -99,6 +99,27 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    // Iniciar novo lote de conteúdo em projeto existente
+    startNewBatch: protectedProcedure
+      .input(z.object({ 
+        id: z.number(),
+        mode: z.enum(["fast", "assertive"]),
+        batchName: z.string().optional()
+      }))
+      .mutation(async ({ input }) => {
+        // Gerar ID único para o lote baseado em timestamp
+        const now = new Date();
+        const batchId = now.toISOString().replace(/[-:T.Z]/g, '').slice(0, 14); // YYYYMMDDHHMMSS
+        
+        // Atualizar projeto para o modo selecionado
+        await db.updateProject(input.id, { 
+          generationMode: input.mode,
+          status: "discovery" 
+        });
+        
+        return { batchId, batchName: input.batchName || `Lote ${now.toLocaleDateString('pt-BR')}` };
+      }),
+
     delete: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {

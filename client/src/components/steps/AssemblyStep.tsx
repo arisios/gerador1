@@ -1445,8 +1445,32 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                   <p className="text-sm">Nenhum pronto</p>
                 </div>
               ) : (
-                <div className="space-y-3 max-h-[400px] overflow-y-auto">
-                  {finalizedCarousels?.map((carousel) => (
+                <div className="space-y-4 max-h-[400px] overflow-y-auto">
+                  {/* Agrupar carrosséis por data de criação */}
+                  {(() => {
+                    const groupedByDate = finalizedCarousels?.reduce((acc, carousel) => {
+                      const date = new Date(carousel.createdAt).toLocaleDateString('pt-BR', { 
+                        day: '2-digit', 
+                        month: 'long', 
+                        year: 'numeric' 
+                      });
+                      if (!acc[date]) acc[date] = [];
+                      acc[date].push(carousel);
+                      return acc;
+                    }, {} as Record<string, typeof finalizedCarousels>) || {};
+                    
+                    return Object.entries(groupedByDate).map(([date, carousels]) => (
+                      <div key={date} className="space-y-2">
+                        <div className="sticky top-0 bg-purple-900/90 backdrop-blur-sm py-1 px-2 rounded-lg border border-white/10">
+                          <h3 className="text-xs font-semibold text-yellow-400 flex items-center gap-2">
+                            <span className="w-2 h-2 bg-yellow-400 rounded-full"></span>
+                            {date}
+                            <Badge variant="outline" className="text-[10px] border-purple-400 text-purple-300 ml-auto">
+                              {carousels?.length} carrosséis
+                            </Badge>
+                          </h3>
+                        </div>
+                        {carousels?.map((carousel) => (
                     <div key={carousel.id} className="bg-white/5 rounded-lg p-3">
                       {/* Título e Descrição */}
                       {(carousel.title || carousel.description) && (
@@ -1523,7 +1547,10 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                         </div>
                       </div>
                     </div>
-                  ))}
+                        ))}
+                      </div>
+                    ));
+                  })()}
                 </div>
               )}
             </TabsContent>

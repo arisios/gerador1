@@ -813,3 +813,11 @@
 - [x] Adaptar banco de imagens para 3 categorias (gancho, transformação, resultado)
 - [x] Adaptar montagem para funcionar com 3 slides
 - [x] Testar fluxo completo do novo template
+
+## Criar Novo Conteúdo em Projetos Existentes
+- [x] Adicionar campo batchId/createdAt nos carrosséis para agrupar por lote
+- [x] Criar botão "Criar Novo Conteúdo" na página do projeto
+- [x] Implementar seleção de modo (Rápido/Assertivo) dentro do projeto existente
+- [x] Organizar dashboard do projeto por data de criação dos conteúdos
+- [x] Permitir filtrar/navegar entre lotes de conteúdo (agrupado por data)
+- [x] Manter banco de imagens compartilhado entre todos os lotes do projeto

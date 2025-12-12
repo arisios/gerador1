@@ -3,7 +3,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight, ChevronLeft } from "lucide-react";
+import { Loader2, ArrowLeft, Sparkles, Search, FileText, Layers, Download, Check, ChevronRight, ChevronLeft, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { useParams, Link } from "wouter";
@@ -106,19 +106,28 @@ export default function Project() {
       {/* Header */}
       <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-4 mb-4">
-            <Link href="/">
-              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10">
-                <ArrowLeft className="h-5 w-5" />
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-4">
+              <Link href="/">
+                <Button variant="ghost" size="icon" className="text-white hover:bg-white/10">
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Sparkles className="h-5 w-5 text-yellow-400" />
+                  {project.name}
+                </h1>
+                <p className="text-sm text-purple-200">Nicho: {project.niche}</p>
+              </div>
+            </div>
+            <Link href={`/project/${projectId}/select-mode`}>
+              <Button className="bg-green-500 hover:bg-green-600 text-white gap-2">
+                <Plus className="h-4 w-4" />
+                <span className="hidden sm:inline">Criar Novo Conteúdo</span>
+                <span className="sm:hidden">Novo</span>
               </Button>
             </Link>
-            <div>
-              <h1 className="text-xl font-bold text-white flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-yellow-400" />
-                {project.name}
-              </h1>
-              <p className="text-sm text-purple-200">Nicho: {project.niche}</p>
-            </div>
           </div>
 
           {/* Progress Steps - Clicáveis para navegar */}
