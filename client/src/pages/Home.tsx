@@ -100,7 +100,7 @@ export default function Home() {
           <div className="mb-8">
             <Sparkles className="h-16 w-16 text-yellow-400 mx-auto mb-4" />
             <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-              Carrossel Generator
+              Gerador de Conteúdo
             </h1>
             <p className="text-xl text-purple-200 mb-8">
               Crie carrosséis e Reels virais para TikTok automaticamente com IA
@@ -164,7 +164,7 @@ export default function Home() {
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="h-6 w-6 text-yellow-400" />
-            <span className="text-xl font-bold text-white">Carrossel Generator</span>
+            <span className="text-xl font-bold text-white">Gerador de Conteúdo</span>
           </div>
           <div className="flex items-center gap-4">
             <span className="text-purple-200">Olá, {user?.name || 'Usuário'}</span>

@@ -798,3 +798,8 @@
 - [x] Adicionar mais fontes populares (Poppins, Lato, fontes manuscritas) - 20 fontes disponíveis
 - [x] Exportar preset como JSON para compartilhar
 - [x] Importar preset de JSON
+
+## Rebranding do Projeto
+- [x] Incorporar nova logo como favicon/ícone do app
+- [x] Renomear projeto para "Gerador de Conteúdo"
+- [x] Atualizar título no header

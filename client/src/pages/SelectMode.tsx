@@ -25,7 +25,7 @@ export default function SelectMode() {
           <div className="mb-8">
             <Sparkles className="h-16 w-16 text-yellow-400 mx-auto mb-4" />
             <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
-              Carrossel Generator
+              Gerador de Conteúdo
             </h1>
             <p className="text-xl text-purple-200 mb-8">
               Crie carrosséis e Reels virais para TikTok automaticamente com IA
