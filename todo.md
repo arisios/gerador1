@@ -821,3 +821,12 @@
 - [x] Organizar dashboard do projeto por data de criação dos conteúdos
 - [x] Permitir filtrar/navegar entre lotes de conteúdo (agrupado por data)
 - [x] Manter banco de imagens compartilhado entre todos os lotes do projeto
+
+## Bugs Reportados
+- [ ] Erro "Cannot read properties of undefined (reading '0')" ao descobrir dores
+- [ ] Erro "Cannot read properties of undefined (reading '0')" ao analisar solução
+
+
+## Bugs Corrigidos (Sessão Atual)
+- [x] Erro "Cannot read properties of undefined (reading '0')" ao descobrir dores - CORRIGIDO: adicionado tratamento de erro robusto
+- [x] Erro "Cannot read properties of undefined (reading '0')" ao analisar solução - CORRIGIDO: adicionado tratamento de erro robusto

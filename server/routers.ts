@@ -219,8 +219,11 @@ Responda APENAS em JSON válido no seguinte formato:
           }
         });
 
+        if (!response || !response.choices || response.choices.length === 0) {
+          throw new Error("Erro ao descobrir dores: resposta da IA vazia. Tente novamente.");
+        }
         const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error("Failed to get AI response");
+        if (!content || typeof content !== 'string') throw new Error("Erro ao descobrir dores: conteúdo inválido. Tente novamente.");
 
         const parsed = JSON.parse(content) as { pains: Array<{ name: string; description: string; category: "common" | "secondary" | "unexplored"; intensity: number; recommendedCount: number }> };
         
@@ -344,9 +347,12 @@ Responda APENAS em JSON válido:
           }
         });
 
+        if (!response || !response.choices || response.choices.length === 0) {
+          throw new Error("Erro ao analisar solução: resposta da IA vazia. Tente novamente.");
+        }
         const content = response.choices[0]?.message?.content;
         if (!content || typeof content !== 'string') {
-          throw new Error("Erro ao analisar solução");
+          throw new Error("Erro ao analisar solução: conteúdo inválido. Tente novamente.");
         }
 
         const insights = JSON.parse(content) as {
