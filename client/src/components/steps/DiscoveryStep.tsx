@@ -51,6 +51,10 @@ export function DiscoveryStep({ projectId, niche, generationMode, onComplete }: 
   // Histórico de textos aprovados
   const [showApprovedTexts, setShowApprovedTexts] = useState(false);
   
+  // Dialog de cliente ideal para redescobrir dores
+  const [showIdealClientDialog, setShowIdealClientDialog] = useState(false);
+  const [idealClient, setIdealClient] = useState("");
+  
   const { data: pains, isLoading: painsLoading, refetch } = trpc.pain.list.useQuery({ projectId });
   const { data: approvedTexts } = trpc.carousel.listApprovedTexts.useQuery({ projectId });
   
@@ -90,7 +94,16 @@ export function DiscoveryStep({ projectId, niche, generationMode, onComplete }: 
   });
 
   const handleDiscover = () => {
-    discoverPains.mutate({ projectId, niche });
+    setShowIdealClientDialog(true);
+  };
+  
+  const handleConfirmDiscover = () => {
+    setShowIdealClientDialog(false);
+    discoverPains.mutate({ 
+      projectId, 
+      niche,
+      idealClient: idealClient || undefined
+    });
   };
 
   const handleTogglePain = (painId: number, recommendedCount: number) => {
@@ -544,6 +557,80 @@ export function DiscoveryStep({ projectId, niche, generationMode, onComplete }: 
               </p>
             )}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de Cliente Ideal */}
+      <Dialog open={showIdealClientDialog} onOpenChange={setShowIdealClientDialog}>
+        <DialogContent className="bg-gray-900 border-white/10 max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-white flex items-center gap-2">
+              <Target className="h-5 w-5 text-yellow-400" />
+              Defina seu Cliente Ideal
+            </DialogTitle>
+            <DialogDescription className="text-purple-300">
+              Descreva o cliente perfeito para seu produto - aquele para quem sua solução é a resposta ideal.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
+              <h4 className="text-yellow-400 font-semibold text-sm mb-2 flex items-center gap-2">
+                <Lightbulb className="h-4 w-4" />
+                Como pensar no cliente ideal?
+              </h4>
+              <ul className="text-sm text-purple-200 space-y-2">
+                <li>• <strong>Quem mais precisa</strong> do seu produto? Quem tem a dor mais intensa?</li>
+                <li>• <strong>Para quem seu produto</strong> é a solução perfeita, não apenas "uma opção"?</li>
+                <li>• <strong>Quem já tentou outras soluções</strong> e não conseguiu resolver?</li>
+                <li>• <strong>Qual situação de vida</strong> faz a pessoa estar pronta para comprar?</li>
+              </ul>
+            </div>
+            
+            <div className="space-y-2">
+              <Label className="text-white">Descreva seu cliente ideal</Label>
+              <Textarea
+                placeholder="Ex: Mães de primeira viagem, entre 25-35 anos, que trabalham fora e sentem culpa por não ter tempo suficiente com o bebê. Já tentaram várias rotinas mas nenhuma funcionou. Estão exaustas e precisam de uma solução prática que funcione na correria do dia a dia."
+                value={idealClient}
+                onChange={(e) => setIdealClient(e.target.value)}
+                className="bg-white/5 border-white/20 text-white min-h-[120px]"
+              />
+              <p className="text-xs text-purple-400">
+                Quanto mais específico, melhores serão as dores descobertas pela IA.
+              </p>
+            </div>
+          </div>
+          
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowIdealClientDialog(false);
+                // Descobrir sem cliente ideal específico
+                discoverPains.mutate({ projectId, niche });
+              }}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              Pular
+            </Button>
+            <Button
+              onClick={handleConfirmDiscover}
+              className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold"
+              disabled={discoverPains.isPending}
+            >
+              {discoverPains.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Descobrindo...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Descobrir Dores
+                </>
+              )}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

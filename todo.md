@@ -830,3 +830,19 @@
 ## Bugs Corrigidos (Sessão Atual)
 - [x] Erro "Cannot read properties of undefined (reading '0')" ao descobrir dores - CORRIGIDO: adicionado tratamento de erro robusto
 - [x] Erro "Cannot read properties of undefined (reading '0')" ao analisar solução - CORRIGIDO: adicionado tratamento de erro robusto
+
+
+## Cliente Ideal na Descoberta de Dores (Nova Funcionalidade)
+- [ ] Corrigir erro ao redescobrir dores
+- [ ] Criar dialog para descrever cliente ideal ao clicar em Redescobrir
+- [ ] Orientar usuário sobre como pensar no cliente ideal (foco no cliente perfeito para o produto)
+- [ ] Atualizar prompt de descoberta para usar descrição do cliente ideal
+- [ ] Salvar descrição do cliente ideal no projeto
+
+
+## Cliente Ideal na Descoberta de Dores (Sessão Atual)
+- [x] Corrigir erro ao redescobrir dores
+- [x] Criar dialog de cliente ideal ao clicar em Redescobrir
+- [x] Orientar usuário sobre como pensar no cliente ideal
+- [x] Atualizar prompt de descoberta para usar descrição do cliente ideal
+- [x] Salvar cliente ideal no projeto para futuras gerações (campo idealClient adicionado ao schema)

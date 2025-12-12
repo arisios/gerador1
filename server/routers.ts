@@ -137,11 +137,13 @@ export const appRouter = router({
         nicheDescription: z.string().optional(),
         solution: z.string().optional(),
         solutionDescription: z.string().optional(),
+        idealClient: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
         const contextParts = [];
         if (input.nicheDescription) contextParts.push(`Detalhes do público: ${input.nicheDescription}`);
         if (input.solution) contextParts.push(`Solução/Produto: ${input.solution}`);
+        if (input.idealClient) contextParts.push(`\n\nCLIENTE IDEAL (foco principal):\n${input.idealClient}\n\nIMPORTANTE: Foque nas dores ESPECÍFICAS deste cliente ideal. As dores devem ser aquelas que o produto/solução resolve perfeitamente.`);
         if (input.solutionDescription) contextParts.push(`Características da solução: ${input.solutionDescription}`);
         const additionalContext = contextParts.length > 0 ? `\n\nCONTEXTO ADICIONAL:\n${contextParts.join("\n")}` : "";
         
