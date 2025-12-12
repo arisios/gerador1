@@ -1,0 +1,1 @@
+ALTER TABLE `images` ADD `batchId` varchar(50);

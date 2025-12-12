@@ -99,6 +99,22 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    // Atualizar template do projeto (para modo rápido)
+    updateTemplate: protectedProcedure
+      .input(z.object({ 
+        id: z.number(),
+        templateType: z.enum(["standard", "before_after"]),
+        batchId: z.string().optional()
+      }))
+      .mutation(async ({ input }) => {
+        // Atualizar template do projeto e status para discovery
+        await db.updateProject(input.id, { 
+          templateType: input.templateType,
+          status: "discovery" 
+        });
+        return { success: true, templateType: input.templateType };
+      }),
+
     // Iniciar novo lote de conteúdo em projeto existente
     startNewBatch: protectedProcedure
       .input(z.object({ 
@@ -221,11 +237,30 @@ Responda APENAS em JSON válido no seguinte formato:
           }
         });
 
-        if (!response || !response.choices || response.choices.length === 0) {
-          throw new Error("Erro ao descobrir dores: resposta da IA vazia. Tente novamente.");
+        console.log("[DISCOVER] Resposta da IA:", JSON.stringify(response, null, 2));
+        
+        if (!response) {
+          console.error("[DISCOVER] Resposta nula da IA");
+          throw new Error("Erro ao descobrir dores: resposta nula da IA. Tente novamente.");
         }
+        
+        if (!response.choices) {
+          console.error("[DISCOVER] Resposta sem choices:", response);
+          throw new Error("Erro ao descobrir dores: resposta sem choices. Tente novamente.");
+        }
+        
+        if (response.choices.length === 0) {
+          console.error("[DISCOVER] Choices vazio");
+          throw new Error("Erro ao descobrir dores: choices vazio. Tente novamente.");
+        }
+        
         const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error("Erro ao descobrir dores: conteúdo inválido. Tente novamente.");
+        console.log("[DISCOVER] Conteúdo:", content);
+        
+        if (!content || typeof content !== 'string') {
+          console.error("[DISCOVER] Conteúdo inválido:", content);
+          throw new Error("Erro ao descobrir dores: conteúdo inválido. Tente novamente.");
+        }
 
         const parsed = JSON.parse(content) as { pains: Array<{ name: string; description: string; category: "common" | "secondary" | "unexplored"; intensity: number; recommendedCount: number }> };
         
@@ -395,6 +430,7 @@ Responda APENAS em JSON válido:
     generate: protectedProcedure
       .input(z.object({
         projectId: z.number(),
+        batchId: z.string().optional(),
         pains: z.array(z.object({
           painId: z.number(),
           painName: z.string(),
@@ -419,6 +455,9 @@ Responda APENAS em JSON válido:
         const solutionDescription = project.solutionDescription || "";
         const templateType = (project as any).templateType || "educational";
         
+        // Generate batchId if not provided
+        const batchId = input.batchId || new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+        
         // Import carousel templates
         const { getCarouselTemplate, CAROUSEL_TEMPLATES, isFastModeTemplate } = await import("../shared/carouselTemplates");
         const template = getCarouselTemplate(templateType) || CAROUSEL_TEMPLATES[0];
@@ -429,7 +468,8 @@ Responda APENAS em JSON válido:
         const selectedPains = allPains.filter(p => p.isSelected === 1);
         const painsContext = selectedPains.map(p => `- ${p.name}: ${p.description || ""}`).join("\n");
         
-        // Delete existing carousels for this project
+        // Delete existing carousels for this batch only (not all project carousels)
+        // Note: For now we keep the old behavior, but this could be changed to only delete by batchId
         await db.deleteCarouselsByProject(input.projectId);
         
         const allCarousels: Array<{
@@ -445,6 +485,7 @@ Responda APENAS em JSON válido:
           ctaText: string;
           status: "pending" | "approved" | "rejected";
           templateType?: string;
+          batchId?: string;
         }> = [];
         
         for (const pain of input.pains) {
@@ -684,6 +725,7 @@ const content = response.choices[0]?.message?.content;
                 ctaText: "", // Não usado no before_after
                 status: "pending",
                 templateType: "before_after",
+                batchId,
               });
             });
           } else {
@@ -703,6 +745,7 @@ const content = response.choices[0]?.message?.content;
                 ctaText: carousel.cta,
                 status: "pending",
                 templateType: "standard",
+                batchId,
               });
             });
           }
@@ -958,23 +1001,28 @@ Responda APENAS em JSON válido:
   // ============ IMAGE ROUTES ============
   image: router({
     list: protectedProcedure
-      .input(z.object({ projectId: z.number() }))
+      .input(z.object({ 
+        projectId: z.number(),
+        batchId: z.string().optional()
+      }))
       .query(async ({ input }) => {
-        return db.getImagesByProject(input.projectId);
+        return db.getImagesByProject(input.projectId, input.batchId);
       }),
 
     listByType: protectedProcedure
       .input(z.object({ 
         projectId: z.number(),
-        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"])
+        type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
+        batchId: z.string().optional()
       }))
       .query(async ({ input }) => {
-        return db.getImagesByType(input.projectId, input.type);
+        return db.getImagesByType(input.projectId, input.type, input.batchId);
       }),
 
     create: protectedProcedure
       .input(z.object({
         projectId: z.number(),
+        batchId: z.string().optional(),
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         filename: z.string(),
         url: z.string(),
@@ -991,6 +1039,7 @@ Responda APENAS em JSON válido:
     upload: protectedProcedure
       .input(z.object({
         projectId: z.number(),
+        batchId: z.string().optional(),
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         filename: z.string(),
         base64Data: z.string(),
@@ -1016,6 +1065,7 @@ Responda APENAS em JSON válido:
         // Save to database
         const id = await db.createImage({
           projectId: input.projectId,
+          batchId: input.batchId,
           type: input.type,
           filename: input.filename,
           url,

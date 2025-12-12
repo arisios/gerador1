@@ -1,0 +1,100 @@
+{
+  "query": "SELECT p.id as project_id, p.templateType as project_template, p.generationMode, c.id as carousel_id, c.templateType as carousel_template, c.slideCount, c.batchId FROM projects p LEFT JOIN carousels c ON p.id = c.projectId WHERE p.id = 600006 LIMIT 10",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user jBC2ktSCzeC14Eh.3b827a906a2d --database 9SHnwxagEPqcxrM6kg3e3p --execute SELECT p.id as project_id, p.templateType as project_template, p.generationMode, c.id as carousel_id, c.templateType as carousel_template, c.slideCount, c.batchId FROM projects p LEFT JOIN carousels c ON p.id = c.projectId WHERE p.id = 600006 LIMIT 10",
+  "rows": [
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660022",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    },
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660021",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    },
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660020",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    },
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660019",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    },
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660018",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    },
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660017",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    },
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660016",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    },
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660015",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    },
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660014",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    },
+    {
+      "project_id": "600006",
+      "project_template": "educational",
+      "generationMode": "fast",
+      "carousel_id": "660013",
+      "carousel_template": "standard",
+      "slideCount": "5",
+      "batchId": "NULL"
+    }
+  ],
+  "messages": [],
+  "stdout": "project_id\tproject_template\tgenerationMode\tcarousel_id\tcarousel_template\tslideCount\tbatchId\n600006\teducational\tfast\t660022\tstandard\t5\tNULL\n600006\teducational\tfast\t660021\tstandard\t5\tNULL\n600006\teducational\tfast\t660020\tstandard\t5\tNULL\n600006\teducational\tfast\t660019\tstandard\t5\tNULL\n600006\teducational\tfast\t660018\tstandard\t5\tNULL\n600006\teducational\tfast\t660017\tstandard\t5\tNULL\n600006\teducational\tfast\t660016\tstandard\t5\tNULL\n600006\teducational\tfast\t660015\tstandard\t5\tNULL\n600006\teducational\tfast\t660014\tstandard\t5\tNULL\n600006\teducational\tfast\t660013\tstandard\t5\tNULL\n",
+  "stderr": "",
+  "execution_time_ms": 56
+}

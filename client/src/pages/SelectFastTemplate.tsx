@@ -4,11 +4,22 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2, Sparkles, Zap, ArrowRight, Home, Layers, RefreshCw } from "lucide-react";
 import { getLoginUrl } from "@/const";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { cn } from "@/lib/utils";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 
 // Templates disponíveis no modo rápido
-const FAST_TEMPLATES = [
+const FAST_TEMPLATES: Array<{
+  id: "standard" | "before_after";
+  name: string;
+  description: string;
+  icon: React.ReactNode;
+  color: string;
+  slideCount: number;
+  structure: Array<{ name: string; description: string }>;
+  benefits: string[];
+}> = [
   {
     id: "standard",
     name: "Template Padrão",
@@ -52,6 +63,42 @@ const FAST_TEMPLATES = [
 export default function SelectFastTemplate() {
   const { loading, isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
+  const searchString = useSearch();
+  const urlParams = new URLSearchParams(searchString);
+  
+  // Parâmetros da URL para projetos existentes
+  const projectIdFromUrl = urlParams.get('projectId');
+  const batchIdFromUrl = urlParams.get('batchId');
+  const isExistingProject = !!projectIdFromUrl;
+  
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  // Mutation para atualizar o template do projeto existente
+  const updateProjectTemplate = trpc.project.updateTemplate.useMutation({
+    onSuccess: () => {
+      toast.success("Template selecionado! Vamos descobrir as dores...");
+      navigate(`/project/${projectIdFromUrl}`);
+    },
+    onError: (error: { message: string }) => {
+      toast.error("Erro ao atualizar template: " + error.message);
+      setIsUpdating(false);
+    },
+  });
+
+  const handleSelectTemplate = (templateId: "standard" | "before_after") => {
+    if (isExistingProject) {
+      // Projeto existente - atualizar template e ir para descoberta
+      setIsUpdating(true);
+      updateProjectTemplate.mutate({
+        id: parseInt(projectIdFromUrl!),
+        templateType: templateId,
+        batchId: batchIdFromUrl || undefined,
+      });
+    } else {
+      // Novo projeto - ir para criação
+      navigate(`/project/new?mode=fast&template=${templateId}`);
+    }
+  };
 
   if (loading) {
     return (
@@ -99,10 +146,10 @@ export default function SelectFastTemplate() {
               Escolher Template
             </span>
           </div>
-          <Link href="/">
+          <Link href={isExistingProject ? `/project/${projectIdFromUrl}` : "/"}>
             <Button variant="ghost" className="text-white hover:bg-white/10">
               <Home className="h-4 w-4 mr-2" />
-              Meus Projetos
+              {isExistingProject ? "Voltar ao Projeto" : "Meus Projetos"}
             </Button>
           </Link>
         </div>
@@ -117,6 +164,11 @@ export default function SelectFastTemplate() {
           <p className="text-xl text-purple-200">
             Qual estrutura de carrossel você quer usar?
           </p>
+          {isExistingProject && batchIdFromUrl && (
+            <p className="text-sm text-yellow-400 mt-2">
+              Criando novo lote de conteúdo
+            </p>
+          )}
         </div>
 
         <div className="grid md:grid-cols-2 gap-8">
@@ -128,9 +180,10 @@ export default function SelectFastTemplate() {
                 template.color === "yellow" 
                   ? "border-yellow-500/50 hover:border-yellow-500"
                   : "border-green-500/50 hover:border-green-500",
-                "group"
+                "group",
+                isUpdating && "opacity-50 pointer-events-none"
               )}
-              onClick={() => navigate(`/project/new?mode=fast&template=${template.id}`)}
+              onClick={() => handleSelectTemplate(template.id)}
             >
               <CardHeader className="text-center pb-4">
                 <div className={cn(
@@ -184,12 +237,18 @@ export default function SelectFastTemplate() {
                   ))}
                 </ul>
 
-                <Button className={cn(
-                  "w-full font-bold mt-4 group-hover:scale-105 transition-transform",
-                  template.color === "yellow"
-                    ? "bg-yellow-500 hover:bg-yellow-400 text-black"
-                    : "bg-green-500 hover:bg-green-400 text-black"
-                )}>
+                <Button 
+                  className={cn(
+                    "w-full font-bold mt-4 group-hover:scale-105 transition-transform",
+                    template.color === "yellow"
+                      ? "bg-yellow-500 hover:bg-yellow-400 text-black"
+                      : "bg-green-500 hover:bg-green-400 text-black"
+                  )}
+                  disabled={isUpdating}
+                >
+                  {isUpdating ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : null}
                   Usar {template.name}
                   <ArrowRight className="h-4 w-4 ml-2" />
                 </Button>

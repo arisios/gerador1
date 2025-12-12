@@ -112,6 +112,7 @@ export type InsertCarousel = typeof carousels.$inferInsert;
 export const images = mysqlTable("images", {
   id: int("id").autoincrement().primaryKey(),
   projectId: int("projectId").notNull(),
+  batchId: varchar("batchId", { length: 50 }), // Identificador do lote (para separar imagens por geração)
   type: mysqlEnum("type", ["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]).notNull(),
   category: varchar("category", { length: 255 }), // Categoria temática (ex: pessoa_frustrada, solucao_app)
   prompt: text("prompt"), // Prompt usado para gerar a imagem

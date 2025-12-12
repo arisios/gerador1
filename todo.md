@@ -846,3 +846,13 @@
 - [x] Orientar usuário sobre como pensar no cliente ideal
 - [x] Atualizar prompt de descoberta para usar descrição do cliente ideal
 - [x] Salvar cliente ideal no projeto para futuras gerações (campo idealClient adicionado ao schema)
+
+## Bugs Reportados (Sessão Atual - Cliente Ideal)
+- [ ] BUG: Erro "resposta da IA vazia" ao descobrir dores após preencher cliente ideal
+
+- [ ] BUG: Timeout ao gerar muitos carrosséis (11+) - processo muito lento causa erro de JSON inválido
+
+
+## Bugs Críticos (Sessão 12/12/2025)
+- [x] BUG CRÍTICO: Template "Antes e Depois" não está sendo usado na geração - SelectFastTemplate não lê projectId/batchId da URL (CORRIGIDO: SelectFastTemplate agora lê projectId/batchId e atualiza o template do projeto)
+- [x] BUG CRÍTICO: Banco de imagens compartilhado entre lotes - tabela images não tem batchId (CORRIGIDO: adicionado batchId na tabela images e nas funções de criação/listagem)

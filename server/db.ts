@@ -266,17 +266,31 @@ export async function createImage(image: InsertImage): Promise<number> {
   return result[0].insertId;
 }
 
-export async function getImagesByProject(projectId: number): Promise<Image[]> {
+export async function getImagesByProject(projectId: number, batchId?: string): Promise<Image[]> {
   const db = await getDb();
   if (!db) return [];
   
+  if (batchId) {
+    return db.select().from(images).where(
+      and(eq(images.projectId, projectId), eq(images.batchId, batchId))
+    );
+  }
   return db.select().from(images).where(eq(images.projectId, projectId));
 }
 
-export async function getImagesByType(projectId: number, type: Image["type"]): Promise<Image[]> {
+export async function getImagesByType(projectId: number, type: Image["type"], batchId?: string): Promise<Image[]> {
   const db = await getDb();
   if (!db) return [];
   
+  if (batchId) {
+    return db.select().from(images).where(
+      and(
+        eq(images.projectId, projectId), 
+        eq(images.type, type),
+        eq(images.batchId, batchId)
+      )
+    );
+  }
   return db.select().from(images).where(
     and(eq(images.projectId, projectId), eq(images.type, type))
   );
