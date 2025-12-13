@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Loader2, Sparkles, Search, ChevronRight, Package, BookOpen, Smartphone, GraduationCap, Briefcase, ShoppingBag, Users, Lightbulb, Target, MessageSquare, Hash, Check, ArrowRight, History } from "lucide-react";
+import { Loader2, Sparkles, Search, ChevronRight, Package, BookOpen, Smartphone, GraduationCap, Briefcase, ShoppingBag, Users, Lightbulb, Target, MessageSquare, Hash, Check, ArrowRight, History, Plus, Pencil, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
@@ -56,6 +57,23 @@ export function DiscoveryStep({ projectId, niche, generationMode, batchId, onCom
   const [showIdealClientDialog, setShowIdealClientDialog] = useState(false);
   const [idealClient, setIdealClient] = useState("");
   
+  // Estados para adicionar dores manuais
+  const [showAddPainDialog, setShowAddPainDialog] = useState(false);
+  const [newPainName, setNewPainName] = useState("");
+  const [newPainDescription, setNewPainDescription] = useState("");
+  
+  // Estados para sugestões de dores relacionadas
+  const [showSuggestionsDialog, setShowSuggestionsDialog] = useState(false);
+  const [relatedPains, setRelatedPains] = useState<Array<{
+    name: string;
+    description: string;
+    relationType: string;
+    intensity: number;
+    category: string;
+    recommendedCount: number;
+  }>>([]);
+  const [isAnalyzingRelated, setIsAnalyzingRelated] = useState(false);
+  
   const { data: pains, isLoading: painsLoading, refetch } = trpc.pain.list.useQuery({ projectId });
   const { data: approvedTexts } = trpc.carousel.listApprovedTexts.useQuery({ projectId });
   
@@ -94,6 +112,33 @@ export function DiscoveryStep({ projectId, niche, generationMode, batchId, onCom
     },
   });
 
+  // Mutation para criar dor manual
+  const createManualPain = trpc.pain.createManual.useMutation({
+    onSuccess: () => {
+      toast.success("Dor adicionada com sucesso!");
+      refetch();
+      setShowAddPainDialog(false);
+      setNewPainName("");
+      setNewPainDescription("");
+    },
+    onError: (error) => {
+      toast.error("Erro ao adicionar dor: " + error.message);
+    },
+  });
+
+  // Mutation para analisar dores relacionadas
+  const analyzeRelated = trpc.pain.analyzeRelated.useMutation({
+    onSuccess: (data) => {
+      setRelatedPains(data.relatedPains);
+      setShowSuggestionsDialog(true);
+      setIsAnalyzingRelated(false);
+    },
+    onError: (error) => {
+      toast.error("Erro ao analisar dor: " + error.message);
+      setIsAnalyzingRelated(false);
+    },
+  });
+
   const handleDiscover = () => {
     setShowIdealClientDialog(true);
   };
@@ -120,6 +165,56 @@ export function DiscoveryStep({ projectId, niche, generationMode, batchId, onCom
 
   const handleCountChange = (painId: number, count: number) => {
     setSelectedPains(prev => ({ ...prev, [painId]: count }));
+  };
+
+  // Handlers para dores manuais
+  const handleAddManualPain = () => {
+    if (!newPainName.trim()) {
+      toast.error("Digite o nome da dor");
+      return;
+    }
+    
+    const painName = newPainName.trim();
+    const painDescription = newPainDescription.trim();
+    
+    createManualPain.mutate({
+      projectId,
+      name: painName,
+      description: painDescription || undefined,
+    }, {
+      onSuccess: () => {
+        // Após adicionar, analisar dores relacionadas
+        setIsAnalyzingRelated(true);
+        analyzeRelated.mutate({
+          projectId,
+          painName,
+          painDescription: painDescription || undefined,
+          niche,
+        });
+      }
+    });
+  };
+
+  const handleAddSuggestedPain = (pain: typeof relatedPains[0]) => {
+    createManualPain.mutate({
+      projectId,
+      name: pain.name,
+      description: pain.description,
+    });
+    setRelatedPains(prev => prev.filter(p => p.name !== pain.name));
+  };
+
+  const handleAddAllSuggestions = () => {
+    relatedPains.forEach(pain => {
+      createManualPain.mutate({
+        projectId,
+        name: pain.name,
+        description: pain.description,
+      });
+    });
+    setRelatedPains([]);
+    setShowSuggestionsDialog(false);
+    toast.success("Todas as sugestões foram adicionadas!");
   };
 
   const handleOpenSolutionModal = () => {
@@ -216,7 +311,16 @@ export function DiscoveryStep({ projectId, niche, generationMode, batchId, onCom
                 <p className="text-purple-200 text-xs">
                   {pains.length} dores encontradas
                 </p>
-                <div className="flex gap-1">
+                <div className="flex gap-1 flex-wrap">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setShowAddPainDialog(true)}
+                    className="border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/10 h-7 px-2 text-xs"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Adicionar
+                  </Button>
                   {approvedTexts && approvedTexts.length > 0 && (
                     <Button 
                       variant="outline" 
@@ -632,6 +736,159 @@ export function DiscoveryStep({ projectId, niche, generationMode, batchId, onCom
                 </>
               )}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog para adicionar dor manualmente */}
+      <Dialog open={showAddPainDialog} onOpenChange={setShowAddPainDialog}>
+        <DialogContent className="bg-gradient-to-br from-purple-900 to-purple-800 border-white/20 text-white max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Plus className="h-5 w-5 text-yellow-400" />
+              Adicionar Dor Manualmente
+            </DialogTitle>
+            <DialogDescription className="text-purple-200">
+              Adicione uma dor que você já conhece do seu público
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-white">Nome da Dor *</Label>
+              <Input
+                placeholder="Ex: Dificuldade em encontrar clientes"
+                value={newPainName}
+                onChange={(e) => setNewPainName(e.target.value)}
+                className="bg-white/5 border-white/20 text-white"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label className="text-white">Descrição (opcional)</Label>
+              <Textarea
+                placeholder="Descreva a dor em mais detalhes..."
+                value={newPainDescription}
+                onChange={(e) => setNewPainDescription(e.target.value)}
+                className="bg-white/5 border-white/20 text-white min-h-[80px]"
+              />
+            </div>
+          </div>
+          
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowAddPainDialog(false);
+                setNewPainName("");
+                setNewPainDescription("");
+              }}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleAddManualPain}
+              className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold"
+              disabled={createManualPain.isPending || !newPainName.trim()}
+            >
+              {createManualPain.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Adicionando...
+                </>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Adicionar
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de sugestões de dores relacionadas */}
+      <Dialog open={showSuggestionsDialog} onOpenChange={setShowSuggestionsDialog}>
+        <DialogContent className="bg-gradient-to-br from-purple-900 to-purple-800 border-white/20 text-white max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Lightbulb className="h-5 w-5 text-yellow-400" />
+              Dores Relacionadas Sugeridas pela IA
+            </DialogTitle>
+            <DialogDescription className="text-purple-200">
+              A IA identificou estas dores relacionadas. Clique para adicionar.
+            </DialogDescription>
+          </DialogHeader>
+          
+          {isAnalyzingRelated ? (
+            <div className="flex flex-col items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-yellow-400 mb-4" />
+              <p className="text-purple-200">Analisando dores relacionadas...</p>
+            </div>
+          ) : (
+            <div className="space-y-3 py-4">
+              {relatedPains.map((pain, index) => (
+                <Card key={index} className="bg-white/5 border-white/10">
+                  <CardContent className="p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className="text-white font-semibold text-sm">{pain.name}</h4>
+                          <Badge 
+                            variant="outline" 
+                            className={`text-xs ${
+                              pain.relationType === 'causa' ? 'border-red-500/50 text-red-400' :
+                              pain.relationType === 'consequencia' ? 'border-orange-500/50 text-orange-400' :
+                              pain.relationType === 'emocional' ? 'border-purple-500/50 text-purple-400' :
+                              'border-green-500/50 text-green-400'
+                            }`}
+                          >
+                            {pain.relationType === 'causa' ? 'Causa' :
+                             pain.relationType === 'consequencia' ? 'Consequência' :
+                             pain.relationType === 'emocional' ? 'Emocional' : 'Prática'}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-purple-300 line-clamp-2">{pain.description}</p>
+                      </div>
+                      <Button
+                        size="sm"
+                        onClick={() => handleAddSuggestedPain(pain)}
+                        className="bg-yellow-500 hover:bg-yellow-400 text-black h-7 px-2 text-xs"
+                        disabled={createManualPain.isPending}
+                      >
+                        <Plus className="h-3 w-3 mr-1" />
+                        Adicionar
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              
+              {relatedPains.length === 0 && (
+                <p className="text-center text-purple-300 py-4">Nenhuma sugestão disponível</p>
+              )}
+            </div>
+          )}
+          
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowSuggestionsDialog(false)}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              Fechar
+            </Button>
+            {relatedPains.length > 0 && (
+              <Button
+                onClick={handleAddAllSuggestions}
+                className="bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-bold"
+                disabled={createManualPain.isPending}
+              >
+                <Check className="h-4 w-4 mr-2" />
+                Adicionar Todas ({relatedPains.length})
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

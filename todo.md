@@ -945,3 +945,6 @@
 - [x] Permitir adicionar sugestões com um clique
 - [x] Indicar visualmente quais dores são sugestões da IA (badges coloridos: Causa, Consequência, Emocional, Prática)
 - [x] Botão "Adicionar Todas" para adicionar todas as sugestões de uma vez
+
+## Bugs de Layout Mobile
+- [x] BUG: Botão "Adicionar Dor Manualmente" não aparece na versão mobile da descoberta de dores - CORRIGIDO: Adicionado botão no componente DiscoveryStep.tsx
