@@ -193,6 +193,13 @@ export async function deletePainsByProject(projectId: number): Promise<void> {
   await db.delete(pains).where(eq(pains.projectId, projectId));
 }
 
+export async function deletePain(id: number): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(pains).where(eq(pains.id, id));
+}
+
 // ============ CAROUSEL FUNCTIONS ============
 
 export async function createCarousels(carouselsList: InsertCarousel[]): Promise<void> {

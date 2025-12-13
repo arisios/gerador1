@@ -922,3 +922,18 @@
 - [x] Remover response_format de imagePrompt.analyzeCarouselsForImages
 - [x] Adicionar limpeza de markdown (```json...```) nas respostas da IA
 - [x] MELHORIA: Usar response_format: { type: "json_object" } ao invés de remover completamente - garante resposta JSON sem precisar de limpeza de markdown
+
+## Dores Manuais (Nova Funcionalidade - 13/12/2025)
+- [ ] Adicionar campo para inserir dores manualmente na etapa de descoberta
+- [ ] Criar endpoint para adicionar dor manual (pain.createManual)
+- [ ] Permitir editar nome e descrição de dores existentes
+- [ ] Interface com botão "Adicionar Dor" que abre dialog de entrada
+
+## Dores Manuais (Nova Funcionalidade)
+- [x] Botão "Adicionar Dor Manualmente" na tela de descoberta
+- [x] Dialog para inserir nome e descrição da dor
+- [x] Endpoint createManual no backend
+- [x] Botões de editar e deletar em cada dor
+- [x] Dialog de edição de dor existente
+- [x] Endpoint updateDetails para editar dor
+- [x] Endpoint delete para remover dor

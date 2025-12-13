@@ -357,6 +357,51 @@ Responda APENAS em JSON válido no seguinte formato:
         });
         return { success: true };
       }),
+
+    // Criar dor manualmente
+    createManual: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        name: z.string().min(1),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const painData = {
+          projectId: input.projectId,
+          name: input.name,
+          description: input.description || "",
+          category: "common" as const,
+          intensity: 7,
+          recommendedCount: 10,
+          selectedCount: 0,
+          selectedCarousels: 0,
+          selectedReels: 0,
+          isSelected: 0,
+        };
+        await db.createPains([painData]);
+        return { success: true };
+      }),
+
+    // Editar dor existente
+    updateDetails: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().min(1).optional(),
+        description: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const { id, ...data } = input;
+        await db.updatePain(id, data);
+        return { success: true };
+      }),
+
+    // Deletar dor
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input }) => {
+        await db.deletePain(input.id);
+        return { success: true };
+      }),
   }),
 
   // ============ CAROUSEL GENERATION ROUTES ============

@@ -1,11 +1,21 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, ArrowLeft, ArrowRight, Sparkles, Flame, Target, Lightbulb, Plus, Minus, Image, Video, Check } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Loader2, ArrowLeft, ArrowRight, Sparkles, Flame, Target, Lightbulb, Plus, Minus, Image, Video, Check, PlusCircle, Pencil, Trash2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useLocation, useParams } from "wouter";
 import { Link } from "wouter";
@@ -59,6 +69,12 @@ export default function ProjectDiscovery() {
   
   const [selectedPains, setSelectedPains] = useState<Record<number, { carousels: number; reels: number }>>({});
   const [isDiscovering, setIsDiscovering] = useState(false);
+  
+  // Estados para adicionar/editar dores manuais
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [newPainName, setNewPainName] = useState("");
+  const [newPainDescription, setNewPainDescription] = useState("");
+  const [editingPain, setEditingPain] = useState<Pain | null>(null);
 
   const { data: project, isLoading: projectLoading } = trpc.project.getById.useQuery(
     { id: projectId },
@@ -83,6 +99,41 @@ export default function ProjectDiscovery() {
   });
 
   const updatePainSelection = trpc.pain.updateSelection.useMutation();
+
+  // Mutations para dores manuais
+  const createManualPain = trpc.pain.createManual.useMutation({
+    onSuccess: () => {
+      toast.success("Dor adicionada com sucesso!");
+      refetchPains();
+      setShowAddDialog(false);
+      setNewPainName("");
+      setNewPainDescription("");
+    },
+    onError: (error) => {
+      toast.error("Erro ao adicionar dor: " + error.message);
+    },
+  });
+
+  const updatePainDetails = trpc.pain.updateDetails.useMutation({
+    onSuccess: () => {
+      toast.success("Dor atualizada com sucesso!");
+      refetchPains();
+      setEditingPain(null);
+    },
+    onError: (error) => {
+      toast.error("Erro ao atualizar dor: " + error.message);
+    },
+  });
+
+  const deletePain = trpc.pain.delete.useMutation({
+    onSuccess: () => {
+      toast.success("Dor removida com sucesso!");
+      refetchPains();
+    },
+    onError: (error) => {
+      toast.error("Erro ao remover dor: " + error.message);
+    },
+  });
 
   const proceedToGeneration = trpc.project.update.useMutation({
     onSuccess: () => {
@@ -115,6 +166,37 @@ export default function ProjectDiscovery() {
         [painId]: { ...current, [type]: newValue },
       };
     });
+  };
+
+  const handleAddManualPain = () => {
+    if (!newPainName.trim()) {
+      toast.error("Digite o nome da dor");
+      return;
+    }
+    createManualPain.mutate({
+      projectId,
+      name: newPainName.trim(),
+      description: newPainDescription.trim() || undefined,
+    });
+  };
+
+  const handleEditPain = () => {
+    if (!editingPain) return;
+    if (!editingPain.name.trim()) {
+      toast.error("Digite o nome da dor");
+      return;
+    }
+    updatePainDetails.mutate({
+      id: editingPain.id,
+      name: editingPain.name.trim(),
+      description: editingPain.description || undefined,
+    });
+  };
+
+  const handleDeletePain = (painId: number) => {
+    if (confirm("Tem certeza que deseja remover esta dor?")) {
+      deletePain.mutate({ id: painId });
+    }
   };
 
   const handleProceed = async () => {
@@ -256,6 +338,69 @@ export default function ProjectDiscovery() {
               <p className="text-purple-200">
                 Selecione quantos Carrosséis e Reels quer criar para cada dor
               </p>
+              
+              {/* Botão Adicionar Dor Manual */}
+              <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="mt-4 border-green-500/50 text-green-400 hover:bg-green-500/10"
+                  >
+                    <PlusCircle className="h-4 w-4 mr-2" />
+                    Adicionar Dor Manualmente
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="bg-gray-900 border-white/20 text-white">
+                  <DialogHeader>
+                    <DialogTitle>Adicionar Dor Manualmente</DialogTitle>
+                    <DialogDescription className="text-purple-200">
+                      Adicione uma dor que você já conhece do seu público
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="pain-name">Nome da Dor *</Label>
+                      <Input
+                        id="pain-name"
+                        placeholder="Ex: Dificuldade em encontrar clientes"
+                        value={newPainName}
+                        onChange={(e) => setNewPainName(e.target.value)}
+                        className="bg-white/10 border-white/20 text-white"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="pain-description">Descrição (opcional)</Label>
+                      <Textarea
+                        id="pain-description"
+                        placeholder="Descreva a dor em mais detalhes..."
+                        value={newPainDescription}
+                        onChange={(e) => setNewPainDescription(e.target.value)}
+                        className="bg-white/10 border-white/20 text-white min-h-[100px]"
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowAddDialog(false)}
+                      className="border-white/20 text-white hover:bg-white/10"
+                    >
+                      Cancelar
+                    </Button>
+                    <Button
+                      onClick={handleAddManualPain}
+                      disabled={createManualPain.isPending}
+                      className="bg-green-500 hover:bg-green-400 text-black"
+                    >
+                      {createManualPain.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        "Adicionar"
+                      )}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
 
             {(["common", "secondary", "unexplored"] as const).map((category) => {
@@ -299,6 +444,25 @@ export default function ProjectDiscovery() {
                                   <Badge variant="outline" className="text-xs">
                                     Intensidade: {pain.intensity}/10
                                   </Badge>
+                                  {/* Botões de editar e deletar */}
+                                  <div className="flex gap-1 ml-auto">
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-6 w-6 text-purple-300 hover:text-white hover:bg-white/10"
+                                      onClick={() => setEditingPain(pain)}
+                                    >
+                                      <Pencil className="h-3 w-3" />
+                                    </Button>
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      className="h-6 w-6 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+                                      onClick={() => handleDeletePain(pain.id)}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
                                 </div>
                                 <p className="text-sm text-purple-200">{pain.description}</p>
                                 <p className="text-xs text-purple-300 mt-1">
@@ -429,6 +593,60 @@ export default function ProjectDiscovery() {
           </div>
         </div>
       )}
+
+      {/* Dialog de Edição de Dor */}
+      <Dialog open={!!editingPain} onOpenChange={(open) => !open && setEditingPain(null)}>
+        <DialogContent className="bg-gray-900 border-white/20 text-white">
+          <DialogHeader>
+            <DialogTitle>Editar Dor</DialogTitle>
+            <DialogDescription className="text-purple-200">
+              Edite o nome e descrição da dor
+            </DialogDescription>
+          </DialogHeader>
+          {editingPain && (
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-pain-name">Nome da Dor *</Label>
+                <Input
+                  id="edit-pain-name"
+                  value={editingPain.name}
+                  onChange={(e) => setEditingPain({ ...editingPain, name: e.target.value })}
+                  className="bg-white/10 border-white/20 text-white"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-pain-description">Descrição</Label>
+                <Textarea
+                  id="edit-pain-description"
+                  value={editingPain.description || ""}
+                  onChange={(e) => setEditingPain({ ...editingPain, description: e.target.value })}
+                  className="bg-white/10 border-white/20 text-white min-h-[100px]"
+                />
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditingPain(null)}
+              className="border-white/20 text-white hover:bg-white/10"
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleEditPain}
+              disabled={updatePainDetails.isPending}
+              className="bg-yellow-500 hover:bg-yellow-400 text-black"
+            >
+              {updatePainDetails.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Salvar"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
