@@ -948,3 +948,8 @@
 
 ## Bugs de Layout Mobile
 - [x] BUG: Botão "Adicionar Dor Manualmente" não aparece na versão mobile da descoberta de dores - CORRIGIDO: Adicionado botão no componente DiscoveryStep.tsx
+
+## Bug de Geração de Carrosséis
+- [x] BUG: Erro "Unexpected token '<', <!DOCTYPE... is not valid JSON" ao gerar 109 carrosséis
+- [x] Investigar se é timeout ou erro no parsing do JSON - Era timeout por processar muitas dores em sequência
+- [x] Corrigir endpoint carousel.generate - Implementado processamento em lotes de 3 dores com Promise.all e try-catch

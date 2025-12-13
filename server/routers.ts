@@ -635,10 +635,19 @@ Responda APENAS em JSON válido:
           batchId?: string;
         }> = [];
         
-        for (const pain of input.pains) {
-          // Find the full pain info
-          const painInfo = selectedPains.find(p => p.id === pain.painId);
-          const painDescription = painInfo?.description || "";
+        // Processar dores em paralelo com limite de concorrência
+        const BATCH_SIZE = 3; // Processar 3 dores por vez para evitar timeout
+        const painBatches: typeof input.pains[] = [];
+        for (let i = 0; i < input.pains.length; i += BATCH_SIZE) {
+          painBatches.push(input.pains.slice(i, i + BATCH_SIZE));
+        }
+        
+        for (const painBatch of painBatches) {
+          const batchPromises = painBatch.map(async (pain) => {
+            try {
+              // Find the full pain info
+              const painInfo = selectedPains.find(p => p.id === pain.painId);
+              const painDescription = painInfo?.description || "";
           
           const solutionContext = solution ? `\nSOLUÇÃO/PRODUTO: ${solution}${solutionDescription ? `\nDESCRIÇÃO DO PRODUTO: ${solutionDescription}` : ""}` : "";
           
@@ -794,14 +803,16 @@ Responda APENAS em JSON válido:
           });
 
           const content = response.choices[0]?.message?.content;
-          if (!content || typeof content !== 'string') continue;
+          if (!content || typeof content !== 'string') return [];
+
+          const carouselsFromPain: typeof allCarousels = [];
 
           // Parsing diferente para before_after vs standard
           if (isBeforeAfterTemplate) {
             const parsed = JSON.parse(content) as { carousels: Array<{ title: string; description: string; hook: string; transformation: string; result: string }> };
             
             parsed.carousels.forEach((carousel, index) => {
-              allCarousels.push({
+              carouselsFromPain.push({
                 projectId: input.projectId,
                 painId: pain.painId,
                 number: `${pain.painId}.${index + 1}`,
@@ -822,7 +833,7 @@ Responda APENAS em JSON válido:
             const parsed = JSON.parse(content) as { carousels: Array<{ title: string; description: string; hook: string; slide1: string; slide2: string; msgSub: string; cta: string }> };
             
             parsed.carousels.forEach((carousel, index) => {
-              allCarousels.push({
+              carouselsFromPain.push({
                 projectId: input.projectId,
                 painId: pain.painId,
                 number: `${pain.painId}.${index + 1}`,
@@ -839,7 +850,20 @@ Responda APENAS em JSON válido:
               });
             });
           }
+          
+          return carouselsFromPain;
+        } catch (error) {
+          console.error(`Erro ao gerar carrosséis para dor ${pain.painId}:`, error);
+          return []; // Retorna array vazio em caso de erro para não interromper o processo
         }
+      });
+      
+      // Aguardar todas as promessas do lote atual
+      const batchResults = await Promise.all(batchPromises);
+      batchResults.forEach(carousels => {
+        allCarousels.push(...carousels);
+      });
+    }
         
         await db.createCarousels(allCarousels);
         await db.updateProject(input.projectId, { 
