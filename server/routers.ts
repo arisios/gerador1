@@ -402,6 +402,85 @@ Responda APENAS em JSON válido no seguinte formato:
         await db.deletePain(input.id);
         return { success: true };
       }),
+
+    // Analisar dor e sugerir dores relacionadas
+    analyzeRelated: protectedProcedure
+      .input(z.object({
+        projectId: z.number(),
+        painName: z.string().min(1),
+        painDescription: z.string().optional(),
+        niche: z.string().min(1),
+      }))
+      .mutation(async ({ input }) => {
+        const prompt = `Você é um especialista em marketing digital e psicologia do consumidor.
+
+O usuário identificou a seguinte DOR do público no nicho "${input.niche}":
+
+DOR: ${input.painName}
+${input.painDescription ? `DESCRIÇÃO: ${input.painDescription}` : ""}
+
+Com base nessa dor, identifique 3-5 DORES RELACIONADAS que provavelmente também afetam esse público.
+
+Pense em:
+- Dores que são CAUSAS dessa dor (o que leva a ela?)
+- Dores que são CONSEQUÊNCIAS dessa dor (o que ela causa?)
+- Dores EMOCIONAIS relacionadas (como a pessoa se sente?)
+- Dores PRÁTICAS relacionadas (que problemas do dia-a-dia?)
+
+Para cada dor relacionada, forneça:
+1. Nome curto (máximo 50 caracteres)
+2. Descrição (2-3 frases)
+3. Tipo de relação: "causa", "consequencia", "emocional" ou "pratica"
+4. Intensidade: 1-10
+
+Responda APENAS em JSON válido:
+{
+  "relatedPains": [
+    {
+      "name": "Nome da Dor",
+      "description": "Descrição detalhada...",
+      "relationType": "causa",
+      "intensity": 7
+    }
+  ]
+}`;
+
+        const response = await invokeLLM({
+          messages: [
+            { role: "system", content: "Você é um especialista em marketing. Responda APENAS em JSON válido." },
+            { role: "user", content: prompt }
+          ],
+          response_format: { type: "json_object" }
+        });
+
+        if (!response || !response.choices || response.choices.length === 0) {
+          throw new Error("Erro ao analisar dor: resposta inválida da IA");
+        }
+
+        const content = response.choices[0]?.message?.content;
+        if (!content || typeof content !== 'string') {
+          throw new Error("Erro ao analisar dor: conteúdo inválido");
+        }
+
+        const parsed = JSON.parse(content) as { 
+          relatedPains: Array<{ 
+            name: string; 
+            description: string; 
+            relationType: string;
+            intensity: number; 
+          }> 
+        };
+
+        return { 
+          success: true, 
+          relatedPains: parsed.relatedPains.map(pain => ({
+            ...pain,
+            category: pain.relationType === "causa" ? "common" : 
+                      pain.relationType === "consequencia" ? "secondary" : "unexplored",
+            recommendedCount: Math.round(pain.intensity * 1.5)
+          }))
+        };
+      }),
   }),
 
   // ============ CAROUSEL GENERATION ROUTES ============

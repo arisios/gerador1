@@ -75,6 +75,18 @@ export default function ProjectDiscovery() {
   const [newPainName, setNewPainName] = useState("");
   const [newPainDescription, setNewPainDescription] = useState("");
   const [editingPain, setEditingPain] = useState<Pain | null>(null);
+  
+  // Estados para sugestões de dores relacionadas
+  const [showSuggestionsDialog, setShowSuggestionsDialog] = useState(false);
+  const [relatedPains, setRelatedPains] = useState<Array<{
+    name: string;
+    description: string;
+    relationType: string;
+    intensity: number;
+    category: string;
+    recommendedCount: number;
+  }>>([]);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const { data: project, isLoading: projectLoading } = trpc.project.getById.useQuery(
     { id: projectId },
@@ -135,6 +147,18 @@ export default function ProjectDiscovery() {
     },
   });
 
+  const analyzeRelated = trpc.pain.analyzeRelated.useMutation({
+    onSuccess: (data) => {
+      setRelatedPains(data.relatedPains);
+      setShowSuggestionsDialog(true);
+      setIsAnalyzing(false);
+    },
+    onError: (error) => {
+      toast.error("Erro ao analisar dor: " + error.message);
+      setIsAnalyzing(false);
+    },
+  });
+
   const proceedToGeneration = trpc.project.update.useMutation({
     onSuccess: () => {
       toast.success("Seleção salva! Vamos sugerir os tipos de conteúdo...");
@@ -173,11 +197,51 @@ export default function ProjectDiscovery() {
       toast.error("Digite o nome da dor");
       return;
     }
+    
+    const painName = newPainName.trim();
+    const painDescription = newPainDescription.trim();
+    
     createManualPain.mutate({
       projectId,
-      name: newPainName.trim(),
-      description: newPainDescription.trim() || undefined,
+      name: painName,
+      description: painDescription || undefined,
+    }, {
+      onSuccess: () => {
+        // Após adicionar, analisar dores relacionadas
+        if (project) {
+          setIsAnalyzing(true);
+          analyzeRelated.mutate({
+            projectId,
+            painName,
+            painDescription: painDescription || undefined,
+            niche: project.niche,
+          });
+        }
+      }
     });
+  };
+
+  const handleAddSuggestedPain = (pain: typeof relatedPains[0]) => {
+    createManualPain.mutate({
+      projectId,
+      name: pain.name,
+      description: pain.description,
+    });
+    // Remover da lista de sugestões
+    setRelatedPains(prev => prev.filter(p => p.name !== pain.name));
+  };
+
+  const handleAddAllSuggestions = () => {
+    relatedPains.forEach(pain => {
+      createManualPain.mutate({
+        projectId,
+        name: pain.name,
+        description: pain.description,
+      });
+    });
+    setRelatedPains([]);
+    setShowSuggestionsDialog(false);
+    toast.success("Todas as sugestões foram adicionadas!");
   };
 
   const handleEditPain = () => {
@@ -644,6 +708,85 @@ export default function ProjectDiscovery() {
                 "Salvar"
               )}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog de Sugestões de Dores Relacionadas */}
+      <Dialog open={showSuggestionsDialog || isAnalyzing} onOpenChange={(open) => !open && !isAnalyzing && setShowSuggestionsDialog(false)}>
+        <DialogContent className="bg-gray-900 border-white/20 text-white max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Lightbulb className="h-5 w-5 text-yellow-400" />
+              Dores Relacionadas Sugeridas pela IA
+            </DialogTitle>
+            <DialogDescription className="text-purple-200">
+              {isAnalyzing 
+                ? "Analisando a dor e buscando dores relacionadas..."
+                : "A IA identificou estas dores relacionadas. Clique para adicionar."}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {isAnalyzing ? (
+            <div className="flex flex-col items-center justify-center py-8">
+              <Loader2 className="h-8 w-8 animate-spin text-yellow-400 mb-4" />
+              <p className="text-purple-200">Analisando dor com IA...</p>
+            </div>
+          ) : (
+            <div className="space-y-3 py-4 max-h-[400px] overflow-y-auto">
+              {relatedPains.map((pain, index) => (
+                <Card key={index} className="bg-white/5 border-white/10 text-white">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className="font-semibold text-white">{pain.name}</h4>
+                          <Badge variant="outline" className="text-xs capitalize">
+                            {pain.relationType === "causa" ? "🔴 Causa" :
+                             pain.relationType === "consequencia" ? "🟠 Consequência" :
+                             pain.relationType === "emocional" ? "🟣 Emocional" : "🟢 Prática"}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-purple-200">{pain.description}</p>
+                      </div>
+                      <Button
+                        size="sm"
+                        onClick={() => handleAddSuggestedPain(pain)}
+                        className="bg-green-500 hover:bg-green-400 text-black"
+                      >
+                        <Plus className="h-4 w-4 mr-1" />
+                        Adicionar
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              
+              {relatedPains.length === 0 && (
+                <p className="text-center text-purple-300 py-4">
+                  Todas as sugestões já foram adicionadas!
+                </p>
+              )}
+            </div>
+          )}
+          
+          <DialogFooter className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setShowSuggestionsDialog(false)}
+              className="border-white/20 text-white hover:bg-white/10"
+              disabled={isAnalyzing}
+            >
+              Fechar
+            </Button>
+            {relatedPains.length > 0 && (
+              <Button
+                onClick={handleAddAllSuggestions}
+                className="bg-yellow-500 hover:bg-yellow-400 text-black"
+              >
+                Adicionar Todas ({relatedPains.length})
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

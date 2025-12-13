@@ -937,3 +937,11 @@
 - [x] Dialog de edição de dor existente
 - [x] Endpoint updateDetails para editar dor
 - [x] Endpoint delete para remover dor
+
+## Análise de Dor com IA (Nova Funcionalidade)
+- [x] Criar endpoint analyzeRelated que recebe uma dor e retorna dores relacionadas
+- [x] Integrar IA para analisar a dor e sugerir 3-5 dores relacionadas
+- [x] Mostrar sugestões após adicionar dor manualmente
+- [x] Permitir adicionar sugestões com um clique
+- [x] Indicar visualmente quais dores são sugestões da IA (badges coloridos: Causa, Consequência, Emocional, Prática)
+- [x] Botão "Adicionar Todas" para adicionar todas as sugestões de uma vez
