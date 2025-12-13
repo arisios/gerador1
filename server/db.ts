@@ -362,21 +362,12 @@ export async function getImagesByProject(projectId: number, batchId?: string): P
   if (!db) return [];
   
   if (batchId) {
-    // Primeiro tenta buscar imagens com o batchId específico
-    const batchImages = await db.select().from(images).where(
+    // Buscar apenas imagens com o batchId específico - cada lote tem suas próprias imagens
+    return db.select().from(images).where(
       and(eq(images.projectId, projectId), eq(images.batchId, batchId))
     );
-    
-    // Se encontrou imagens com batchId, retorna elas
-    if (batchImages.length > 0) {
-      return batchImages;
-    }
-    
-    // Fallback: buscar imagens sem batchId (imagens antigas do projeto)
-    return db.select().from(images).where(
-      and(eq(images.projectId, projectId), isNull(images.batchId))
-    );
   }
+  // Sem batchId, retorna todas as imagens do projeto (para compatibilidade)
   return db.select().from(images).where(eq(images.projectId, projectId));
 }
 

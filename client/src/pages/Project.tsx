@@ -166,53 +166,53 @@ export default function Project() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-violet-800 to-fuchsia-900">
-      {/* Header Simples */}
-      <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center gap-4">
+      {/* Header Simples - Otimizado para Mobile */}
+      <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto px-3 py-3">
+          <div className="flex items-center gap-3">
             <Link href="/">
-              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10">
+              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 h-9 w-9">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
             </Link>
-            <div>
-              <h1 className="text-xl font-bold text-white flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-yellow-400" />
-                {project.name}
+            <div className="flex-1 min-w-0">
+              <h1 className="text-lg font-bold text-white flex items-center gap-2 truncate">
+                <Sparkles className="h-4 w-4 text-yellow-400 flex-shrink-0" />
+                <span className="truncate">{project.name}</span>
               </h1>
-              <p className="text-sm text-purple-200">Nicho: {project.niche}</p>
+              <p className="text-xs text-purple-200 truncate">Nicho: {project.niche}</p>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Seletor de Lotes - Elemento Principal */}
+      {/* Seletor de Lotes - Elemento Principal - Mobile First */}
       {!hasSelectedBatch || showBatchSelector ? (
-        <main className="container mx-auto px-4 py-8">
+        <main className="container mx-auto px-3 py-4">
           <Card className="bg-white/10 border-white/20 text-white max-w-2xl mx-auto">
-            <CardHeader className="text-center pb-2">
-              <CardTitle className="text-2xl flex items-center justify-center gap-2">
-                <FolderOpen className="h-6 w-6 text-yellow-400" />
+            <CardHeader className="text-center pb-2 px-3">
+              <CardTitle className="text-xl flex items-center justify-center gap-2">
+                <FolderOpen className="h-5 w-5 text-yellow-400" />
                 Lotes de Conteúdo
               </CardTitle>
-              <CardDescription className="text-purple-200">
+              <CardDescription className="text-purple-200 text-sm">
                 Selecione um lote existente para continuar ou crie um novo
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Botões Criar Novo - Destaque */}
-              <div className="space-y-3">
-                <p className="text-sm text-purple-300 font-medium text-center">Criar novo lote:</p>
-                <div className="grid grid-cols-2 gap-4">
+            <CardContent className="space-y-4 px-3">
+              {/* Botões Criar Novo - Destaque - Mobile Otimizado */}
+              <div className="space-y-2">
+                <p className="text-xs text-purple-300 font-medium text-center">Criar novo lote:</p>
+                <div className="grid grid-cols-2 gap-3">
                   <Link href={`/project/${projectId}/select-mode`}>
-                    <Button className="w-full h-20 bg-yellow-500 hover:bg-yellow-600 text-black gap-3 text-lg font-bold flex-col">
-                      <ImageIcon className="h-6 w-6" />
+                    <Button className="w-full h-16 bg-yellow-500 hover:bg-yellow-600 text-black gap-2 text-base font-bold flex-col">
+                      <ImageIcon className="h-5 w-5" />
                       Carrossel
                     </Button>
                   </Link>
                   <Link href={`/reel/new?projectId=${projectId}`}>
-                    <Button className="w-full h-20 bg-pink-500 hover:bg-pink-600 text-white gap-3 text-lg font-bold flex-col">
-                      <Video className="h-6 w-6" />
+                    <Button className="w-full h-16 bg-pink-500 hover:bg-pink-600 text-white gap-2 text-base font-bold flex-col">
+                      <Video className="h-5 w-5" />
                       Reels
                     </Button>
                   </Link>
@@ -221,24 +221,24 @@ export default function Project() {
               
               {/* Divisor */}
               {batches && batches.length > 0 && (
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2">
                   <div className="flex-1 h-px bg-purple-500/30" />
-                  <span className="text-purple-400 text-sm">ou selecione um lote existente</span>
+                  <span className="text-purple-400 text-xs">ou selecione um lote existente</span>
                   <div className="flex-1 h-px bg-purple-500/30" />
                 </div>
               )}
               
-              {/* Lista de Lotes */}
+              {/* Lista de Lotes - Mobile Otimizado */}
               {loadingBatches ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin text-purple-400" />
+                <div className="flex items-center justify-center py-6">
+                  <Loader2 className="h-5 w-5 animate-spin text-purple-400" />
                 </div>
               ) : batches && batches.length > 0 ? (
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {batches.map((batch) => (
                     <div
                       key={batch.batchId}
-                      className={`relative p-4 rounded-xl border transition-all ${
+                      className={`relative p-3 rounded-lg border transition-all ${
                         project.currentBatchId === batch.batchId
                           ? 'bg-purple-600/40 border-purple-400 ring-2 ring-purple-400'
                           : 'bg-purple-900/30 border-purple-700 hover:border-purple-500 hover:bg-purple-800/30'
@@ -276,48 +276,43 @@ export default function Project() {
                           </Button>
                         </div>
                       ) : (
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
                           <button
                             onClick={() => {
                               selectBatch.mutate({ id: projectId, batchId: batch.batchId });
                               setShowBatchSelector(false);
                             }}
                             disabled={selectBatch.isPending}
-                            className="flex-1 flex items-center gap-3 text-left"
+                            className="flex-1 flex items-center gap-2 text-left min-w-0"
                           >
-                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
                               project.currentBatchId === batch.batchId ? 'bg-purple-500' : 'bg-purple-800'
                             }`}>
-                              <Package className="h-5 w-5 text-white" />
+                              <Package className="h-4 w-4 text-white" />
                             </div>
-                            <div>
-                              <span className="font-semibold text-white text-lg">
+                            <div className="flex-1 min-w-0">
+                              <span className="font-semibold text-white text-sm block truncate">
                                 {batch.batchName || `Lote ${batch.batchId.slice(0, 8)}`}
                               </span>
-                              <div className="flex items-center gap-3 text-sm text-purple-300">
+                              <div className="flex items-center gap-2 text-xs text-purple-300">
                                 <span className="flex items-center gap-1">
                                   <Calendar className="h-3 w-3" />
                                   {new Date(batch.createdAt).toLocaleDateString('pt-BR')}
                                 </span>
-                                {batch.templateType && (
-                                  <span className="text-purple-400">
-                                    {batch.templateType === 'before_after' ? 'Antes e Depois' : 'Padrão'}
-                                  </span>
-                                )}
+                                <Badge className="bg-purple-600/50 text-white text-xs px-1.5 py-0">
+                                  {batch.carouselCount}
+                                </Badge>
                               </div>
                             </div>
                           </button>
-                          <div className="flex items-center gap-2">
-                            <Badge className="bg-purple-600 text-white">
-                              {batch.carouselCount} carrosséis
-                            </Badge>
+                          <div className="flex items-center gap-1 flex-shrink-0">
                             {project.currentBatchId === batch.batchId && (
-                              <Badge className="bg-green-500 text-white">Atual</Badge>
+                              <Badge className="bg-green-500 text-white text-xs px-1.5">Atual</Badge>
                             )}
                             {/* Menu de opções */}
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-purple-300 hover:bg-purple-800/50">
+                                <Button variant="ghost" size="icon" className="h-7 w-7 text-purple-300 hover:bg-purple-800/50">
                                   <MoreVertical className="h-4 w-4" />
                                 </Button>
                               </DropdownMenuTrigger>
@@ -345,7 +340,7 @@ export default function Project() {
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
-                            <ChevronRight className="h-5 w-5 text-purple-400" />
+                            <ChevronRight className="h-4 w-4 text-purple-400" />
                           </div>
                         </div>
                       )}
@@ -365,42 +360,35 @@ export default function Project() {
       ) : (
         /* Conteúdo do Lote Selecionado */
         <>
-          {/* Header do Lote */}
+          {/* Header do Lote - Mobile Otimizado */}
           <div className="bg-purple-900/50 border-b border-white/10">
-            <div className="container mx-auto px-4 py-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Button 
-                    variant="ghost" 
-                    size="sm"
-                    onClick={() => setShowBatchSelector(true)}
-                    className="text-purple-200 hover:bg-purple-800/50 gap-2"
-                  >
-                    <FolderOpen className="h-4 w-4" />
-                    Trocar Lote
-                  </Button>
-                  <div className="h-4 w-px bg-purple-500/30" />
-                  <div className="flex items-center gap-2">
-                    <Package className="h-4 w-4 text-purple-400" />
-                    <span className="text-white font-medium">
-                      {currentBatch?.batchName || `Lote ${project.currentBatchId?.slice(0, 8)}`}
-                    </span>
-                    <Badge className="bg-purple-600 text-white text-xs">
-                      {currentBatch?.carouselCount || 0} carrosséis
-                    </Badge>
-                  </div>
-                </div>
+            <div className="container mx-auto px-3 py-2">
+              {/* Linha 1: Lote atual e botões */}
+              <div className="flex items-center justify-between gap-2">
+                <button 
+                  onClick={() => setShowBatchSelector(true)}
+                  className="flex items-center gap-2 text-left min-w-0 flex-1 py-1"
+                >
+                  <Package className="h-4 w-4 text-purple-400 flex-shrink-0" />
+                  <span className="text-white font-medium text-sm truncate">
+                    {currentBatch?.batchName || `Lote ${project.currentBatchId?.slice(0, 8)}`}
+                  </span>
+                  <Badge className="bg-purple-600 text-white text-xs px-1.5 flex-shrink-0">
+                    {currentBatch?.carouselCount || 0}
+                  </Badge>
+                  <ChevronRight className="h-4 w-4 text-purple-400 flex-shrink-0" />
+                </button>
                 <Link href={`/project/${projectId}/select-mode`}>
-                  <Button size="sm" className="bg-green-500 hover:bg-green-600 text-white gap-2">
-                    <Plus className="h-4 w-4" />
-                    Novo Lote
+                  <Button size="sm" className="bg-green-500 hover:bg-green-600 text-white gap-1 h-8 px-2 text-xs">
+                    <Plus className="h-3 w-3" />
+                    Novo
                   </Button>
                 </Link>
               </div>
               
-              {/* Progress Steps */}
-              <div className="mt-4 space-y-2">
-                <Progress value={progressPercent} className="h-2 bg-white/20" />
+              {/* Progress Steps - Mobile Compacto */}
+              <div className="mt-3 space-y-1">
+                <Progress value={progressPercent} className="h-1.5 bg-white/20" />
                 <div className="flex justify-between">
                   {STEPS.map((step, index) => {
                     const isComplete = index < currentStepIndex;
@@ -419,20 +407,20 @@ export default function Project() {
                           'text-purple-400 opacity-50 cursor-not-allowed'
                         } ${isClickable ? 'hover:scale-110' : ''}`}
                       >
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center mb-1 transition-all ${
+                        <div className={`w-7 h-7 rounded-full flex items-center justify-center mb-0.5 transition-all ${
                           isComplete ? 'bg-green-500/20 hover:bg-green-500/30' :
                           isCurrent ? 'bg-yellow-500/20' :
                           'bg-purple-500/20'
                         }`}>
                           {updateProject.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : isComplete ? (
-                            <Check className="h-4 w-4" />
+                            <Check className="h-3.5 w-3.5" />
                           ) : (
-                            <Icon className="h-4 w-4" />
+                            <Icon className="h-3.5 w-3.5" />
                           )}
                         </div>
-                        <span className="text-xs hidden sm:block">{step.label}</span>
+                        <span className="text-[10px] hidden sm:block">{step.label}</span>
                       </button>
                     );
                   })}
@@ -441,8 +429,8 @@ export default function Project() {
             </div>
           </div>
 
-          {/* Main Content */}
-          <main className="container mx-auto px-4 py-8">
+          {/* Main Content - Mobile Padding */}
+          <main className="container mx-auto px-3 py-4">
             {project.status === "discovery" && (
               <DiscoveryStep 
                 projectId={projectId} 

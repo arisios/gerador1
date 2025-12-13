@@ -888,3 +888,6 @@
 - [x] BUG: Ao criar novo lote com mesmo template, sistema redireciona para lote existente ao invés de criar novo (CORRIGIDO: updateTemplate agora atualiza o currentBatchId)
 - [x] MELHORIA: Exibir nome do lote personalizado na URL e na interface ao invés do ID de data (IMPLEMENTADO: batchName passado na URL e exibido na tela de seleção de template)
 - [x] BUG CRÍTICO: Novo lote não está sendo criado - mesmo após selecionar template, o lote não aparece na lista (CORRIGIDO: getProjectBatches agora inclui lotes vazios baseado no currentBatchId do projeto + batchId passado corretamente para geração de textos)
+
+- [x] BUG: Banco de imagens de um lote está sendo disponibilizado para outro lote - deve ser separado por batchId (CORRIGIDO: removido fallback que buscava imagens sem batchId - cada lote agora tem suas próprias imagens)
+- [x] MELHORIA: Otimizar layout para mobile - interface dedicada a dispositivos móveis (CONCLUÍDO: header sticky, padding reduzido, cards compactos, botões menores, texto truncado)
