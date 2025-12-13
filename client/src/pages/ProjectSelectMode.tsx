@@ -69,7 +69,7 @@ export default function ProjectSelectMode() {
             </Button>
           </Link>
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Sparkles className="h-5 w-5 text-yellow-400 flex-shrink-0" />
+            <img src="/logo.png" alt="Logo" className="h-6 w-6 object-contain flex-shrink-0" />
             <span className="text-base font-bold text-white truncate">
               {project?.name || "Projeto"}
             </span>

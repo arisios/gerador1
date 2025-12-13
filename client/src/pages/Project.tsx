@@ -177,7 +177,7 @@ export default function Project() {
             </Link>
             <div className="flex-1 min-w-0">
               <h1 className="text-lg font-bold text-white flex items-center gap-2 truncate">
-                <Sparkles className="h-4 w-4 text-yellow-400 flex-shrink-0" />
+                <img src="/logo.png" alt="Logo" className="h-6 w-6 object-contain flex-shrink-0" />
                 <span className="truncate">{project.name}</span>
               </h1>
               <p className="text-xs text-purple-200 truncate">Nicho: {project.niche}</p>

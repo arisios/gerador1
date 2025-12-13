@@ -139,7 +139,7 @@ export default function Home() {
       <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-3 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-yellow-400" />
+            <img src="/logo.png" alt="Logo" className="h-8 w-8 object-contain" />
             <span className="text-lg font-bold text-white">Gerador de Conteúdo</span>
           </div>
           <div className="flex items-center">

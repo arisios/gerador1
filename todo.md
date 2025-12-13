@@ -906,3 +906,5 @@
 - [x] BUG: Banco de imagens mostra 5 categorias para template "Antes e Depois" que só tem 3 slides - deve respeitar o template (CORRIGIDO: SmartImageBank já usa TEMPLATE_SLIDE_CONFIG dinâmico baseado no templateType do projeto + ImagesStep atualizado para usar getImageTypes)
 
 - [x] BUG CRÍTICO: Imagens geradas com IA não aparecem no banco de imagens - toast diz "3 imagens geradas com sucesso!" mas contador fica em 0 (CORRIGIDO: generateBatch agora passa o batchId ao criar imagens)
+
+- [x] Adicionar logo ao projeto - no header e como favicon (CONCLUÍDO: logo.png adicionada em public/, favicon atualizado, headers da Home, Project e ProjectSelectMode atualizados)
