@@ -266,9 +266,10 @@ Responda APENAS em JSON válido no seguinte formato:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um assistente especializado em marketing digital. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
+            { role: "system", content: "Você é um assistente especializado em marketing digital. Responda APENAS em JSON válido." },
             { role: "user", content: prompt }
-          ]
+          ],
+          response_format: { type: "json_object" }
         });
 
         console.log("[DISCOVER] Resposta da IA:", JSON.stringify(response, null, 2));
@@ -288,20 +289,13 @@ Responda APENAS em JSON válido no seguinte formato:
           throw new Error("Erro ao descobrir dores: choices vazio. Tente novamente.");
         }
         
-        let content = response.choices[0]?.message?.content;
-        console.log("[DISCOVER] Conteúdo bruto:", content);
+        const content = response.choices[0]?.message?.content;
+        console.log("[DISCOVER] Conteúdo:", content);
         
         if (!content || typeof content !== 'string') {
           console.error("[DISCOVER] Conteúdo inválido:", content);
           throw new Error("Erro ao descobrir dores: conteúdo inválido. Tente novamente.");
         }
-
-        // Limpar markdown se presente (```json ... ```)
-        content = content.trim();
-        if (content.startsWith('```')) {
-          content = content.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-        }
-        console.log("[DISCOVER] Conteúdo limpo:", content);
 
         const parsed = JSON.parse(content) as { pains: Array<{ name: string; description: string; category: "common" | "secondary" | "unexplored"; intensity: number; recommendedCount: number }> };
         
@@ -402,22 +396,18 @@ Responda APENAS em JSON válido:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um especialista em marketing. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
+            { role: "system", content: "Você é um especialista em marketing. Responda APENAS em JSON válido." },
             { role: "user", content: prompt }
-          ]
+          ],
+          response_format: { type: "json_object" }
         });
 
         if (!response || !response.choices || response.choices.length === 0) {
           throw new Error("Erro ao analisar solução: resposta da IA vazia. Tente novamente.");
         }
-        let rawContent = response.choices[0]?.message?.content;
+        const rawContent = response.choices[0]?.message?.content;
         if (!rawContent || typeof rawContent !== 'string') {
           throw new Error("Erro ao analisar solução: conteúdo inválido. Tente novamente.");
-        }
-        // Limpar markdown se presente
-        rawContent = rawContent.trim();
-        if (rawContent.startsWith('```')) {
-          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
         }
 
         const insights = JSON.parse(rawContent) as {
@@ -673,20 +663,14 @@ Responda APENAS em JSON válido:
 
           const response = await invokeLLM({
             messages: [
-              { role: "system", content: "Você é um copywriter especializado em conteúdo viral para TikTok. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
+              { role: "system", content: "Você é um copywriter especializado em conteúdo viral para TikTok. Responda APENAS em JSON válido." },
               { role: "user", content: prompt }
-            ]
+            ],
+            response_format: { type: "json_object" }
           });
 
-          let rawContent = response.choices[0]?.message?.content;
-          if (!rawContent || typeof rawContent !== 'string') continue;
-          // Limpar markdown se presente
-          rawContent = rawContent.trim();
-          if (rawContent.startsWith('```')) {
-            rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-          }
-          const content = rawContent;
-          if (!content) continue;
+          const content = response.choices[0]?.message?.content;
+          if (!content || typeof content !== 'string') continue;
 
           // Parsing diferente para before_after vs standard
           if (isBeforeAfterTemplate) {
@@ -832,18 +816,14 @@ Responda APENAS em JSON válido:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um copywriter especializado em conteúdo viral. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
+            { role: "system", content: "Você é um copywriter especializado em conteúdo viral. Responda APENAS em JSON válido." },
             { role: "user", content: prompt }
-          ]
+          ],
+          response_format: { type: "json_object" }
         });
 
-        let rawContent = response.choices[0]?.message?.content;
+        const rawContent = response.choices[0]?.message?.content;
         if (!rawContent || typeof rawContent !== 'string') throw new Error("Failed to regenerate");
-        // Limpar markdown se presente
-        rawContent = rawContent.trim();
-        if (rawContent.startsWith('```')) {
-          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-        }
 
         const parsed = JSON.parse(rawContent) as { hook: string; slide1: string; slide2: string; msgSub: string; cta: string };
         
@@ -882,17 +862,14 @@ Responda APENAS em JSON válido:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um copywriter especializado em títulos virais. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
+            { role: "system", content: "Você é um copywriter especializado em títulos virais. Responda APENAS em JSON válido." },
             { role: "user", content: prompt }
-          ]
+          ],
+          response_format: { type: "json_object" }
         });
 
-        let rawContent = response.choices[0]?.message?.content;
+        const rawContent = response.choices[0]?.message?.content;
         if (!rawContent || typeof rawContent !== 'string') throw new Error("Failed to regenerate title");
-        rawContent = rawContent.trim();
-        if (rawContent.startsWith('```')) {
-          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-        }
 
         const parsed = JSON.parse(rawContent) as { title: string };
         
@@ -924,17 +901,14 @@ Responda APENAS em JSON válido:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um copywriter especializado em legendas virais. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
+            { role: "system", content: "Você é um copywriter especializado em legendas virais. Responda APENAS em JSON válido." },
             { role: "user", content: prompt }
-          ]
+          ],
+          response_format: { type: "json_object" }
         });
 
-        let rawContent = response.choices[0]?.message?.content;
+        const rawContent = response.choices[0]?.message?.content;
         if (!rawContent || typeof rawContent !== 'string') throw new Error("Failed to regenerate description");
-        rawContent = rawContent.trim();
-        if (rawContent.startsWith('```')) {
-          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-        }
 
         const parsed = JSON.parse(rawContent) as { description: string };
         
@@ -3277,7 +3251,7 @@ Para cada grupo, forneça:
 - slideTypes: quais tipos de slide usarão essa imagem (GANCHO, SLIDE_1, SLIDE_2, MSG_SUB, CTA)
 - description: descrição curta para o usuário entender o que é essa imagem
 
-Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro no formato:
+Responda APENAS em JSON válido no formato:
 {
   "carouselPrompts": [{"category": "", "prompt": "", "count": 0, "slideTypes": [], "description": ""}],
   "reelPrompts": [{"category": "", "prompt": "", "count": 0, "slideTypes": [], "description": ""}],
@@ -3289,18 +3263,15 @@ Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro n
               role: "user",
               content: `Nicho: ${project.niche}\nSolução: ${project.solution || 'Não especificada'}\n\nTextos dos carrosséis:\n${JSON.stringify(carouselTexts, null, 2)}\n\nAnalise e sugira os tipos de imagens necessárias, agrupando por similaridade.`
             }
-          ]
+          ],
+          response_format: { type: "json_object" }
         });
         
         if (!response || !response.choices || response.choices.length === 0) {
           throw new Error("Resposta da IA vazia - tente novamente");
         }
-        let rawContent = response.choices[0]?.message?.content;
+        const rawContent = response.choices[0]?.message?.content;
         if (!rawContent || typeof rawContent !== 'string') throw new Error("Falha ao analisar prompts - conteúdo inválido");
-        rawContent = rawContent.trim();
-        if (rawContent.startsWith('```')) {
-          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
-        }
         
         const analysis = JSON.parse(rawContent) as {
           carouselPrompts: Array<{

@@ -921,3 +921,4 @@
 - [x] Remover response_format de carousel.regenerateDescription
 - [x] Remover response_format de imagePrompt.analyzeCarouselsForImages
 - [x] Adicionar limpeza de markdown (```json...```) nas respostas da IA
+- [x] MELHORIA: Usar response_format: { type: "json_object" } ao invés de remover completamente - garante resposta JSON sem precisar de limpeza de markdown
