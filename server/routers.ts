@@ -266,38 +266,9 @@ Responda APENAS em JSON válido no seguinte formato:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um assistente especializado em marketing digital. Responda sempre em JSON válido." },
+            { role: "system", content: "Você é um assistente especializado em marketing digital. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
             { role: "user", content: prompt }
-          ],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "pain_discovery",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  pains: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        name: { type: "string" },
-                        description: { type: "string" },
-                        category: { type: "string", enum: ["common", "secondary", "unexplored"] },
-                        intensity: { type: "integer" },
-                        recommendedCount: { type: "integer" }
-                      },
-                      required: ["name", "description", "category", "intensity", "recommendedCount"],
-                      additionalProperties: false
-                    }
-                  }
-                },
-                required: ["pains"],
-                additionalProperties: false
-              }
-            }
-          }
+          ]
         });
 
         console.log("[DISCOVER] Resposta da IA:", JSON.stringify(response, null, 2));
@@ -317,13 +288,20 @@ Responda APENAS em JSON válido no seguinte formato:
           throw new Error("Erro ao descobrir dores: choices vazio. Tente novamente.");
         }
         
-        const content = response.choices[0]?.message?.content;
-        console.log("[DISCOVER] Conteúdo:", content);
+        let content = response.choices[0]?.message?.content;
+        console.log("[DISCOVER] Conteúdo bruto:", content);
         
         if (!content || typeof content !== 'string') {
           console.error("[DISCOVER] Conteúdo inválido:", content);
           throw new Error("Erro ao descobrir dores: conteúdo inválido. Tente novamente.");
         }
+
+        // Limpar markdown se presente (```json ... ```)
+        content = content.trim();
+        if (content.startsWith('```')) {
+          content = content.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+        }
+        console.log("[DISCOVER] Conteúdo limpo:", content);
 
         const parsed = JSON.parse(content) as { pains: Array<{ name: string; description: string; category: "common" | "secondary" | "unexplored"; intensity: number; recommendedCount: number }> };
         
@@ -424,38 +402,25 @@ Responda APENAS em JSON válido:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um especialista em marketing. Responda sempre em JSON válido." },
+            { role: "system", content: "Você é um especialista em marketing. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
             { role: "user", content: prompt }
-          ],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "solution_insights",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  benefits: { type: "array", items: { type: "string" } },
-                  targetAudience: { type: "string" },
-                  toneOfVoice: { type: "string" },
-                  keywords: { type: "array", items: { type: "string" } }
-                },
-                required: ["benefits", "targetAudience", "toneOfVoice", "keywords"],
-                additionalProperties: false
-              }
-            }
-          }
+          ]
         });
 
         if (!response || !response.choices || response.choices.length === 0) {
           throw new Error("Erro ao analisar solução: resposta da IA vazia. Tente novamente.");
         }
-        const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') {
+        let rawContent = response.choices[0]?.message?.content;
+        if (!rawContent || typeof rawContent !== 'string') {
           throw new Error("Erro ao analisar solução: conteúdo inválido. Tente novamente.");
         }
+        // Limpar markdown se presente
+        rawContent = rawContent.trim();
+        if (rawContent.startsWith('```')) {
+          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+        }
 
-        const insights = JSON.parse(content) as {
+        const insights = JSON.parse(rawContent) as {
           benefits: string[];
           targetAudience: string;
           toneOfVoice: string;
@@ -706,74 +671,22 @@ Responda APENAS em JSON válido:
   ]
 }`;
 
-          // Schema diferente para before_after (3 slides) vs standard (5 slides)
-          const jsonSchema = isBeforeAfterTemplate ? {
-            name: "carousel_generation_before_after",
-            strict: true,
-            schema: {
-              type: "object",
-              properties: {
-                carousels: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      title: { type: "string" },
-                      description: { type: "string" },
-                      hook: { type: "string" },
-                      transformation: { type: "string" },
-                      result: { type: "string" }
-                    },
-                    required: ["title", "description", "hook", "transformation", "result"],
-                    additionalProperties: false
-                  }
-                }
-              },
-              required: ["carousels"],
-              additionalProperties: false
-            }
-          } : {
-            name: "carousel_generation",
-            strict: true,
-            schema: {
-              type: "object",
-              properties: {
-                carousels: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      title: { type: "string" },
-                      description: { type: "string" },
-                      hook: { type: "string" },
-                      slide1: { type: "string" },
-                      slide2: { type: "string" },
-                      msgSub: { type: "string" },
-                      cta: { type: "string" }
-                    },
-                    required: ["title", "description", "hook", "slide1", "slide2", "msgSub", "cta"],
-                    additionalProperties: false
-                  }
-                }
-              },
-              required: ["carousels"],
-              additionalProperties: false
-            }
-          };
-
           const response = await invokeLLM({
             messages: [
-              { role: "system", content: "Você é um copywriter especializado em conteúdo viral para TikTok. Responda sempre em JSON válido." },
+              { role: "system", content: "Você é um copywriter especializado em conteúdo viral para TikTok. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
               { role: "user", content: prompt }
-            ],
-            response_format: {
-              type: "json_schema",
-              json_schema: jsonSchema
-            }
+            ]
           });
 
-const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') continue;
+          let rawContent = response.choices[0]?.message?.content;
+          if (!rawContent || typeof rawContent !== 'string') continue;
+          // Limpar markdown se presente
+          rawContent = rawContent.trim();
+          if (rawContent.startsWith('```')) {
+            rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+          }
+          const content = rawContent;
+          if (!content) continue;
 
           // Parsing diferente para before_after vs standard
           if (isBeforeAfterTemplate) {
@@ -919,34 +832,20 @@ Responda APENAS em JSON válido:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um copywriter especializado em conteúdo viral. Responda em JSON." },
+            { role: "system", content: "Você é um copywriter especializado em conteúdo viral. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
             { role: "user", content: prompt }
-          ],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "single_carousel",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  hook: { type: "string" },
-                  slide1: { type: "string" },
-                  slide2: { type: "string" },
-                  msgSub: { type: "string" },
-                  cta: { type: "string" }
-                },
-                required: ["hook", "slide1", "slide2", "msgSub", "cta"],
-                additionalProperties: false
-              }
-            }
-          }
+          ]
         });
 
-        const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error("Failed to regenerate");
+        let rawContent = response.choices[0]?.message?.content;
+        if (!rawContent || typeof rawContent !== 'string') throw new Error("Failed to regenerate");
+        // Limpar markdown se presente
+        rawContent = rawContent.trim();
+        if (rawContent.startsWith('```')) {
+          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+        }
 
-        const parsed = JSON.parse(content) as { hook: string; slide1: string; slide2: string; msgSub: string; cta: string };
+        const parsed = JSON.parse(rawContent) as { hook: string; slide1: string; slide2: string; msgSub: string; cta: string };
         
         await db.updateCarousel(input.id, {
           hookText: parsed.hook,
@@ -983,30 +882,19 @@ Responda APENAS em JSON válido:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um copywriter especializado em títulos virais. Responda em JSON." },
+            { role: "system", content: "Você é um copywriter especializado em títulos virais. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
             { role: "user", content: prompt }
-          ],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "title_generation",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  title: { type: "string" }
-                },
-                required: ["title"],
-                additionalProperties: false
-              }
-            }
-          }
+          ]
         });
 
-        const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error("Failed to regenerate title");
+        let rawContent = response.choices[0]?.message?.content;
+        if (!rawContent || typeof rawContent !== 'string') throw new Error("Failed to regenerate title");
+        rawContent = rawContent.trim();
+        if (rawContent.startsWith('```')) {
+          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+        }
 
-        const parsed = JSON.parse(content) as { title: string };
+        const parsed = JSON.parse(rawContent) as { title: string };
         
         await db.updateCarousel(input.id, { title: parsed.title });
         
@@ -1036,30 +924,19 @@ Responda APENAS em JSON válido:
 
         const response = await invokeLLM({
           messages: [
-            { role: "system", content: "Você é um copywriter especializado em legendas virais. Responda em JSON." },
+            { role: "system", content: "Você é um copywriter especializado em legendas virais. Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro." },
             { role: "user", content: prompt }
-          ],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "description_generation",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  description: { type: "string" }
-                },
-                required: ["description"],
-                additionalProperties: false
-              }
-            }
-          }
+          ]
         });
 
-        const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error("Failed to regenerate description");
+        let rawContent = response.choices[0]?.message?.content;
+        if (!rawContent || typeof rawContent !== 'string') throw new Error("Failed to regenerate description");
+        rawContent = rawContent.trim();
+        if (rawContent.startsWith('```')) {
+          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+        }
 
-        const parsed = JSON.parse(content) as { description: string };
+        const parsed = JSON.parse(rawContent) as { description: string };
         
         await db.updateCarousel(input.id, { description: parsed.description });
         
@@ -3398,68 +3275,34 @@ Para cada grupo, forneça:
 - prompt: prompt detalhado para gerar a imagem
 - count: quantas imagens desse tipo são necessárias
 - slideTypes: quais tipos de slide usarão essa imagem (GANCHO, SLIDE_1, SLIDE_2, MSG_SUB, CTA)
-- description: descrição curta para o usuário entender o que é essa imagem`
+- description: descrição curta para o usuário entender o que é essa imagem
+
+Responda APENAS em JSON válido, sem markdown, sem código, apenas o JSON puro no formato:
+{
+  "carouselPrompts": [{"category": "", "prompt": "", "count": 0, "slideTypes": [], "description": ""}],
+  "reelPrompts": [{"category": "", "prompt": "", "count": 0, "slideTypes": [], "description": ""}],
+  "totalCarouselImages": 0,
+  "totalReelImages": 0
+}`
             },
             {
               role: "user",
               content: `Nicho: ${project.niche}\nSolução: ${project.solution || 'Não especificada'}\n\nTextos dos carrosséis:\n${JSON.stringify(carouselTexts, null, 2)}\n\nAnalise e sugira os tipos de imagens necessárias, agrupando por similaridade.`
             }
-          ],
-          response_format: {
-            type: "json_schema",
-            json_schema: {
-              name: "image_prompts_analysis",
-              strict: true,
-              schema: {
-                type: "object",
-                properties: {
-                  carouselPrompts: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        category: { type: "string" },
-                        prompt: { type: "string" },
-                        count: { type: "integer" },
-                        slideTypes: { type: "array", items: { type: "string" } },
-                        description: { type: "string" }
-                      },
-                      required: ["category", "prompt", "count", "slideTypes", "description"],
-                      additionalProperties: false
-                    }
-                  },
-                  reelPrompts: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        category: { type: "string" },
-                        prompt: { type: "string" },
-                        count: { type: "integer" },
-                        slideTypes: { type: "array", items: { type: "string" } },
-                        description: { type: "string" }
-                      },
-                      required: ["category", "prompt", "count", "slideTypes", "description"],
-                      additionalProperties: false
-                    }
-                  },
-                  totalCarouselImages: { type: "integer" },
-                  totalReelImages: { type: "integer" }
-                },
-                required: ["carouselPrompts", "reelPrompts", "totalCarouselImages", "totalReelImages"],
-                additionalProperties: false
-              }
-            }
-          }
+          ]
         });
         
         if (!response || !response.choices || response.choices.length === 0) {
           throw new Error("Resposta da IA vazia - tente novamente");
         }
-        const content = response.choices[0]?.message?.content;
-        if (!content || typeof content !== 'string') throw new Error("Falha ao analisar prompts - conteúdo inválido");
+        let rawContent = response.choices[0]?.message?.content;
+        if (!rawContent || typeof rawContent !== 'string') throw new Error("Falha ao analisar prompts - conteúdo inválido");
+        rawContent = rawContent.trim();
+        if (rawContent.startsWith('```')) {
+          rawContent = rawContent.replace(/^```(?:json)?\s*/, '').replace(/\s*```$/, '');
+        }
         
-        const analysis = JSON.parse(content) as {
+        const analysis = JSON.parse(rawContent) as {
           carouselPrompts: Array<{
             category: string;
             prompt: string;

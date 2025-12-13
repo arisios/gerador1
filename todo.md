@@ -908,3 +908,16 @@
 - [x] BUG CRÍTICO: Imagens geradas com IA não aparecem no banco de imagens - toast diz "3 imagens geradas com sucesso!" mas contador fica em 0 (CORRIGIDO: generateBatch agora passa o batchId ao criar imagens)
 
 - [x] Adicionar logo ao projeto - no header e como favicon (CONCLUÍDO: logo.png adicionada em public/, favicon atualizado, headers da Home, Project e ProjectSelectMode atualizados)
+
+- [ ] BUG: Erro ao descobrir dores - "resposta sem choices. Tente novamente"
+
+## Correções de API LLM (Sessão Atual - 13/12/2025)
+- [x] BUG CRÍTICO: Erro "invalid_request_error" ao descobrir dores - CORRIGIDO: removido response_format com json_schema que não é suportado pela API Forge
+- [x] Remover response_format de pain.discover
+- [x] Remover response_format de solution.analyzeSolution
+- [x] Remover response_format de carousel.generate
+- [x] Remover response_format de carousel.generateSingle
+- [x] Remover response_format de carousel.regenerateTitle
+- [x] Remover response_format de carousel.regenerateDescription
+- [x] Remover response_format de imagePrompt.analyzeCarouselsForImages
+- [x] Adicionar limpeza de markdown (```json...```) nas respostas da IA
