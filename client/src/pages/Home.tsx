@@ -135,41 +135,41 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-violet-800 to-fuchsia-900">
-      {/* Header */}
-      <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+      {/* Header - Mobile Otimizado */}
+      <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto px-3 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-yellow-400" />
-            <span className="text-xl font-bold text-white">Gerador de Conteúdo</span>
+            <Sparkles className="h-5 w-5 text-yellow-400" />
+            <span className="text-lg font-bold text-white">Gerador de Conteúdo</span>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-purple-200">Olá, {user?.name || 'Usuário'}</span>
+          <div className="flex items-center">
+            <span className="text-purple-200 text-sm truncate max-w-[120px]">Olá, {user?.name || 'Usuário'}</span>
           </div>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-white mb-2">Seus Projetos</h1>
-            <p className="text-purple-200">Gerencie seus conteúdos para TikTok e Instagram</p>
+      {/* Main Content - Mobile Otimizado */}
+      <main className="container mx-auto px-3 py-4">
+        <div className="flex items-start justify-between gap-2 mb-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-white mb-1">Seus Projetos</h1>
+            <p className="text-purple-200 text-sm">Gerencie seus conteúdos para TikTok e Instagram</p>
           </div>
           <Link href="/project/quiz">
-            <Button className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold">
-              <Plus className="h-4 w-4 mr-2" />
+            <Button className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold text-sm px-3 h-9 flex-shrink-0">
+              <Plus className="h-4 w-4 mr-1" />
               Criar Projeto
             </Button>
           </Link>
         </div>
 
-        {/* Lista de Projetos */}
+        {/* Lista de Projetos - Mobile Otimizado */}
         {projectsLoading ? (
-          <div className="flex justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-white" />
+          <div className="flex justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-white" />
           </div>
         ) : projects && projects.length > 0 ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {projects.map((project) => (
               <Link key={project.id} href={`/project/${project.id}`}>
                 <Card className="bg-white/10 border-white/20 text-white hover:bg-white/20 transition-colors cursor-pointer relative group">
@@ -177,22 +177,22 @@ export default function Home() {
                     size="icon"
                     variant="ghost"
                     onClick={(e) => handleDeleteClick(e, { id: project.id, name: project.name })}
-                    className="absolute top-2 right-2 h-8 w-8 text-red-400 hover:text-red-300 hover:bg-red-500/20 z-10"
+                    className="absolute top-2 right-2 h-7 w-7 text-red-400 hover:text-red-300 hover:bg-red-500/20 z-10"
                     title="Excluir projeto"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-3.5 w-3.5" />
                   </Button>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2 pr-8">
-                      <FolderOpen className="h-5 w-5 text-yellow-400" />
-                      {project.name}
+                  <CardHeader className="p-3 pb-2">
+                    <CardTitle className="flex items-center gap-2 pr-6 text-base">
+                      <FolderOpen className="h-4 w-4 text-yellow-400 flex-shrink-0" />
+                      <span className="truncate">{project.name}</span>
                     </CardTitle>
-                    <CardDescription className="text-purple-200">
+                    <CardDescription className="text-purple-200 text-xs line-clamp-2">
                       Nicho: {project.niche}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center justify-between text-sm">
+                  <CardContent className="p-3 pt-0">
+                    <div className="flex items-center justify-between text-xs">
                       <span className="text-purple-300">
                         {project.totalCarousels} carrosséis
                       </span>
@@ -201,7 +201,7 @@ export default function Home() {
                           size="sm"
                           variant="outline"
                           onClick={(e) => e.stopPropagation()}
-                          className="border-purple-400 text-purple-300 hover:bg-purple-800/50 text-xs"
+                          className="border-purple-400 text-purple-300 hover:bg-purple-800/50 text-xs h-7 px-2"
                         >
                           Imagens
                         </Button>

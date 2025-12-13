@@ -137,130 +137,107 @@ export default function SelectFastTemplate() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-violet-800 to-fuchsia-900">
-      {/* Header */}
-      <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+      {/* Header - Mobile Otimizado */}
+      <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto px-3 py-2 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Zap className="h-6 w-6 text-yellow-400" />
-            <span className="text-xl font-bold text-white">Modo Rápido</span>
-            <span className="px-3 py-1 rounded-full text-sm font-medium bg-yellow-500/20 text-yellow-400 border border-yellow-500/50">
-              Escolher Template
-            </span>
+            <Zap className="h-5 w-5 text-yellow-400" />
+            <span className="text-base font-bold text-white">Modo Rápido</span>
           </div>
           <Link href={isExistingProject ? `/project/${projectIdFromUrl}` : "/"}>
-            <Button variant="ghost" className="text-white hover:bg-white/10">
-              <Home className="h-4 w-4 mr-2" />
-              {isExistingProject ? "Voltar ao Projeto" : "Meus Projetos"}
+            <Button variant="ghost" size="sm" className="text-white hover:bg-white/10 h-8 px-2 text-xs">
+              <Home className="h-4 w-4 mr-1" />
+              Voltar
             </Button>
           </Link>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-12 max-w-5xl">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
+      {/* Main Content - Mobile Otimizado */}
+      <main className="container mx-auto px-3 py-4 max-w-5xl">
+        <div className="text-center mb-4">
+          <h1 className="text-xl font-bold text-white mb-2">
             Escolha o Template
           </h1>
-          <p className="text-xl text-purple-200">
+          <p className="text-sm text-purple-200">
             Qual estrutura de carrossel você quer usar?
           </p>
           {isExistingProject && batchIdFromUrl && (
-            <p className="text-sm text-yellow-400 mt-2">
-              Criando novo lote: <span className="font-semibold">{batchNameFromUrl ? decodeURIComponent(batchNameFromUrl) : batchIdFromUrl}</span>
+            <p className="text-xs text-yellow-400 mt-1">
+              Lote: <span className="font-semibold">{batchNameFromUrl ? decodeURIComponent(batchNameFromUrl) : batchIdFromUrl}</span>
             </p>
           )}
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className="grid gap-3">
           {FAST_TEMPLATES.map((template) => (
             <Card 
               key={template.id}
               className={cn(
-                "bg-white/10 border-2 text-white cursor-pointer transition-all hover:scale-105",
+                "bg-white/10 border-2 text-white cursor-pointer transition-all active:scale-[0.98]",
                 template.color === "yellow" 
-                  ? "border-yellow-500/50 hover:border-yellow-500"
-                  : "border-green-500/50 hover:border-green-500",
-                "group",
+                  ? "border-yellow-500/50"
+                  : "border-green-500/50",
                 isUpdating && "opacity-50 pointer-events-none"
               )}
               onClick={() => handleSelectTemplate(template.id)}
             >
-              <CardHeader className="text-center pb-4">
-                <div className={cn(
-                  "w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 transition-colors",
-                  template.color === "yellow" 
-                    ? "bg-yellow-500/20 group-hover:bg-yellow-500/30"
-                    : "bg-green-500/20 group-hover:bg-green-500/30"
-                )}>
-                  {template.icon}
-                </div>
-                <CardTitle className={cn(
-                  "text-3xl",
-                  template.color === "yellow" ? "text-yellow-400" : "text-green-400"
-                )}>
-                  {template.name}
-                </CardTitle>
-                <CardDescription className="text-purple-200 text-lg">
-                  {template.description}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Estrutura dos slides */}
-                <div className="bg-white/5 rounded-lg p-4">
-                  <h4 className="font-semibold text-white mb-3">Estrutura ({template.slideCount} slides):</h4>
-                  <div className="flex flex-wrap gap-2 justify-center">
-                    {template.structure.map((slide, index) => (
-                      <div key={index} className="flex items-center gap-1">
-                        <span className={cn(
-                          "px-3 py-1 rounded-full text-sm",
-                          template.color === "yellow"
-                            ? "bg-yellow-500/20 text-yellow-300"
-                            : "bg-green-500/20 text-green-300"
-                        )}>
-                          {slide.name}
-                        </span>
-                        {index < template.structure.length - 1 && (
-                          <span className="text-white/40">→</span>
-                        )}
-                      </div>
-                    ))}
+              <CardContent className="p-4">
+                <div className="flex items-center gap-3">
+                  <div className={cn(
+                    "w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0",
+                    template.color === "yellow" 
+                      ? "bg-yellow-500/20"
+                      : "bg-green-500/20"
+                  )}>
+                    {template.color === "yellow" 
+                      ? <Layers className="h-6 w-6 text-yellow-400" />
+                      : <RefreshCw className="h-6 w-6 text-green-400" />}
                   </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className={cn(
+                      "text-lg font-bold",
+                      template.color === "yellow" ? "text-yellow-400" : "text-green-400"
+                    )}>
+                      {template.name}
+                    </h3>
+                    <p className="text-xs text-purple-200">{template.description}</p>
+                  </div>
+                  <ArrowRight className={cn(
+                    "h-5 w-5 flex-shrink-0",
+                    template.color === "yellow" ? "text-yellow-400" : "text-green-400"
+                  )} />
                 </div>
                 
-                {/* Benefícios */}
-                <ul className="space-y-2 text-purple-200">
-                  {template.benefits.map((benefit, index) => (
-                    <li key={index} className="flex items-center gap-2">
-                      <span className="text-green-400">✓</span>
-                      {benefit}
-                    </li>
+                {/* Estrutura dos slides - Compacta */}
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {template.structure.map((slide, index) => (
+                    <span key={index} className={cn(
+                      "px-2 py-0.5 rounded-full text-xs",
+                      template.color === "yellow"
+                        ? "bg-yellow-500/20 text-yellow-300"
+                        : "bg-green-500/20 text-green-300"
+                    )}>
+                      {slide.name}
+                    </span>
                   ))}
-                </ul>
-
-                <Button 
-                  className={cn(
-                    "w-full font-bold mt-4 group-hover:scale-105 transition-transform",
-                    template.color === "yellow"
-                      ? "bg-yellow-500 hover:bg-yellow-400 text-black"
-                      : "bg-green-500 hover:bg-green-400 text-black"
-                  )}
-                  disabled={isUpdating}
-                >
-                  {isUpdating ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : null}
-                  Usar {template.name}
-                  <ArrowRight className="h-4 w-4 ml-2" />
-                </Button>
+                </div>
+                
+                {/* Benefícios - Compactos */}
+                <div className="mt-3 text-xs text-purple-200">
+                  <p>{template.benefits.map(b => `✓ ${b}`).join(' ')}</p>
+                </div>
               </CardContent>
             </Card>
           ))}
         </div>
 
-        <p className="text-center text-purple-300 mt-8 text-sm">
-          Ambos os templates seguem o mesmo fluxo: descoberta de dores → geração de textos → banco de imagens → montagem
-        </p>
+        {isUpdating && (
+          <div className="flex items-center justify-center gap-2 mt-4 text-purple-200">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span className="text-sm">Selecionando template...</span>
+          </div>
+        )}
       </main>
     </div>
   );

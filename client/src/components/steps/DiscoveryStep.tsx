@@ -175,68 +175,68 @@ export function DiscoveryStep({ projectId, niche, generationMode, batchId, onCom
   const totalCarousels = Object.values(selectedPains).reduce((sum, count) => sum + count, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card className="bg-white/10 border-white/20 text-white">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Search className="h-5 w-5 text-yellow-400" />
-            Etapa 1: Descoberta de Dores
+        <CardHeader className="p-3 pb-2">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Search className="h-4 w-4 text-yellow-400" />
+            Descoberta de Dores
           </CardTitle>
-          <CardDescription className="text-purple-200">
-            A IA vai identificar as principais dores do nicho "{niche}" para criar carrosséis
+          <CardDescription className="text-purple-200 text-xs">
+            IA identifica as dores do nicho "{niche}"
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-3 pt-0">
           {!pains || pains.length === 0 ? (
-            <div className="text-center py-8">
-              <p className="text-purple-200 mb-4">
-                Clique no botão abaixo para descobrir as dores do seu nicho
+            <div className="text-center py-6">
+              <p className="text-purple-200 text-sm mb-3">
+                Clique para descobrir as dores do seu nicho
               </p>
               <Button 
                 onClick={handleDiscover}
-                className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold"
+                className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold text-sm h-9"
                 disabled={discoverPains.isPending}
               >
                 {discoverPains.isPending ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Descobrindo dores...
+                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                    Descobrindo...
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4 mr-2" />
-                    Descobrir Dores com IA
+                    <Sparkles className="h-4 w-4 mr-1" />
+                    Descobrir Dores
                   </>
                 )}
               </Button>
             </div>
           ) : (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <p className="text-purple-200">
-                  {pains.length} dores encontradas. Selecione as que deseja explorar:
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-purple-200 text-xs">
+                  {pains.length} dores encontradas
                 </p>
-                <div className="flex gap-2">
+                <div className="flex gap-1">
                   {approvedTexts && approvedTexts.length > 0 && (
                     <Button 
                       variant="outline" 
                       size="sm"
                       onClick={() => setShowApprovedTexts(true)}
-                      className="border-green-500/50 text-green-400 hover:bg-green-500/10"
+                      className="border-green-500/50 text-green-400 hover:bg-green-500/10 h-7 px-2 text-xs"
                     >
-                      <History className="h-4 w-4 mr-1" />
-                      Textos Aprovados ({approvedTexts.length})
+                      <History className="h-3 w-3 mr-1" />
+                      {approvedTexts.length}
                     </Button>
                   )}
                   <Button 
                     variant="outline" 
                     size="sm"
                     onClick={handleDiscover}
-                    className="border-white/20 text-white hover:bg-white/10"
+                    className="border-white/20 text-white hover:bg-white/10 h-7 px-2 text-xs"
                     disabled={discoverPains.isPending}
                   >
                     {discoverPains.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-3 w-3 animate-spin" />
                     ) : (
                       "Redescobrir"
                     )}
@@ -244,7 +244,7 @@ export function DiscoveryStep({ projectId, niche, generationMode, batchId, onCom
                 </div>
               </div>
 
-              <div className="grid gap-4">
+              <div className="grid gap-2">
                 {pains.map((pain) => (
                   <Card 
                     key={pain.id} 
@@ -252,36 +252,36 @@ export function DiscoveryStep({ projectId, niche, generationMode, batchId, onCom
                       selectedPains[pain.id] !== undefined ? 'border-yellow-500/50 bg-yellow-500/10' : ''
                     }`}
                   >
-                    <CardContent className="py-4">
-                      <div className="flex items-start gap-4">
+                    <CardContent className="p-3">
+                      <div className="flex items-start gap-2">
                         <Checkbox
                           id={`pain-${pain.id}`}
                           checked={selectedPains[pain.id] !== undefined}
                           onCheckedChange={() => handleTogglePain(pain.id, pain.recommendedCount)}
-                          className="mt-1 border-white/40 data-[state=checked]:bg-yellow-500 data-[state=checked]:border-yellow-500"
+                          className="mt-0.5 border-white/40 data-[state=checked]:bg-yellow-500 data-[state=checked]:border-yellow-500"
                         />
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           <Label 
                             htmlFor={`pain-${pain.id}`}
-                            className="text-white font-semibold cursor-pointer"
+                            className="text-white font-semibold cursor-pointer text-sm"
                           >
                             {pain.name}
                           </Label>
-                          <p className="text-sm text-purple-300 mt-1">{pain.description}</p>
+                          <p className="text-xs text-purple-300 mt-0.5 line-clamp-2">{pain.description}</p>
                           
                           {selectedPains[pain.id] !== undefined && (
-                            <div className="mt-3 flex items-center gap-2">
-                              <Label className="text-sm text-purple-200">Carrosséis:</Label>
+                            <div className="mt-2 flex items-center gap-2">
+                              <Label className="text-xs text-purple-200">Qtd:</Label>
                               <Input
                                 type="number"
                                 min={1}
                                 max={50}
                                 value={selectedPains[pain.id]}
                                 onChange={(e) => handleCountChange(pain.id, parseInt(e.target.value) || 1)}
-                                className="w-20 h-8 bg-white/10 border-white/20 text-white text-center"
+                                className="w-16 h-7 bg-white/10 border-white/20 text-white text-center text-sm"
                               />
-                              <span className="text-xs text-purple-400">
-                                (recomendado: {pain.recommendedCount})
+                              <span className="text-[10px] text-purple-400">
+                                (rec: {pain.recommendedCount})
                               </span>
                             </div>
                           )}
@@ -293,16 +293,16 @@ export function DiscoveryStep({ projectId, niche, generationMode, batchId, onCom
               </div>
 
               {Object.keys(selectedPains).length > 0 && (
-                <div className="flex items-center justify-between pt-4 border-t border-white/10">
-                  <div className="text-purple-200">
-                    <span className="text-yellow-400 font-bold">{totalCarousels}</span> carrosséis serão gerados
+                <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                  <div className="text-purple-200 text-sm">
+                    <span className="text-yellow-400 font-bold">{totalCarousels}</span> carrosséis
                   </div>
                   <Button 
                     onClick={handleOpenSolutionModal}
-                    className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold"
+                    className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold text-sm h-8"
                   >
                     Gerar Textos
-                    <ChevronRight className="h-4 w-4 ml-2" />
+                    <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
                 </div>
               )}

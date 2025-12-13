@@ -121,67 +121,66 @@ export function TextsStep({ projectId, generationMode, batchId, onComplete }: Te
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-white" />
+      <div className="flex justify-center py-8">
+        <Loader2 className="h-6 w-6 animate-spin text-white" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card className="bg-white/10 border-white/20 text-white">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-yellow-400" />
-                Etapa 2: Revisão de Textos
+        <CardHeader className="p-3 pb-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FileText className="h-4 w-4 text-yellow-400" />
+                Revisão de Textos
               </CardTitle>
-              <CardDescription className="text-purple-200">
-                Revise, edite ou regenere os textos gerados pela IA
+              <CardDescription className="text-purple-200 text-xs">
+                Revise, edite ou regenere os textos
               </CardDescription>
             </div>
-            <div className="flex gap-2">
-              <Badge variant="outline" className="border-green-500 text-green-400">
-                {stats.approved} aprovados
+            <div className="flex gap-1 flex-shrink-0">
+              <Badge variant="outline" className="border-green-500 text-green-400 text-xs px-1.5">
+                {stats.approved}
               </Badge>
-              <Badge variant="outline" className="border-yellow-500 text-yellow-400">
-                {stats.pending} pendentes
-              </Badge>
-              <Badge variant="outline" className="border-red-500 text-red-400">
-                {stats.rejected} rejeitados
+              <Badge variant="outline" className="border-yellow-500 text-yellow-400 text-xs px-1.5">
+                {stats.pending}
               </Badge>
             </div>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="flex justify-between mb-4">
+        <CardContent className="p-3 pt-0">
+          <div className="flex justify-between gap-2 mb-3">
             <Button
               variant="outline"
+              size="sm"
               onClick={handleApproveAll}
-              className="border-green-500/50 text-green-400 hover:bg-green-500/20"
+              className="border-green-500/50 text-green-400 hover:bg-green-500/20 h-8 px-2 text-xs"
               disabled={stats.pending === 0 || updateBatch.isPending}
             >
-              <Check className="h-4 w-4 mr-2" />
-              Aprovar Todos Pendentes
+              <Check className="h-3 w-3 mr-1" />
+              Aprovar Todos
             </Button>
             <Button
+              size="sm"
               onClick={handleProceed}
-              className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold"
+              className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold h-8 px-2 text-xs"
               disabled={stats.approved === 0 || updateProject.isPending}
             >
               {updateProject.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
                 <>
-                  Prosseguir para Imagens
-                  <ChevronRight className="h-4 w-4 ml-2" />
+                  Imagens
+                  <ChevronRight className="h-3 w-3 ml-1" />
                 </>
               )}
             </Button>
           </div>
 
-          <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-2">
+          <div className="space-y-2 max-h-[55vh] overflow-y-auto">
             {carousels?.map((carousel) => (
               <Card 
                 key={carousel.id}
@@ -191,14 +190,14 @@ export function TextsStep({ projectId, generationMode, batchId, onComplete }: Te
                   "border-yellow-500/30"
                 }`}
               >
-                <CardContent className="py-3">
+                <CardContent className="p-2">
                   <div 
                     className="flex items-center justify-between cursor-pointer"
                     onClick={() => setExpandedId(expandedId === carousel.id ? null : carousel.id)}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
                       <Badge 
-                        className={`${
+                        className={`text-xs px-1.5 ${
                           carousel.status === "approved" ? "bg-green-500/20 text-green-400" :
                           carousel.status === "rejected" ? "bg-red-500/20 text-red-400" :
                           "bg-yellow-500/20 text-yellow-400"
@@ -206,9 +205,9 @@ export function TextsStep({ projectId, generationMode, batchId, onComplete }: Te
                       >
                         {carousel.number}
                       </Badge>
-                      <span className="text-sm text-purple-300">{getPainName(carousel.painId)}</span>
+                      <span className="text-xs text-purple-300 truncate">{getPainName(carousel.painId)}</span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 flex-shrink-0">
                       {expandedId === carousel.id ? (
                         <ChevronUp className="h-4 w-4 text-purple-400" />
                       ) : (
@@ -217,7 +216,7 @@ export function TextsStep({ projectId, generationMode, batchId, onComplete }: Te
                     </div>
                   </div>
 
-                  <p className="text-white mt-2 text-sm line-clamp-1">
+                  <p className="text-white mt-1.5 text-xs line-clamp-1">
                     <span className="text-yellow-400">Gancho:</span> {carousel.hookText}
                   </p>
 

@@ -1202,45 +1202,45 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
   const currentSlideType = SLIDE_TYPES[currentSlideIndex];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Banco de Imagens Inteligente */}
       <Card className="bg-white/10 border-white/20 text-white">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <ImageIcon className="h-5 w-5 text-yellow-400" />
+        <CardHeader className="p-3 pb-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <CardTitle className="text-sm flex items-center gap-1.5">
+                <ImageIcon className="h-4 w-4 text-yellow-400" />
                 Banco de Imagens
               </CardTitle>
-              <CardDescription className="text-purple-200 text-sm">
-                {images?.length || 0} imagens disponíveis
+              <CardDescription className="text-purple-200 text-xs">
+                {images?.length || 0} imagens
               </CardDescription>
             </div>
             <a href={`/project/${projectId}/images`}>
               <Button
                 size="sm"
                 variant="outline"
-                className="border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/20"
+                className="border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/20 h-7 px-2 text-xs"
               >
-                <Sparkles className="h-4 w-4 mr-1" />
+                <Sparkles className="h-3 w-3 mr-1" />
                 Gerenciar
               </Button>
             </a>
           </div>
         </CardHeader>
-        <CardContent className="pt-0">
+        <CardContent className="p-3 pt-0">
           {/* Reference selector */}
           {referenceImages && referenceImages.length > 0 && (
-            <div className="mb-4">
-              <Label className="text-purple-200 text-xs mb-2 block">Pessoa de Referência</Label>
-              <div className="flex gap-2 overflow-x-auto pb-2">
+            <div className="mb-3">
+              <Label className="text-purple-200 text-[10px] mb-1 block">Referência</Label>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
                 <button
                   onClick={() => setSelectedReferenceId(null)}
-                  className={`flex-shrink-0 w-12 h-12 rounded-full border-2 flex items-center justify-center ${
+                  className={`flex-shrink-0 w-10 h-10 rounded-full border-2 flex items-center justify-center ${
                     !selectedReferenceId ? "border-yellow-400 bg-yellow-400/20" : "border-white/20"
                   }`}
                 >
-                  <UserCircle className="h-6 w-6 text-purple-300" />
+                  <UserCircle className="h-5 w-5 text-purple-300" />
                 </button>
                 {referenceImages.map((ref) => (
                   <button

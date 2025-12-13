@@ -891,3 +891,16 @@
 
 - [x] BUG: Banco de imagens de um lote está sendo disponibilizado para outro lote - deve ser separado por batchId (CORRIGIDO: removido fallback que buscava imagens sem batchId - cada lote agora tem suas próprias imagens)
 - [x] MELHORIA: Otimizar layout para mobile - interface dedicada a dispositivos móveis (CONCLUÍDO: header sticky, padding reduzido, cards compactos, botões menores, texto truncado)
+
+
+## Otimização Mobile Completa
+- [ ] Otimizar Home.tsx para mobile
+- [ ] Otimizar ProjectSelectMode.tsx para mobile
+- [ ] Otimizar SelectFastTemplate.tsx para mobile
+- [ ] Otimizar DiscoveryStep.tsx para mobile
+- [ ] Otimizar TextsStep.tsx para mobile
+- [ ] Otimizar AssemblyStep.tsx para mobile
+- [ ] Otimizar ImagesStep.tsx para mobile
+- [ ] Otimizar DownloadStep.tsx para mobile
+
+- [x] BUG: Banco de imagens mostra 5 categorias para template "Antes e Depois" que só tem 3 slides - deve respeitar o template (CORRIGIDO: SmartImageBank já usa TEMPLATE_SLIDE_CONFIG dinâmico baseado no templateType do projeto + ImagesStep atualizado para usar getImageTypes)

@@ -14,8 +14,121 @@ import { toast } from "sonner";
 interface ImagesStepProps {
   projectId: number;
   batchId?: string | null;
+  templateType?: string;
   onComplete: () => void;
 }
+
+// Tipos de imagem para template padrão (5 slides)
+const STANDARD_IMAGE_TYPES = [
+  { 
+    id: "hook", 
+    label: "GANCHO", 
+    description: "Imagens com expressões fortes que prendem a atenção",
+    tips: [
+      "Close-ups de rosto com expressões de frustração, choque ou surpresa",
+      "Pessoas em situações relatáveis (na balança, comendo, estressada)",
+      "Antes/Depois lado a lado (muito viral)",
+      "Evite imagens perfeitas - pessoas reais funcionam melhor"
+    ],
+    examples: "Mulher frustrada olhando para a balança, pessoa com expressão de choque"
+  },
+  { 
+    id: "slide1", 
+    label: "SLIDE 1", 
+    description: "Imagens que ilustram o problema ou situação",
+    tips: [
+      "Montagens visuais mostrando o problema",
+      "Pessoas em ação negativa (comendo fast-food, estressada)",
+      "Ciclos de restrição/compulsão",
+      "Gráficos ou dados visuais simples"
+    ],
+    examples: "Pessoa comendo escondido, geladeira aberta à noite, ciclo de dietas"
+  },
+  { 
+    id: "slide2", 
+    label: "SLIDE 2", 
+    description: "Imagens de transformação e solução",
+    tips: [
+      "Pessoas felizes e saudáveis",
+      "Preparação de comida saudável",
+      "Transformação positiva",
+      "Ambiente de cozinha acolhedor"
+    ],
+    examples: "Mulher sorrindo preparando salada, pessoa satisfeita após refeição"
+  },
+  { 
+    id: "msgSub", 
+    label: "MSG SUB", 
+    description: "Screenshots de apps ou interfaces que mostram a solução",
+    tips: [
+      "Screenshots de apps de receitas/dieta",
+      "Mockups de celular com interface",
+      "Planos alimentares ou cardápios",
+      "Evite logos de outros apps"
+    ],
+    examples: "Tela de app com plano alimentar, interface de receitas, dashboard de progresso"
+  },
+  { 
+    id: "cta", 
+    label: "CTA", 
+    description: "Imagens que geram curiosidade e engajamento",
+    tips: [
+      "Pessoas interagindo com celular",
+      "Expressões de curiosidade ou interesse",
+      "Ambiente de conversa/comunidade",
+      "Pessoa sorrindo para a câmera"
+    ],
+    examples: "Mulher curiosa olhando celular, pessoa digitando comentário"
+  },
+];
+
+// Tipos de imagem para template before_after (3 slides)
+const BEFORE_AFTER_IMAGE_TYPES = [
+  { 
+    id: "hook", 
+    label: "GANCHO (ANTES)", 
+    description: "Imagem mostrando a situação ANTES da transformação",
+    tips: [
+      "Pessoa em situação de dificuldade ou frustração",
+      "Expressões que mostram o problema",
+      "Ambiente ou contexto negativo",
+      "Imagem que gera identificação com a dor"
+    ],
+    examples: "Pessoa frustrada, situação problemática, antes da mudança"
+  },
+  { 
+    id: "slide1", 
+    label: "TRANSFORMAÇÃO", 
+    description: "Imagem mostrando o processo de mudança",
+    tips: [
+      "Pessoa em ação de mudança",
+      "Processo de transformação",
+      "Momento de virada",
+      "Imagem que mostra esforço ou dedicação"
+    ],
+    examples: "Pessoa praticando, aprendendo, se dedicando à mudança"
+  },
+  { 
+    id: "slide2", 
+    label: "RESULTADO (DEPOIS)", 
+    description: "Imagem mostrando o resultado DEPOIS da transformação",
+    tips: [
+      "Pessoa feliz e realizada",
+      "Resultado visível da transformação",
+      "Expressões de satisfação",
+      "Ambiente ou contexto positivo"
+    ],
+    examples: "Pessoa sorrindo, resultado alcançado, depois da mudança"
+  },
+];
+
+// Função para obter tipos de imagem baseado no template
+const getImageTypes = (templateType?: string) => {
+  if (templateType === "before_after") {
+    return BEFORE_AFTER_IMAGE_TYPES;
+  }
+  return STANDARD_IMAGE_TYPES;
+};
 
 const IMAGE_TYPES = [
   { 
@@ -82,7 +195,9 @@ const IMAGE_TYPES = [
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
-export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) {
+export function ImagesStep({ projectId, batchId, templateType, onComplete }: ImagesStepProps) {
+  // Obter tipos de imagem baseado no template
+  const imageTypes = getImageTypes(templateType);
   const [activeTab, setActiveTab] = useState<string>("hook");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string>("");
@@ -216,7 +331,7 @@ export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) 
   };
 
   const hasMinimumImages = () => {
-    return IMAGE_TYPES.every((type) => getImagesByType(type.id).length > 0);
+    return imageTypes.every((type) => getImagesByType(type.id).length > 0);
   };
 
   // Calculate how many images are needed for each type
@@ -305,7 +420,7 @@ export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) 
     
     setShowPromptDialog(false);
     setGeneratingAI(true);
-    setGenerationStatus(`Gerando ${count} imagens para ${IMAGE_TYPES.find(t => t.id === promptType)?.label}...`);
+    setGenerationStatus(`Gerando ${count} imagens para ${imageTypes.find(t => t.id === promptType)?.label}...`);
     setGenerationProgress(10);
 
     const progressInterval = setInterval(() => {
@@ -348,7 +463,7 @@ export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) 
     const count = Math.min(needed.imagesToGenerate, 10);
     
     setGeneratingAI(true);
-    setGenerationStatus(`Gerando ${count} imagens para ${IMAGE_TYPES.find(t => t.id === type)?.label}...`);
+    setGenerationStatus(`Gerando ${count} imagens para ${imageTypes.find(t => t.id === type)?.label}...`);
     setGenerationProgress(10);
 
     // Simulate progress while generating
@@ -400,7 +515,7 @@ export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) 
     });
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: "hook" | "slide1" | "slide2" | "msgSub" | "cta") => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: string) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
@@ -416,7 +531,7 @@ export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) 
         
         await uploadImage.mutateAsync({
           projectId,
-          type,
+          type: type as "hook" | "slide1" | "slide2" | "msgSub" | "cta",
           filename: file.name,
           base64Data: base64,
           mimeType: "image/jpeg",
@@ -476,37 +591,33 @@ export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) 
 
   return (
     <Card className="bg-gray-900/50 border-gray-700">
-      <CardHeader>
-        <CardTitle className="text-white flex items-center gap-2">
-          <ImageIcon className="h-6 w-6 text-yellow-400" />
-          Etapa 3: Upload de Imagens
+      <CardHeader className="p-3 pb-2">
+        <CardTitle className="flex items-center gap-2 text-white text-base">
+          <ImageIcon className="h-4 w-4 text-yellow-400" />
+          Upload de Imagens
         </CardTitle>
-        <CardDescription className="text-gray-400">
-          Envie imagens ou gere automaticamente com IA para cada tipo de slide.
-          <br />
-          <span className="text-purple-400">
-            Você tem {totalCarousels} carrosséis. Cada imagem pode ser usada até 3 vezes.
-          </span>
+        <CardDescription className="text-gray-400 text-xs">
+          {totalCarousels} carrosséis • Cada imagem pode ser usada 3x
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="p-3 pt-0 space-y-4">
         {/* Reference Images Section */}
-        <div className="bg-indigo-900/30 rounded-lg p-4 border border-indigo-500/30">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h3 className="text-white font-semibold flex items-center gap-2">
-                <UserCircle className="h-5 w-5 text-indigo-400" />
-                Imagens de Referência
+        <div className="bg-indigo-900/30 rounded-lg p-3 border border-indigo-500/30">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="min-w-0">
+              <h3 className="text-white font-semibold flex items-center gap-1.5 text-sm">
+                <UserCircle className="h-4 w-4 text-indigo-400" />
+                Referências
               </h3>
-              <p className="text-indigo-300 text-sm">
-                Use uma imagem de referência para manter consistência (mesma pessoa em diferentes situações)
+              <p className="text-indigo-300 text-xs truncate">
+                Manter consistência nas imagens
               </p>
             </div>
             <Dialog open={showReferenceDialog} onOpenChange={setShowReferenceDialog}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="border-indigo-500/50 text-indigo-400">
-                  <Upload className="h-4 w-4 mr-2" />
-                  Adicionar Referência
+                <Button variant="outline" size="sm" className="border-indigo-500/50 text-indigo-400 h-7 px-2 text-xs flex-shrink-0">
+                  <Upload className="h-3 w-3 mr-1" />
+                  Adicionar
                 </Button>
               </DialogTrigger>
               <DialogContent className="bg-gray-900 border-gray-700">
@@ -611,8 +722,8 @@ export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) 
 
         {/* Image Type Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid grid-cols-5 bg-gray-800">
-            {IMAGE_TYPES.map((type) => {
+          <TabsList className={`grid bg-gray-800 ${imageTypes.length === 3 ? 'grid-cols-3' : 'grid-cols-5'}`}>
+            {imageTypes.map((type) => {
               const count = getImagesByType(type.id).length;
               const needed = calculateNeededImages(type.id);
               const hasEnough = count >= needed.imagesNeeded;
@@ -632,7 +743,7 @@ export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) 
             })}
           </TabsList>
 
-          {IMAGE_TYPES.map((type) => {
+          {imageTypes.map((type) => {
             const needed = calculateNeededImages(type.id);
             const hasEnough = needed.existingImages >= needed.imagesNeeded;
             
@@ -974,7 +1085,7 @@ export function ImagesStep({ projectId, batchId, onComplete }: ImagesStepProps) 
             {/* Sugestão de tipo de imagem */}
             <div className="bg-purple-900/30 rounded-lg p-3 border border-purple-500/30">
               <p className="text-purple-300 text-sm font-medium mb-1">
-                💡 Sugestão para {IMAGE_TYPES.find(t => t.id === promptType)?.label}:
+                💡 Sugestão para {imageTypes.find(t => t.id === promptType)?.label}:
               </p>
               <p className="text-purple-200 text-sm">
                 {getDefaultPromptSuggestion(promptType)}

@@ -60,50 +60,45 @@ export default function ProjectSelectMode() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-violet-800 to-fuchsia-900">
-      {/* Header */}
-      <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href={`/project/${projectId}`}>
-              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-6 w-6 text-yellow-400" />
-              <span className="text-xl font-bold text-white">
-                {project?.name || "Projeto"}
-              </span>
-              <span className="px-2 py-1 bg-green-500/20 text-green-300 text-xs rounded-full">
-                Novo Conteúdo
-              </span>
-            </div>
+      {/* Header - Mobile Otimizado */}
+      <header className="border-b border-white/10 bg-black/20 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto px-3 py-2 flex items-center gap-2">
+          <Link href={`/project/${projectId}`}>
+            <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 h-8 w-8">
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+          </Link>
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Sparkles className="h-5 w-5 text-yellow-400 flex-shrink-0" />
+            <span className="text-base font-bold text-white truncate">
+              {project?.name || "Projeto"}
+            </span>
           </div>
+          <span className="px-2 py-0.5 bg-green-500/20 text-green-300 text-xs rounded-full flex-shrink-0">
+            Novo
+          </span>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="container mx-auto px-4 py-12 max-w-4xl">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
-            <RefreshCw className="h-8 w-8 text-green-400" />
+      {/* Main Content - Mobile Otimizado */}
+      <main className="container mx-auto px-3 py-4 max-w-4xl">
+        <div className="text-center mb-4">
+          <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-3">
+            <RefreshCw className="h-6 w-6 text-green-400" />
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
+          <h1 className="text-2xl font-bold text-white mb-2">
             Criar Novo Conteúdo
           </h1>
-          <p className="text-xl text-purple-200">
-            Adicione mais carrosséis ao projeto <span className="text-yellow-400 font-semibold">{project?.name}</span>
-          </p>
-          <p className="text-sm text-purple-300 mt-2">
-            O banco de imagens existente será reutilizado automaticamente
+          <p className="text-sm text-purple-200">
+            Adicione carrosséis ao projeto <span className="text-yellow-400 font-semibold">{project?.name}</span>
           </p>
         </div>
 
         {/* Nome do Lote */}
-        <div className="max-w-md mx-auto mb-8">
+        <div className="mb-4">
           <Card className="bg-white/10 border-white/20">
-            <CardContent className="pt-6">
-              <Label htmlFor="batchName" className="text-white mb-2 block">
+            <CardContent className="p-3">
+              <Label htmlFor="batchName" className="text-white text-sm mb-1.5 block">
                 Nome do Lote (opcional)
               </Label>
               <Input
@@ -111,132 +106,80 @@ export default function ProjectSelectMode() {
                 placeholder={`Ex: Campanha ${new Date().toLocaleDateString('pt-BR', { month: 'long' })}`}
                 value={batchName}
                 onChange={(e) => setBatchName(e.target.value)}
-                className="bg-white/10 border-white/20 text-white placeholder:text-purple-300"
+                className="bg-white/10 border-white/20 text-white placeholder:text-purple-300 h-9 text-sm"
               />
-              <p className="text-xs text-purple-300 mt-2">
-                Ajuda a organizar seus conteúdos por campanha ou período
-              </p>
             </CardContent>
           </Card>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-8">
+        <div className="grid gap-3">
           {/* Modo Rápido */}
           <Card 
             className={cn(
-              "bg-white/10 border-2 border-yellow-500/50 text-white cursor-pointer transition-all hover:scale-105 hover:border-yellow-500",
-              "group",
+              "bg-white/10 border-2 border-yellow-500/50 text-white cursor-pointer transition-all active:scale-[0.98]",
               startNewBatch.isPending && "opacity-50 pointer-events-none"
             )}
             onClick={() => handleSelectMode("fast")}
           >
-            <CardHeader className="text-center pb-4">
-              <div className="w-20 h-20 rounded-full bg-yellow-500/20 flex items-center justify-center mx-auto mb-4 group-hover:bg-yellow-500/30 transition-colors">
-                <Zap className="h-10 w-10 text-yellow-400" />
-              </div>
-              <CardTitle className="text-3xl text-yellow-400">Modo Rápido</CardTitle>
-              <CardDescription className="text-purple-200 text-lg">
-                Produção em massa simplificada
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="bg-white/5 rounded-lg p-4">
-                <h4 className="font-semibold text-white mb-2">Templates Disponíveis:</h4>
-                <div className="flex flex-wrap gap-2 justify-center">
-                  <span className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300 text-sm">Padrão (5 slides)</span>
-                  <span className="px-3 py-1 bg-yellow-500/20 rounded-full text-yellow-300 text-sm">Antes/Depois (3 slides)</span>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-yellow-500/20 flex items-center justify-center flex-shrink-0">
+                  <Zap className="h-6 w-6 text-yellow-400" />
                 </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-lg font-bold text-yellow-400">Modo Rápido</h3>
+                  <p className="text-xs text-purple-200">Produção em massa simplificada</p>
+                </div>
+                <ArrowRight className="h-5 w-5 text-yellow-400 flex-shrink-0" />
               </div>
-              
-              <ul className="space-y-2 text-purple-200">
-                <li className="flex items-center gap-2">
-                  <span className="text-green-400">✓</span>
-                  Geração rápida e direta
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-400">✓</span>
-                  Reutiliza dores existentes
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-400">✓</span>
-                  Ideal para produção em escala
-                </li>
-              </ul>
-
-              <Button 
-                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold mt-4 group-hover:scale-105 transition-transform"
-                disabled={startNewBatch.isPending}
-              >
-                {startNewBatch.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                ) : null}
-                Criar com Modo Rápido
-                <ArrowRight className="h-4 w-4 ml-2" />
-              </Button>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <span className="px-2 py-0.5 bg-yellow-500/20 rounded-full text-yellow-300 text-xs">Padrão</span>
+                <span className="px-2 py-0.5 bg-yellow-500/20 rounded-full text-yellow-300 text-xs">Antes/Depois</span>
+              </div>
+              <div className="mt-3 text-xs text-purple-200 space-y-1">
+                <p>✓ Geração rápida ✓ Reutiliza dores ✓ Produção em escala</p>
+              </div>
             </CardContent>
           </Card>
 
           {/* Modo Assertivo */}
           <Card 
             className={cn(
-              "bg-white/10 border-2 border-green-500/50 text-white cursor-pointer transition-all hover:scale-105 hover:border-green-500",
-              "group",
+              "bg-white/10 border-2 border-green-500/50 text-white cursor-pointer transition-all active:scale-[0.98]",
               startNewBatch.isPending && "opacity-50 pointer-events-none"
             )}
             onClick={() => handleSelectMode("assertive")}
           >
-            <CardHeader className="text-center pb-4">
-              <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4 group-hover:bg-green-500/30 transition-colors">
-                <Target className="h-10 w-10 text-green-400" />
-              </div>
-              <CardTitle className="text-3xl text-green-400">Modo Assertivo</CardTitle>
-              <CardDescription className="text-purple-200 text-lg">
-                Descobrir novas dores e templates
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="bg-white/5 rounded-lg p-4">
-                <h4 className="font-semibold text-white mb-2">Templates Disponíveis:</h4>
-                <div className="flex flex-wrap gap-2 justify-center">
-                  <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">Educativo</span>
-                  <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">Lista</span>
-                  <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">Storytelling</span>
-                  <span className="px-3 py-1 bg-green-500/20 rounded-full text-green-300 text-sm">+4 mais</span>
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0">
+                  <Target className="h-6 w-6 text-green-400" />
                 </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-lg font-bold text-green-400">Modo Assertivo</h3>
+                  <p className="text-xs text-purple-200">Descobrir novas dores e templates</p>
+                </div>
+                <ArrowRight className="h-5 w-5 text-green-400 flex-shrink-0" />
               </div>
-              
-              <ul className="space-y-2 text-purple-200">
-                <li className="flex items-center gap-2">
-                  <span className="text-green-400">✓</span>
-                  Descobre novas dores do nicho
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-400">✓</span>
-                  IA sugere templates ideais
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="text-green-400">✓</span>
-                  Mais controle e personalização
-                </li>
-              </ul>
-
-              <Button 
-                className="w-full bg-green-500 hover:bg-green-400 text-black font-bold mt-4 group-hover:scale-105 transition-transform"
-                disabled={startNewBatch.isPending}
-              >
-                {startNewBatch.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                ) : null}
-                Criar com Modo Assertivo
-                <ArrowRight className="h-4 w-4 ml-2" />
-              </Button>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <span className="px-2 py-0.5 bg-green-500/20 rounded-full text-green-300 text-xs">Educativo</span>
+                <span className="px-2 py-0.5 bg-green-500/20 rounded-full text-green-300 text-xs">Lista</span>
+                <span className="px-2 py-0.5 bg-green-500/20 rounded-full text-green-300 text-xs">Storytelling</span>
+                <span className="px-2 py-0.5 bg-green-500/20 rounded-full text-green-300 text-xs">+4</span>
+              </div>
+              <div className="mt-3 text-xs text-purple-200 space-y-1">
+                <p>✓ Novas dores ✓ IA sugere templates ✓ Mais controle</p>
+              </div>
             </CardContent>
           </Card>
         </div>
 
-        <p className="text-center text-purple-300 mt-8 text-sm">
-          Os novos carrosséis serão adicionados ao projeto existente e organizados por data de criação
-        </p>
+        {startNewBatch.isPending && (
+          <div className="flex items-center justify-center gap-2 mt-4 text-purple-200">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span className="text-sm">Criando lote...</span>
+          </div>
+        )}
       </main>
     </div>
   );
