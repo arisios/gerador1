@@ -1294,6 +1294,7 @@ Responda APENAS em JSON válido:
               url,
               fileKey,
               mimeType: "image/png",
+              batchId: project.currentBatchId || undefined,
             });
 
             // Save to library
