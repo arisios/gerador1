@@ -953,3 +953,9 @@
 - [x] BUG: Erro "Unexpected token '<', <!DOCTYPE... is not valid JSON" ao gerar 109 carrosséis
 - [x] Investigar se é timeout ou erro no parsing do JSON - Era timeout por processar muitas dores em sequência
 - [x] Corrigir endpoint carousel.generate - Implementado processamento em lotes de 3 dores com Promise.all e try-catch
+
+## Remover Necessidade de Login (Acesso Livre)
+- [x] Modificar rotas do backend para usar publicProcedure ao invés de protectedProcedure
+- [x] Remover verificação de autenticação no frontend
+- [x] Criar sistema de sessão anônima para projetos sem login (usa ID 1 como usuário padrão)
+- [x] Testar todas as funcionalidades sem login

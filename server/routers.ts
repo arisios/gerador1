@@ -1,7 +1,7 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { invokeLLM } from "./_core/llm";
 import * as db from "./db";
@@ -24,23 +24,26 @@ export const appRouter = router({
 
   // ============ PROJECT ROUTES ============
   project: router({
-    list: protectedProcedure.query(async ({ ctx }) => {
-      return db.getProjectsByUser(ctx.user.id);
+    list: publicProcedure.query(async ({ ctx }) => {
+      // Modo público: retorna todos os projetos (sem filtro por usuário)
+      // Em produção, você pode adicionar paginação ou limite
+      const userId = ctx.user?.id || 1; // Usa usuário anônimo (ID 1)
+      return db.getProjectsByUser(userId);
     }),
 
-    get: protectedProcedure
+    get: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getProjectById(input.id);
       }),
 
-    getById: protectedProcedure
+    getById: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getProjectById(input.id);
       }),
 
-    create: protectedProcedure
+    create: publicProcedure
       .input(z.object({ 
         name: z.string().min(1),
         niche: z.string().min(1),
@@ -53,7 +56,7 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         const id = await db.createProject({
-          userId: ctx.user.id,
+          userId: ctx.user?.id || 1,
           name: input.name,
           niche: input.niche,
           nicheDescription: input.nicheDescription || null,
@@ -68,7 +71,7 @@ export const appRouter = router({
         return { id };
       }),
 
-    update: protectedProcedure
+    update: publicProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().optional(),
@@ -84,7 +87,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    updateMode: protectedProcedure
+    updateMode: publicProcedure
       .input(z.object({ 
         id: z.number(),
         mode: z.enum(["fast", "assertive"])
@@ -100,7 +103,7 @@ export const appRouter = router({
       }),
 
     // Atualizar template do projeto (para modo rápido)
-    updateTemplate: protectedProcedure
+    updateTemplate: publicProcedure
       .input(z.object({ 
         id: z.number(),
         templateType: z.enum(["standard", "before_after"]),
@@ -123,7 +126,7 @@ export const appRouter = router({
       }),
 
     // Iniciar novo lote de conteúdo em projeto existente
-    startNewBatch: protectedProcedure
+    startNewBatch: publicProcedure
       .input(z.object({ 
         id: z.number(),
         mode: z.enum(["fast", "assertive"]),
@@ -145,14 +148,14 @@ export const appRouter = router({
       }),
 
     // Listar lotes de um projeto
-    listBatches: protectedProcedure
+    listBatches: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getProjectBatches(input.id);
       }),
 
     // Selecionar um lote existente
-    selectBatch: protectedProcedure
+    selectBatch: publicProcedure
       .input(z.object({ 
         id: z.number(),
         batchId: z.string()
@@ -167,7 +170,7 @@ export const appRouter = router({
       }),
 
     // Excluir um lote inteiro (carrosséis e imagens)
-    deleteBatch: protectedProcedure
+    deleteBatch: publicProcedure
       .input(z.object({ 
         id: z.number(),
         batchId: z.string()
@@ -188,7 +191,7 @@ export const appRouter = router({
       }),
 
     // Renomear um lote
-    renameBatch: protectedProcedure
+    renameBatch: publicProcedure
       .input(z.object({ 
         id: z.number(),
         batchId: z.string(),
@@ -199,7 +202,7 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteProject(input.id);
@@ -209,7 +212,7 @@ export const appRouter = router({
 
   // ============ PAIN DISCOVERY ROUTES ============
   pain: router({
-    discover: protectedProcedure
+    discover: publicProcedure
       .input(z.object({ 
         projectId: z.number(),
         niche: z.string().min(1),
@@ -324,13 +327,13 @@ Responda APENAS em JSON válido no seguinte formato:
         return { success: true, count: parsed.pains.length };
       }),
 
-    list: protectedProcedure
+    list: publicProcedure
       .input(z.object({ projectId: z.number() }))
       .query(async ({ input }) => {
         return db.getPainsByProject(input.projectId);
       }),
 
-    update: protectedProcedure
+    update: publicProcedure
       .input(z.object({
         id: z.number(),
         isSelected: z.number().optional(),
@@ -342,7 +345,7 @@ Responda APENAS em JSON válido no seguinte formato:
         return { success: true };
       }),
 
-    updateSelection: protectedProcedure
+    updateSelection: publicProcedure
       .input(z.object({
         painId: z.number(),
         selectedCarousels: z.number(),
@@ -359,7 +362,7 @@ Responda APENAS em JSON válido no seguinte formato:
       }),
 
     // Criar dor manualmente
-    createManual: protectedProcedure
+    createManual: publicProcedure
       .input(z.object({
         projectId: z.number(),
         name: z.string().min(1),
@@ -383,7 +386,7 @@ Responda APENAS em JSON válido no seguinte formato:
       }),
 
     // Editar dor existente
-    updateDetails: protectedProcedure
+    updateDetails: publicProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().min(1).optional(),
@@ -396,7 +399,7 @@ Responda APENAS em JSON válido no seguinte formato:
       }),
 
     // Deletar dor
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deletePain(input.id);
@@ -404,7 +407,7 @@ Responda APENAS em JSON válido no seguinte formato:
       }),
 
     // Analisar dor e sugerir dores relacionadas
-    analyzeRelated: protectedProcedure
+    analyzeRelated: publicProcedure
       .input(z.object({
         projectId: z.number(),
         painName: z.string().min(1),
@@ -486,7 +489,7 @@ Responda APENAS em JSON válido:
   // ============ CAROUSEL GENERATION ROUTES ============
   carousel: router({
     // Analyze solution with AI to generate insights
-    analyzeSolution: protectedProcedure
+    analyzeSolution: publicProcedure
       .input(z.object({
         projectId: z.number(),
         niche: z.string(),
@@ -563,13 +566,13 @@ Responda APENAS em JSON válido:
       }),
 
     // List approved texts for reuse
-    listApprovedTexts: protectedProcedure
+    listApprovedTexts: publicProcedure
       .input(z.object({ projectId: z.number() }))
       .query(async ({ input }) => {
         return db.getApprovedTextsByProject(input.projectId);
       }),
 
-    generate: protectedProcedure
+    generate: publicProcedure
       .input(z.object({
         projectId: z.number(),
         batchId: z.string().optional(),
@@ -874,19 +877,19 @@ Responda APENAS em JSON válido:
         return { success: true, count: allCarousels.length };
       }),
 
-    list: protectedProcedure
+    list: publicProcedure
       .input(z.object({ projectId: z.number(), batchId: z.string().optional() }))
       .query(async ({ input }) => {
         return db.getCarouselsByProject(input.projectId, input.batchId);
       }),
 
-    get: protectedProcedure
+    get: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getCarouselById(input.id);
       }),
 
-    update: protectedProcedure
+    update: publicProcedure
       .input(z.object({
         id: z.number(),
         title: z.string().optional(),
@@ -910,7 +913,7 @@ Responda APENAS em JSON válido:
         return { success: true };
       }),
 
-    updateBatch: protectedProcedure
+    updateBatch: publicProcedure
       .input(z.object({
         ids: z.array(z.number()),
         status: z.enum(["pending", "approved", "rejected"]),
@@ -920,7 +923,7 @@ Responda APENAS em JSON válido:
         return { success: true };
       }),
 
-    regenerate: protectedProcedure
+    regenerate: publicProcedure
       .input(z.object({
         id: z.number(),
         painName: z.string(),
@@ -987,7 +990,7 @@ Responda APENAS em JSON válido:
         return { success: true, carousel: parsed };
       }),
 
-    regenerateTitle: protectedProcedure
+    regenerateTitle: publicProcedure
       .input(z.object({
         id: z.number(),
         hookText: z.string(),
@@ -1026,7 +1029,7 @@ Responda APENAS em JSON válido:
         return { success: true, title: parsed.title };
       }),
 
-    regenerateDescription: protectedProcedure
+    regenerateDescription: publicProcedure
       .input(z.object({
         id: z.number(),
         hookText: z.string(),
@@ -1068,7 +1071,7 @@ Responda APENAS em JSON válido:
 
   // ============ IMAGE ROUTES ============
   image: router({
-    list: protectedProcedure
+    list: publicProcedure
       .input(z.object({ 
         projectId: z.number(),
         batchId: z.string().optional()
@@ -1077,7 +1080,7 @@ Responda APENAS em JSON válido:
         return db.getImagesByProject(input.projectId, input.batchId);
       }),
 
-    listByType: protectedProcedure
+    listByType: publicProcedure
       .input(z.object({ 
         projectId: z.number(),
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
@@ -1087,7 +1090,7 @@ Responda APENAS em JSON válido:
         return db.getImagesByType(input.projectId, input.type, input.batchId);
       }),
 
-    create: protectedProcedure
+    create: publicProcedure
       .input(z.object({
         projectId: z.number(),
         batchId: z.string().optional(),
@@ -1104,7 +1107,7 @@ Responda APENAS em JSON válido:
         return { id };
       }),
 
-    upload: protectedProcedure
+    upload: publicProcedure
       .input(z.object({
         projectId: z.number(),
         batchId: z.string().optional(),
@@ -1144,7 +1147,7 @@ Responda APENAS em JSON válido:
         return { id, url };
       }),
 
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteImage(input.id);
@@ -1155,7 +1158,7 @@ Responda APENAS em JSON válido:
   // ============ AI IMAGE GENERATION ROUTES ============
   aiImage: router({
     // Calculate how many images are needed for a project
-    calculateNeeded: protectedProcedure
+    calculateNeeded: publicProcedure
       .input(z.object({
         projectId: z.number(),
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
@@ -1184,7 +1187,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Generate multiple images in batch
-    generateBatch: protectedProcedure
+    generateBatch: publicProcedure
       .input(z.object({
         projectId: z.number(),
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
@@ -1298,7 +1301,7 @@ Responda APENAS em JSON válido:
 
             // Save to library
             await db.createImageLibraryItem({
-              userId: ctx.user.id,
+              userId: ctx.user?.id || 1,
               type: input.type,
               prompt,
               url,
@@ -1320,7 +1323,7 @@ Responda APENAS em JSON válido:
         };
       }),
 
-    generate: protectedProcedure
+    generate: publicProcedure
       .input(z.object({
         projectId: z.number(),
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
@@ -1384,7 +1387,7 @@ Responda APENAS em JSON válido:
         // Save to library if requested
         if (input.saveToLibrary) {
           await db.createImageLibraryItem({
-            userId: ctx.user.id,
+            userId: ctx.user?.id || 1,
             type: input.type,
             prompt,
             url,
@@ -1397,7 +1400,7 @@ Responda APENAS em JSON válido:
         return { id: imageId, url };
       }),
 
-    generatePrompt: protectedProcedure
+    generatePrompt: publicProcedure
       .input(z.object({
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
         context: z.string().optional(),
@@ -1444,18 +1447,18 @@ Responda APENAS em JSON válido:
 
   // ============ IMAGE LIBRARY ROUTES ============
   imageLibrary: router({
-    list: protectedProcedure
+    list: publicProcedure
       .input(z.object({
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]).optional(),
       }).optional())
       .query(async ({ ctx, input }) => {
         if (input?.type) {
-          return db.getImageLibraryByType(ctx.user.id, input.type);
+          return db.getImageLibraryByType(ctx.user?.id || 1, input.type);
         }
-        return db.getImageLibraryByUser(ctx.user.id);
+        return db.getImageLibraryByUser(ctx.user?.id || 1);
       }),
 
-    use: protectedProcedure
+    use: publicProcedure
       .input(z.object({
         libraryItemId: z.number(),
         projectId: z.number(),
@@ -1469,7 +1472,7 @@ Responda APENAS em JSON válido:
         return { success: true };
       }),
 
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteImageLibraryItem(input.id);
@@ -1479,11 +1482,11 @@ Responda APENAS em JSON válido:
 
   // ============ REFERENCE IMAGE ROUTES ============
   referenceImage: router({
-    list: protectedProcedure.query(async ({ ctx }) => {
-      return db.getReferenceImagesByUser(ctx.user.id);
+    list: publicProcedure.query(async ({ ctx }) => {
+      return db.getReferenceImagesByUser(ctx.user?.id || 1);
     }),
 
-    create: protectedProcedure
+    create: publicProcedure
       .input(z.object({
         name: z.string(),
         description: z.string().optional(),
@@ -1501,14 +1504,14 @@ Responda APENAS em JSON válido:
         // Generate unique file key
         const timestamp = Date.now();
         const randomSuffix = Math.random().toString(36).substring(2, 8);
-        const fileKey = `references/${ctx.user.id}/${timestamp}-${randomSuffix}.png`;
+        const fileKey = `references/${ctx.user?.id || 1}/${timestamp}-${randomSuffix}.png`;
         
         // Upload to S3
         const { url } = await storagePut(fileKey, buffer, input.mimeType);
         
         // Save to database
         const id = await db.createReferenceImage({
-          userId: ctx.user.id,
+          userId: ctx.user?.id || 1,
           name: input.name,
           description: input.description || null,
           url,
@@ -1518,7 +1521,7 @@ Responda APENAS em JSON válido:
         return { id, url };
       }),
 
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteReferenceImage(input.id);
@@ -1534,7 +1537,7 @@ Responda APENAS em JSON válido:
     }),
 
     // Generate a single image with character consistency
-    generate: protectedProcedure
+    generate: publicProcedure
       .input(z.object({
         projectId: z.number(),
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
@@ -1595,7 +1598,7 @@ Responda APENAS em JSON válido:
 
         // Save to library
         await db.createImageLibraryItem({
-          userId: ctx.user.id,
+          userId: ctx.user?.id || 1,
           type: input.type,
           prompt,
           url: result.url,
@@ -1608,7 +1611,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Generate multiple images in batch with character consistency
-    generateBatch: protectedProcedure
+    generateBatch: publicProcedure
       .input(z.object({
         projectId: z.number(),
         type: z.enum(["hook", "slide1", "slide2", "slide3", "slide4", "slide5", "msgSub", "cta"]),
@@ -1845,7 +1848,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
 
             // Save to library
             await db.createImageLibraryItem({
-              userId: ctx.user.id,
+              userId: ctx.user?.id || 1,
               type: input.type,
               prompt,
               url: result.url,
@@ -1876,7 +1879,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
   // ============ ASSEMBLY AUTOMATION ROUTES ============
   assembly: router({
     // Auto-assign images to carousels
-    autoAssign: protectedProcedure
+    autoAssign: publicProcedure
       .input(z.object({ projectId: z.number(), batchId: z.string().optional() }))
       .mutation(async ({ input }) => {
         const count = await db.autoAssignImagesToCarousels(input.projectId, input.batchId);
@@ -1884,7 +1887,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
       }),
 
     // Finalize a carousel (mark as complete)
-    finalize: protectedProcedure
+    finalize: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.finalizeCarousel(input.id);
@@ -1892,21 +1895,21 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
       }),
 
     // Get finalized carousels
-    listFinalized: protectedProcedure
+    listFinalized: publicProcedure
       .input(z.object({ projectId: z.number(), batchId: z.string().optional() }))
       .query(async ({ input }) => {
         return db.getFinalizedCarouselsByProject(input.projectId, input.batchId);
       }),
 
     // Get pending (not finalized) carousels
-    listPending: protectedProcedure
+    listPending: publicProcedure
       .input(z.object({ projectId: z.number(), batchId: z.string().optional() }))
       .query(async ({ input }) => {
         return db.getPendingCarouselsByProject(input.projectId, input.batchId);
       }),
 
     // Increment download count
-    incrementDownload: protectedProcedure
+    incrementDownload: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.incrementCarouselDownloadCount(input.id);
@@ -1914,7 +1917,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
       }),
 
     // Approve all pending carousels for a project
-    approveAll: protectedProcedure
+    approveAll: publicProcedure
       .input(z.object({ projectId: z.number() }))
       .mutation(async ({ input }) => {
         const count = await db.approveAllPendingCarousels(input.projectId);
@@ -1922,7 +1925,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
       }),
 
     // Delete a single carousel
-    deleteCarousel: protectedProcedure
+    deleteCarousel: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteCarousel(input.id);
@@ -1930,7 +1933,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
       }),
 
     // Delete all pending carousels for a project
-    deleteAllPending: protectedProcedure
+    deleteAllPending: publicProcedure
       .input(z.object({ projectId: z.number() }))
       .mutation(async ({ input }) => {
         const count = await db.deleteAllPendingCarousels(input.projectId);
@@ -1940,7 +1943,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
 
   // ============ SCREENSHOT/MOCKUP ROUTES ============
   screenshot: router({
-    capture: protectedProcedure
+    capture: publicProcedure
       .input(z.object({
         url: z.string().url(),
         projectId: z.number(),
@@ -1973,7 +1976,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
         return { id: imageId, url };
       }),
 
-    generateMockup: protectedProcedure
+    generateMockup: publicProcedure
       .input(z.object({
         projectId: z.number(),
         description: z.string().optional(),
@@ -2011,7 +2014,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
   // ============ DOWNLOAD ROUTES ============
   download: router({
     // Render single slide with text and return as base64 PNG
-    renderSlide: protectedProcedure
+    renderSlide: publicProcedure
       .input(z.object({
         imageUrl: z.string(),
         text: z.string(),
@@ -2039,7 +2042,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
       }),
 
     // Render all slides of a carousel and return as ZIP base64
-    renderCarouselZip: protectedProcedure
+    renderCarouselZip: publicProcedure
       .input(z.object({
         carouselId: z.number(),
         projectName: z.string(),
@@ -2137,17 +2140,17 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
   // ============================================
 
   reelProject: router({
-    list: protectedProcedure.query(async ({ ctx }) => {
-      return db.getReelProjectsByUser(ctx.user.id);
+    list: publicProcedure.query(async ({ ctx }) => {
+      return db.getReelProjectsByUser(ctx.user?.id || 1);
     }),
 
-    get: protectedProcedure
+    get: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getReelProjectById(input.id);
       }),
 
-    create: protectedProcedure
+    create: publicProcedure
       .input(z.object({ 
         name: z.string().min(1),
         niche: z.string().min(1),
@@ -2156,7 +2159,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
       }))
       .mutation(async ({ ctx, input }) => {
         const id = await db.createReelProject({
-          userId: ctx.user.id,
+          userId: ctx.user?.id || 1,
           name: input.name,
           niche: input.niche,
           solution: input.solution || null,
@@ -2167,7 +2170,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
         return { id };
       }),
 
-    update: protectedProcedure
+    update: publicProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().optional(),
@@ -2182,7 +2185,7 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
         return { success: true };
       }),
 
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteReelProject(input.id);
@@ -2191,19 +2194,19 @@ Retorne APENAS o prompt de imagem, sem explicações. O prompt deve ter no máxi
   }),
 
   reelScript: router({
-    list: protectedProcedure
+    list: publicProcedure
       .input(z.object({ projectId: z.number() }))
       .query(async ({ input }) => {
         return db.getReelScriptsByProject(input.projectId);
       }),
 
-    get: protectedProcedure
+    get: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getReelScriptById(input.id);
       }),
 
-    generate: protectedProcedure
+    generate: publicProcedure
       .input(z.object({
         projectId: z.number(),
         count: z.number().min(1).max(10).default(3),
@@ -2294,7 +2297,7 @@ Responda APENAS em JSON válido:
         return { success: true, count: createdIds.length, ids: createdIds };
       }),
 
-    update: protectedProcedure
+    update: publicProcedure
       .input(z.object({
         id: z.number(),
         title: z.string().optional(),
@@ -2316,28 +2319,28 @@ Responda APENAS em JSON válido:
         return { success: true };
       }),
 
-    approve: protectedProcedure
+    approve: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.approveReelScript(input.id);
         return { success: true };
       }),
 
-    reject: protectedProcedure
+    reject: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.rejectReelScript(input.id);
         return { success: true };
       }),
 
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteReelScript(input.id);
         return { success: true };
       }),
 
-    approveAll: protectedProcedure
+    approveAll: publicProcedure
       .input(z.object({ projectId: z.number() }))
       .mutation(async ({ input }) => {
         const scripts = await db.getReelScriptsByProject(input.projectId);
@@ -2351,7 +2354,7 @@ Responda APENAS em JSON válido:
         return { success: true, count };
       }),
 
-    deleteAll: protectedProcedure
+    deleteAll: publicProcedure
       .input(z.object({ projectId: z.number() }))
       .mutation(async ({ input }) => {
         const scripts = await db.getReelScriptsByProject(input.projectId);
@@ -2364,13 +2367,13 @@ Responda APENAS em JSON válido:
   }),
 
   reelSlide: router({
-    list: protectedProcedure
+    list: publicProcedure
       .input(z.object({ scriptId: z.number() }))
       .query(async ({ input }) => {
         return db.getReelSlidesByScript(input.scriptId);
       }),
 
-    update: protectedProcedure
+    update: publicProcedure
       .input(z.object({
         id: z.number(),
         text: z.string().optional(),
@@ -2390,11 +2393,11 @@ Responda APENAS em JSON válido:
   }),
 
   userVoice: router({
-    list: protectedProcedure.query(async ({ ctx }) => {
-      return db.getUserVoicesByUser(ctx.user.id);
+    list: publicProcedure.query(async ({ ctx }) => {
+      return db.getUserVoicesByUser(ctx.user?.id || 1);
     }),
 
-    create: protectedProcedure
+    create: publicProcedure
       .input(z.object({
         name: z.string().min(1),
         voiceId: z.string().min(1),
@@ -2403,7 +2406,7 @@ Responda APENAS em JSON válido:
       }))
       .mutation(async ({ ctx, input }) => {
         const id = await db.createUserVoice({
-          userId: ctx.user.id,
+          userId: ctx.user?.id || 1,
           name: input.name,
           voiceId: input.voiceId,
           provider: input.provider,
@@ -2413,48 +2416,48 @@ Responda APENAS em JSON válido:
         return { id };
       }),
 
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteUserVoice(input.id);
         return { success: true };
       }),
 
-    setDefault: protectedProcedure
+    setDefault: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ ctx, input }) => {
-        await db.setDefaultUserVoice(ctx.user.id, input.id);
+        await db.setDefaultUserVoice(ctx.user?.id || 1, input.id);
         return { success: true };
       }),
   }),
 
   presetVoice: router({
-    list: protectedProcedure.query(async () => {
+    list: publicProcedure.query(async () => {
       return db.getPresetVoices();
     }),
   }),
 
   generatedReel: router({
-    list: protectedProcedure
+    list: publicProcedure
       .input(z.object({ projectId: z.number() }))
       .query(async ({ input }) => {
         return db.getGeneratedReelsByProject(input.projectId);
       }),
 
-    get: protectedProcedure
+    get: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getGeneratedReelById(input.id);
       }),
 
-    incrementDownload: protectedProcedure
+    incrementDownload: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.incrementReelDownloadCount(input.id);
         return { success: true };
       }),
 
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteGeneratedReel(input.id);
@@ -2465,7 +2468,7 @@ Responda APENAS em JSON válido:
   // ============ TEXT-TO-SPEECH ROUTES ============
   tts: router({
     // Get available preset voices
-    getPresetVoices: protectedProcedure.query(async () => {
+    getPresetVoices: publicProcedure.query(async () => {
       // Return hardcoded preset voices (ElevenLabs voices)
       return [
         { id: "EXAVITQu4vr4xnSDxMaL", name: "Sarah", gender: "female", description: "Voz feminina suave e profissional" },
@@ -2477,12 +2480,12 @@ Responda APENAS em JSON válido:
     }),
 
     // Check if ElevenLabs is configured
-    isConfigured: protectedProcedure.query(async () => {
+    isConfigured: publicProcedure.query(async () => {
       return { configured: !!process.env.ELEVENLABS_API_KEY };
     }),
 
     // Generate TTS for a script
-    generateForScript: protectedProcedure
+    generateForScript: publicProcedure
       .input(z.object({
         scriptId: z.number(),
         voiceId: z.string(),
@@ -2541,7 +2544,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Clone user voice
-    cloneVoice: protectedProcedure
+    cloneVoice: publicProcedure
       .input(z.object({
         name: z.string().min(1),
         audioBase64: z.string(), // Base64 encoded audio file
@@ -2558,7 +2561,7 @@ Responda APENAS em JSON válido:
 
           // Save to user voices
           const id = await db.createUserVoice({
-            userId: ctx.user.id,
+            userId: ctx.user?.id || 1,
             name: input.name,
             voiceId: result.voiceId,
             provider: "elevenlabs",
@@ -2575,7 +2578,7 @@ Responda APENAS em JSON válido:
   // ============ REEL VIDEO UPLOAD ROUTES ============
   reelVideo: router({
     // Upload video for a slide
-    upload: protectedProcedure
+    upload: publicProcedure
       .input(z.object({
         scriptId: z.number(),
         slideType: z.enum(["hook", "slide1", "slide2", "slide3", "cta"]),
@@ -2646,7 +2649,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Get slides with videos for a script
-    getSlides: protectedProcedure
+    getSlides: publicProcedure
       .input(z.object({ scriptId: z.number() }))
       .query(async ({ input }) => {
         const slides = await db.getReelSlidesByScript(input.scriptId);
@@ -2657,7 +2660,7 @@ Responda APENAS em JSON válido:
   // ============ VIDEO COMPOSITION ROUTES ============
   composition: router({
     // Prepare composition data for a script
-    prepare: protectedProcedure
+    prepare: publicProcedure
       .input(z.object({ scriptId: z.number() }))
       .mutation(async ({ input }) => {
         const script = await db.getReelScriptById(input.scriptId);
@@ -2728,7 +2731,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Create a generated reel record
-    createReel: protectedProcedure
+    createReel: publicProcedure
       .input(z.object({
         projectId: z.number(),
         scriptId: z.number(),
@@ -2755,7 +2758,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Get composition status (for future async processing)
-    getStatus: protectedProcedure
+    getStatus: publicProcedure
       .input(z.object({ reelId: z.number() }))
       .query(async ({ input }) => {
         const reel = await db.getGeneratedReelById(input.reelId);
@@ -2770,7 +2773,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Export Reel as MP4 using FFmpeg
-    exportReel: protectedProcedure
+    exportReel: publicProcedure
       .input(z.object({ 
         scriptId: z.number(),
         subtitleStyle: z.enum(["tiktok", "youtube", "minimal"]).default("tiktok"),
@@ -2872,19 +2875,19 @@ Responda APENAS em JSON válido:
   // ============ AI VIDEO GENERATION ROUTES ============
   videoGen: router({
     // Get status of all video providers
-    getProvidersStatus: protectedProcedure.query(async () => {
+    getProvidersStatus: publicProcedure.query(async () => {
       const { getProvidersStatus } = await import("./_core/videoGeneration");
       return getProvidersStatus();
     }),
 
     // Check if video generation is available
-    isAvailable: protectedProcedure.query(async () => {
+    isAvailable: publicProcedure.query(async () => {
       const { isVideoGenerationAvailable } = await import("./_core/videoGeneration");
       return { available: isVideoGenerationAvailable() };
     }),
 
     // Generate video for a slide
-    generateForSlide: protectedProcedure
+    generateForSlide: publicProcedure
       .input(z.object({
         scriptId: z.number(),
         slideType: z.enum(["hook", "slide1", "slide2", "slide3", "cta"]),
@@ -2954,7 +2957,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Generate all videos for a script
-    generateAllForScript: protectedProcedure
+    generateAllForScript: publicProcedure
       .input(z.object({
         scriptId: z.number(),
       }))
@@ -3042,7 +3045,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Generate slideshow (multiple images with effects) - FREE alternative
-    generateSlideshow: protectedProcedure
+    generateSlideshow: publicProcedure
       .input(z.object({
         scriptId: z.number(),
         slideType: z.enum(["hook", "slide1", "slide2", "slide3", "cta"]),
@@ -3109,7 +3112,7 @@ Responda APENAS em JSON válido:
       }),
 
     // Generate all slideshows for a script - FREE alternative
-    generateAllSlideshows: protectedProcedure
+    generateAllSlideshows: publicProcedure
       .input(z.object({
         scriptId: z.number(),
         niche: z.string(),
@@ -3194,7 +3197,7 @@ Responda APENAS em JSON válido:
 
   // ============ CONTENT GENERATION ROUTES ============
   content: router({
-    suggestTemplates: protectedProcedure
+    suggestTemplates: publicProcedure
       .input(z.object({
         projectId: z.number(),
         niche: z.string(),
@@ -3271,7 +3274,7 @@ Responda APENAS em JSON válido:
         return { items };
       }),
 
-    generateFromTemplates: protectedProcedure
+    generateFromTemplates: publicProcedure
       .input(z.object({
         projectId: z.number(),
         items: z.array(z.object({
@@ -3355,7 +3358,7 @@ Responda APENAS em JSON válido:
   
   // Endpoint para análise de prompts necessários
   imageAnalysis: router({
-    analyzePrompts: protectedProcedure
+    analyzePrompts: publicProcedure
       .input(z.object({
         projectId: z.number(),
       }))
@@ -3453,48 +3456,48 @@ Responda APENAS em JSON válido no formato:
   // ============ TEMPLATE ROUTES ============
   template: router({
     // List all carousel templates
-    listCarouselTemplates: protectedProcedure.query(async () => {
+    listCarouselTemplates: publicProcedure.query(async () => {
       // Seed default templates if needed
       await db.seedDefaultCarouselTemplates();
       return db.getCarouselTemplates();
     }),
 
     // Get carousel template by ID
-    getCarouselTemplate: protectedProcedure
+    getCarouselTemplate: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getCarouselTemplateById(input.id);
       }),
 
     // Get carousel template by slug
-    getCarouselTemplateBySlug: protectedProcedure
+    getCarouselTemplateBySlug: publicProcedure
       .input(z.object({ slug: z.string() }))
       .query(async ({ input }) => {
         return db.getCarouselTemplateBySlug(input.slug);
       }),
 
     // List all reel templates
-    listReelTemplates: protectedProcedure.query(async () => {
+    listReelTemplates: publicProcedure.query(async () => {
       await db.seedDefaultReelTemplates();
       return db.getReelTemplates();
     }),
 
     // Get reel template by ID
-    getReelTemplate: protectedProcedure
+    getReelTemplate: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getReelTemplateById(input.id);
       }),
 
     // Get project image types
-    getProjectImageTypes: protectedProcedure
+    getProjectImageTypes: publicProcedure
       .input(z.object({ projectId: z.number() }))
       .query(async ({ input }) => {
         return db.getProjectImageTypes(input.projectId);
       }),
 
     // Save project image types (from AI analysis)
-    saveProjectImageTypes: protectedProcedure
+    saveProjectImageTypes: publicProcedure
       .input(z.object({
         projectId: z.number(),
         types: z.array(z.object({
@@ -3522,7 +3525,7 @@ Responda APENAS em JSON válido no formato:
       }),
 
     // Add custom image type
-    addProjectImageType: protectedProcedure
+    addProjectImageType: publicProcedure
       .input(z.object({
         projectId: z.number(),
         category: z.string(),
@@ -3545,7 +3548,7 @@ Responda APENAS em JSON válido no formato:
       }),
 
     // Get template prompts for a project/template
-    getTemplatePrompts: protectedProcedure
+    getTemplatePrompts: publicProcedure
       .input(z.object({
         projectId: z.number(),
         templateType: z.string(),
@@ -3555,7 +3558,7 @@ Responda APENAS em JSON válido no formato:
       }),
 
     // Get single template prompt
-    getTemplatePrompt: protectedProcedure
+    getTemplatePrompt: publicProcedure
       .input(z.object({
         projectId: z.number(),
         templateType: z.string(),
@@ -3566,7 +3569,7 @@ Responda APENAS em JSON válido no formato:
       }),
 
     // Save template prompt
-    saveTemplatePrompt: protectedProcedure
+    saveTemplatePrompt: publicProcedure
       .input(z.object({
         projectId: z.number(),
         templateType: z.string(),
@@ -3581,7 +3584,7 @@ Responda APENAS em JSON válido no formato:
 
   // ============ IMAGE DELETE ROUTE ============
   imageDelete: router({
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteImage(input.id);
@@ -3592,19 +3595,19 @@ Responda APENAS em JSON válido no formato:
   // ============ STYLE PRESETS ROUTE ============
   stylePreset: router({
     // List all presets for the current user
-    list: protectedProcedure.query(async ({ ctx }) => {
-      return db.getStylePresetsByUser(ctx.user.id);
+    list: publicProcedure.query(async ({ ctx }) => {
+      return db.getStylePresetsByUser(ctx.user?.id || 1);
     }),
 
     // Get a single preset by ID
-    get: protectedProcedure
+    get: publicProcedure
       .input(z.object({ id: z.number() }))
       .query(async ({ input }) => {
         return db.getStylePresetById(input.id);
       }),
 
     // Create a new preset
-    create: protectedProcedure
+    create: publicProcedure
       .input(z.object({
         name: z.string().min(1),
         description: z.string().optional(),
@@ -3614,10 +3617,10 @@ Responda APENAS em JSON válido no formato:
       .mutation(async ({ ctx, input }) => {
         // If setting as default, unset other defaults first
         if (input.isDefault) {
-          await db.unsetDefaultStylePresets(ctx.user.id);
+          await db.unsetDefaultStylePresets(ctx.user?.id || 1);
         }
         const id = await db.createStylePreset({
-          userId: ctx.user.id,
+          userId: ctx.user?.id || 1,
           name: input.name,
           description: input.description || null,
           styleConfig: input.styleConfig,
@@ -3628,7 +3631,7 @@ Responda APENAS em JSON válido no formato:
       }),
 
     // Update a preset
-    update: protectedProcedure
+    update: publicProcedure
       .input(z.object({
         id: z.number(),
         name: z.string().optional(),
@@ -3639,7 +3642,7 @@ Responda APENAS em JSON válido no formato:
       .mutation(async ({ ctx, input }) => {
         // If setting as default, unset other defaults first
         if (input.isDefault) {
-          await db.unsetDefaultStylePresets(ctx.user.id);
+          await db.unsetDefaultStylePresets(ctx.user?.id || 1);
         }
         await db.updateStylePreset(input.id, {
           name: input.name,
@@ -3651,7 +3654,7 @@ Responda APENAS em JSON válido no formato:
       }),
 
     // Delete a preset
-    delete: protectedProcedure
+    delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.deleteStylePreset(input.id);
@@ -3659,7 +3662,7 @@ Responda APENAS em JSON válido no formato:
       }),
 
     // Increment usage count
-    incrementUsage: protectedProcedure
+    incrementUsage: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
         await db.incrementStylePresetUsage(input.id);
@@ -3667,8 +3670,8 @@ Responda APENAS em JSON válido no formato:
       }),
 
     // Get default preset for user
-    getDefault: protectedProcedure.query(async ({ ctx }) => {
-      return db.getDefaultStylePreset(ctx.user.id);
+    getDefault: publicProcedure.query(async ({ ctx }) => {
+      return db.getDefaultStylePreset(ctx.user?.id || 1);
     }),
   }),
 });

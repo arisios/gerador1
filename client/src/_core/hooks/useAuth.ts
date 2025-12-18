@@ -47,10 +47,10 @@ export function useAuth(options?: UseAuthOptions) {
       JSON.stringify(meQuery.data)
     );
     return {
-      user: meQuery.data ?? null,
-      loading: meQuery.isLoading || logoutMutation.isPending,
-      error: meQuery.error ?? logoutMutation.error ?? null,
-      isAuthenticated: Boolean(meQuery.data),
+      user: meQuery.data ?? { id: 1, name: "Usuário Anônimo", email: "anonimo@local" },
+      loading: false, // Sempre carregado no modo público
+      error: null,
+      isAuthenticated: true, // Sempre autenticado no modo público
     };
   }, [
     meQuery.data,
