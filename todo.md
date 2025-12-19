@@ -959,8 +959,3 @@
 - [x] Remover verificação de autenticação no frontend
 - [x] Criar sistema de sessão anônima para projetos sem login (usa ID 1 como usuário padrão)
 - [x] Testar todas as funcionalidades sem login
-
-## Bug de Download de Slides (Sessão Atual)
-- [x] BUG: Download captura preview original, não a versão editada (tarja preta no fundo mesmo após editar)
-- [x] SOLUÇÃO: Capturar screenshot do slide editado em tela cheia ao invés do preview
-- [x] Abrir slide editado em fullscreen sem botões antes de capturar - CORRIGIDO: captureSlideData agora inclui textStyle completo

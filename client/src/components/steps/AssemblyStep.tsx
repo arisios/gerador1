@@ -237,7 +237,7 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
   const fileInputRef = useRef<HTMLInputElement>(null);
   const captureRef = useRef<HTMLDivElement>(null);
   const [showCaptureDialog, setShowCaptureDialog] = useState(false);
-  const [captureSlideData, setCaptureSlideData] = useState<{ imageUrl: string; text: string; type: string; carouselId: number; textStyle: TextStyle } | null>(null);
+  const [captureSlideData, setCaptureSlideData] = useState<{ imageUrl: string; text: string; type: string; carouselId: number } | null>(null);
 
   // Queries
   const { data: project } = trpc.project.get.useQuery({ id: projectId });
@@ -822,7 +822,6 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
       text,
       type,
       carouselId: editingCarousel.id,
-      textStyle, // Inclui o estilo atual do editor
     });
     setShowCaptureDialog(true);
   };
@@ -2576,36 +2575,36 @@ export function AssemblyStep({ projectId, generationMode = "fast", onComplete }:
                       className="absolute inset-0 flex p-4"
                       style={{
                         alignItems:
-                          captureSlideData.textStyle.position === "top"
+                          textStyle.position === "top"
                             ? "flex-start"
-                            : captureSlideData.textStyle.position === "top-center"
+                            : textStyle.position === "top-center"
                             ? "flex-start"
-                            : captureSlideData.textStyle.position === "center-bottom"
+                            : textStyle.position === "center-bottom"
                             ? "flex-end"
-                            : captureSlideData.textStyle.position === "bottom"
+                            : textStyle.position === "bottom"
                             ? "flex-end"
                             : "center",
-                        paddingTop: captureSlideData.textStyle.position === "top" ? "40px" : 
-                                   captureSlideData.textStyle.position === "top-center" ? "35%" : "16px",
-                        paddingBottom: captureSlideData.textStyle.position === "bottom" ? "40px" : 
-                                       captureSlideData.textStyle.position === "center-bottom" ? "35%" : "16px",
+                        paddingTop: textStyle.position === "top" ? "40px" : 
+                                   textStyle.position === "top-center" ? "35%" : "16px",
+                        paddingBottom: textStyle.position === "bottom" ? "40px" : 
+                                       textStyle.position === "center-bottom" ? "35%" : "16px",
                       }}
                     >
                       <div
                         className="w-full rounded-xl"
                         style={{
-                          backgroundColor: captureSlideData.textStyle.backgroundColor,
-                          padding: `${captureSlideData.textStyle.padding}px`,
+                          backgroundColor: textStyle.backgroundColor,
+                          padding: `${textStyle.padding}px`,
                         }}
                       >
                         <p
                           style={{
-                            color: captureSlideData.textStyle.color,
-                            fontSize: `${captureSlideData.textStyle.fontSize}px`,
-                            fontWeight: captureSlideData.textStyle.fontWeight,
-                            textAlign: captureSlideData.textStyle.textAlign,
+                            color: textStyle.color,
+                            fontSize: `${textStyle.fontSize}px`,
+                            fontWeight: textStyle.fontWeight,
+                            textAlign: textStyle.textAlign,
                             lineHeight: 1.3,
-                            fontFamily: captureSlideData.textStyle.fontFamily || "'Noto Sans', Arial, sans-serif",
+                            fontFamily: "'Noto Sans', Arial, sans-serif",
                           }}
                         >
                           {captureSlideData.text || ""}
